@@ -54,6 +54,7 @@ test.describe("administración", () => {
     await page.getByRole("button", { name: "Nuevo paciente" }).click();
     await page.getByLabel("Número de documento").fill(DOC);
     await page.getByLabel("Nombre completo").fill(NOMBRE);
+    await page.getByText("Más datos").click();
     await page.getByLabel("Fecha de nacimiento").fill("1990-05-10");
     await page.getByRole("combobox", { name: "Sexo" }).click();
     await page.getByRole("option", { name: /^M · Mujer/ }).click();
@@ -69,6 +70,8 @@ test.describe("administración", () => {
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.getByLabel(/Municipio de residencia/).fill("11001");
     await page.getByRole("button", { name: "Guardar", exact: true }).click();
+    await page.getByRole("button", { name: "Abrir ficha" }).click(); // el alta se queda en la pantalla y ofrece abrir la ficha
+    await page.mouse.move(0, 0); // el puntero sobre un aviso pausa sus temporizadores y taparía clics posteriores
     await expect(page).toHaveURL(/\/pacientes\/[^/]+$/);
     pacienteId = page.url().split("/").pop()!;
     expect(sql(`SELECT concat_ws('|', sexo, "codMunicipio", "zonaTerritorial", "tipoUsuarioDefecto", "aseguradoraNit", "codPaisResidencia") FROM "PacienteTenant" WHERE id='${pacienteId}';`)).toBe("M|11001|U|05|800123456|170");
@@ -290,7 +293,7 @@ test.describe("permisos y otros centros", () => {
     await expect(page.getByRole("link", { name: "Facturar" })).toBeVisible();
     await page.goto(`/ordenes?q=${DOC}`);
     await expect(page.getByRole("columnheader", { name: "RIPS" })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Incompletas" })).toHaveCount(0);
+    await expect(page.getByRole("tab", { name: "Incompletas" })).toHaveCount(0);
     expect((await page.request.get(`/api/rips/${ordenId}`)).status()).toBe(404);
     await ctx.close();
   });

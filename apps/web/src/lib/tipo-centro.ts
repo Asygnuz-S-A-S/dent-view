@@ -27,7 +27,7 @@ export const MODULOS = [
   "inicio", "pacientes", "ordenes", "agenda", "estudios", "informes", "seguimiento", "seguimiento-doctores", "doctores",
   "laboratorio", "facturacion", "cartera", "reportes", "catalogo", "convenios", "usuarios", "ajustes", "ingesta",
   "integraciones", "pasarelas", "notificaciones", "proteccion-datos", "valoraciones", "crm",
-  "cargar", "agenda-publica", "inventario", "caja", "gastos", "presupuestos", "evolucion", "facturacion-electronica", "remisiones", "planes",
+  "cargar", "agenda-publica", "inventario", "caja", "gastos", "presupuestos", "evolucion", "facturacion-electronica", "remisiones", "planes", "cumplimiento",
 ] as const;
 export type Modulo = (typeof MODULOS)[number];
 
@@ -66,7 +66,7 @@ const RUTAS: readonly (readonly [string, Modulo])[] = [
   ["/proteccion-datos", "proteccion-datos"],
   ...(["inicio", "pacientes", "ordenes", "agenda", "estudios", "informes", "seguimiento", "doctores", "laboratorio", "facturacion",
     "cartera", "reportes", "catalogo", "convenios", "usuarios", "ajustes", "ingesta", "integraciones", "notificaciones", "valoraciones", "crm",
-    "inventario", "caja", "gastos", "presupuestos", "evolucion", "cargar", "remisiones", "planes"] as const).map(
+    "inventario", "caja", "gastos", "presupuestos", "evolucion", "cargar", "remisiones", "planes", "cumplimiento"] as const).map(
     (m) => [`/${m}`, m] as const,
   ),
 ];

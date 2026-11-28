@@ -24,8 +24,8 @@ export function Kpi({ titulo, valor, nota, icono: Icono, tono = "primary", href,
       {nota && <p className={cn("mt-1 text-xs text-muted-foreground", TONO[tono])}>{nota}</p>}
     </>
   );
-  const base = cn("block rounded-lg border bg-card p-4 text-card-foreground", className);
+  const base = cn("block rounded-xl bg-card p-4 shadow-xs text-card-foreground", className);
   return href ? (
-    <Link href={href} className={cn(base, "transition-colors outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50")}>{cuerpo}</Link>
+    <Link href={href} className={cn(base, "transition-colors outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring")}>{cuerpo}</Link>
   ) : <div className={base}>{cuerpo}</div>;
 }

@@ -5,7 +5,7 @@ import { CrearInformeBoton } from "@/components/informes/crear-informe-boton";
 import { MembreteDialog } from "@/components/informes/membrete-dialog";
 import { Badge } from "@/components/ui/badge";
 import { FileText } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ETIQUETA_ESTADO_INFORME, type EstadoInforme } from "@/lib/informes";
 import { numeroOrden } from "@/lib/ordenes";
@@ -15,6 +15,7 @@ import { EncabezadoPagina } from "@/components/comunes/encabezado-pagina";
 import { EstadoVacio } from "@/components/comunes/estado-vacio";
 
 export const dynamic = "force-dynamic";
+const fechaInforme = (i: { emitidoEn: Date | null; creadoEn: Date }) => (i.emitidoEn ?? i.creadoEn).toLocaleDateString("es-CO", { timeZone: "America/Bogota" });
 const TODOS = ["admin_tenant", "recepcion", "especialista", "doctor_remitente"];
 
 export default async function Informes() {
@@ -27,8 +28,8 @@ export default async function Informes() {
     orderBy: [{ creadoEn: "desc" }, { id: "desc" }], take: 100,
   });
   const [pacientes, ordenes] = await Promise.all([
-    prisma.pacienteTenant.findMany({ where: { id: { in: informes.map((i) => i.pacienteId) } }, include: { persona: true } }),
-    prisma.orden.findMany({ where: { id: { in: informes.flatMap((i) => (i.ordenId ? [i.ordenId] : [])) } }, select: { id: true, numero: true } }),
+    prisma.pacienteTenant.findMany({ where: { organizationId: org, id: { in: informes.map((i) => i.pacienteId) } }, include: { persona: true } }),
+    prisma.orden.findMany({ where: { organizationId: org, id: { in: informes.flatMap((i) => (i.ordenId ? [i.ordenId] : [])) } }, select: { id: true, numero: true } }),
   ]);
   const nombre = new Map(pacientes.map((p) => [p.id, p.nombre]));
   const numero = new Map(ordenes.map((o) => [o.id, o.numero]));
@@ -49,22 +50,22 @@ export default async function Informes() {
       />
 
       {pendientes.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Por informar</CardTitle>
-            <CardDescription>{pendientes.length === 1 ? "1 orden tomada sin informe" : `${pendientes.length} órdenes tomadas sin informe`}</CardDescription>
-          </CardHeader>
-          <CardContent>
+        <section className="space-y-3" aria-label="Por informar">
+          <div>
+            <h2 className="text-lg font-semibold">Por informar</h2>
+            <p className="text-sm text-muted-foreground">{pendientes.length === 1 ? "1 orden tomada sin informe" : `${pendientes.length} órdenes tomadas sin informe`}</p>
+          </div>
+          <div>
             <ul className="divide-y">
               {pendientes.map((o) => (
                 <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-sm">
                   <span className="min-w-0"><span className="mr-3 font-medium tabular-nums">{numeroOrden(o.numero)}</span><span className="inline-block align-bottom capitalize">{o.paciente.nombre.toLowerCase()}</span></span>
-                  <CrearInformeBoton ordenId={o.id} />
+                  <CrearInformeBoton ordenId={o.id} variante="outline" />
                 </li>
               ))}
             </ul>
-          </CardContent>
-        </Card>
+          </div>
+        </section>
       )}
 
       <Card className="py-0"><CardContent className="px-0">
@@ -72,17 +73,24 @@ export default async function Informes() {
           <EstadoVacio icono={FileText} titulo="Aún no hay informes" descripcion="Redacta el primero desde una orden tomada o desde la lista de estudios." />
         ) : (
           <Table>
-            <TableHeader><TableRow>
-              <TableHead className="pl-6">Orden</TableHead><TableHead>Paciente</TableHead><TableHead className="hidden sm:table-cell">Versión</TableHead><TableHead>Estado</TableHead><TableHead className="pr-6">Fecha</TableHead>
+            <TableHeader className="max-md:sr-only"><TableRow>
+              <TableHead className="pl-4 md:pl-6">Orden</TableHead><TableHead>Paciente</TableHead><TableHead className="hidden sm:table-cell">Versión</TableHead><TableHead className="hidden sm:table-cell">Estado</TableHead><TableHead className="hidden pr-6 sm:table-cell">Fecha</TableHead>
             </TableRow></TableHeader>
             <TableBody>
               {informes.map((i) => (
                 <TableRow key={i.id}>
-                  <TableCell className="pl-6 font-medium"><Link className="underline-offset-4 hover:underline" href={`/informes/${i.id}`}>{i.ordenId && numero.has(i.ordenId) ? numeroOrden(numero.get(i.ordenId)!) : "Sin orden"}</Link></TableCell>
-                  <TableCell className="max-w-[14rem] truncate capitalize">{nombre.get(i.pacienteId)?.toLowerCase() ?? "—"}</TableCell>
+                  <TableCell className="pl-4 font-medium md:pl-6"><Link className="underline-offset-4 hover:underline" href={`/informes/${i.id}`}>{i.ordenId && numero.has(i.ordenId) ? numeroOrden(numero.get(i.ordenId)!) : "Sin orden"}</Link></TableCell>
+                  <TableCell className="max-w-[14rem] whitespace-normal">
+                    <span className="block truncate capitalize">{nombre.get(i.pacienteId)?.toLowerCase() ?? "—"}</span>
+                    {/* En móvil se pliegan aquí el estado y la fecha. */}
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5 text-xs text-muted-foreground sm:hidden">
+                      <Badge variant={i.estado === "EMITIDO" ? "default" : "secondary"}>{ETIQUETA_ESTADO_INFORME[i.estado as EstadoInforme]}</Badge>
+                      {fechaInforme(i)}
+                    </span>
+                  </TableCell>
                   <TableCell className="hidden sm:table-cell">v{i.version}{!i.vigente && " (sustituida)"}</TableCell>
-                  <TableCell><Badge variant={i.estado === "EMITIDO" ? "default" : "secondary"}>{ETIQUETA_ESTADO_INFORME[i.estado as EstadoInforme]}</Badge></TableCell>
-                  <TableCell className="pr-6">{(i.emitidoEn ?? i.creadoEn).toLocaleDateString("es-CO", { timeZone: "America/Bogota" })}</TableCell>
+                  <TableCell className="hidden sm:table-cell"><Badge variant={i.estado === "EMITIDO" ? "default" : "secondary"}>{ETIQUETA_ESTADO_INFORME[i.estado as EstadoInforme]}</Badge></TableCell>
+                  <TableCell className="hidden pr-6 sm:table-cell">{fechaInforme(i)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

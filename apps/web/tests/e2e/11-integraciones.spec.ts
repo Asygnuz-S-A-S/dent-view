@@ -84,7 +84,7 @@ test.describe("API y tokens", () => {
     const campo = dlg2.getByLabel("Token de API");
     await expect(campo).toHaveValue(/^dvk_[A-Za-z0-9_-]{8}_[A-Za-z0-9_-]{40,}$/);
     token = await campo.inputValue();
-    prefijo = token.split("_").slice(0, 2).join("_");
+    prefijo = token.slice(0, 12) /* dvk_ + 8; el id puede contener "_" */;
     await dlg2.getByRole("button", { name: "Listo" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     const fila = page.getByRole("row", { name: new RegExp(TOKEN_NOMBRE) });

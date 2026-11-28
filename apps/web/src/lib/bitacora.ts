@@ -4,6 +4,6 @@ import { registrarEvento } from "./eventos";
 
 export const PREFIJO_ACCESO = "acceso.";
 
-export function registrarAcceso(ctx: { organizationId: string; usuario: { id: string } }, pacienteId: string | null, recurso: "ficha" | "estudio" | "informe", detalle?: object) {
+export function registrarAcceso(ctx: { organizationId: string; usuario: { id: string } }, pacienteId: string | null, recurso: "ficha" | "estudio" | "informe" | "rda", detalle?: object) {
   return registrarEvento({ organizationId: ctx.organizationId, pacienteId, actorId: ctx.usuario.id, tipo: `${PREFIJO_ACCESO}${recurso}`, detalle });
 }

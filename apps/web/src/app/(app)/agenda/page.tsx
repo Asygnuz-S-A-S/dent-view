@@ -1,17 +1,17 @@
 import { prisma } from "@dent-view/db";
 import { AgendaDia } from "@/components/agenda/agenda-dia";
 import { bogotaAUtc, esFecha, hoyBogota, utcABogota } from "@/lib/agenda";
-import { CLINICOS } from "@/lib/roles";
+import { CLINICOS, GESTION } from "@/lib/roles";
 import { exigirContexto } from "@/lib/sesion";
 import { FiltrosUrl } from "@/components/comunes/filtros-url";
 import { EncabezadoPagina } from "@/components/comunes/encabezado-pagina";
 
 export const dynamic = "force-dynamic";
 
-export default async function Agenda({ searchParams }: { searchParams: Promise<{ fecha?: string; orden?: string; sala?: string; paciente?: string }> }) {
+export default async function Agenda({ searchParams }: { searchParams: Promise<{ fecha?: string; orden?: string; sala?: string; paciente?: string; nueva?: string }> }) {
   const ctx = await exigirContexto(CLINICOS);
   const org = ctx.organizationId;
-  const { fecha: f, orden: ordenId, sala, paciente: pacienteQ } = await searchParams;
+  const { fecha: f, orden: ordenId, sala, paciente: pacienteQ, nueva } = await searchParams;
   const fecha = esFecha(f) ? f : hoyBogota();
 
   const [salas, citas, pacientes, ordenes] = await Promise.all([
@@ -44,6 +44,8 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
         ordenInicial={ordenes.find((o) => o.id === ordenId)?.id ?? null}
         // /agenda?paciente=<id> abre «Nueva cita» con ese paciente (p. ej. «Agendar cita» desde una valoración).
         pacienteInicial={pacientes.find((p) => p.id === pacienteQ)?.id ?? null}
+        nuevaInicial={nueva === "1" && !pacienteQ && !ordenId}
+        puedeOrdenar={(GESTION as readonly string[]).includes(ctx.rol)}
         ordenes={ordenes.map((o) => ({ id: o.id, numero: o.numero, pacienteId: o.pacienteId, servicios: o.items.map((i) => i.nombre) }))}
         citas={citas.map((c) => ({
           id: c.id,

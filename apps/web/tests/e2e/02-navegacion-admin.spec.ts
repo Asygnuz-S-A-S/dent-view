@@ -9,7 +9,7 @@ const RUTAS: [string, string][] = [
   ["/estudios", "Estudios"], ["/cargar", "Cargar"], ["/presupuestos", "Presupuestos"], ["/informes", "Informes"], ["/seguimiento", "Seguimiento"],
   ["/doctores", "Doctores"], ["/seguimiento-doctores", "Seguimiento"], ["/facturacion", "Facturación"],
   ["/cartera", "Cartera"], ["/reportes", "Reportes"], ["/catalogo", "Catálogo"], ["/usuarios", "Usuarios"],
-  ["/ajustes", "Salas"], ["/notificaciones", "Notificaciones"], ["/proteccion-datos", "Protección"],
+  ["/ajustes", "Salas"], ["/notificaciones", "Notificaciones"], ["/proteccion-datos", "Protección"], ["/cumplimiento", "Cumplimiento"],
   ["/convenios", "Convenios"], ["/ingesta", "ingesta"], ["/integraciones", "Integraciones"], ["/integraciones/api", "Integraciones"], ["/integraciones/webhooks", "Integraciones"], ["/integraciones/conectores", "Integraciones"], ["/integraciones/pasarelas", "Integraciones"], ["/integraciones/facturacion", "Integraciones"], ["/perfil", "perfil"], ["/ordenes/nueva", "Nueva orden"], ["/facturacion/nueva", "cobro"],
 ];
 
@@ -31,6 +31,12 @@ test("los enlaces del menú lateral coinciden con las rutas probadas", async ({ 
   const hrefs = await page.locator("[data-sidebar='menu'] a[href^='/']").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
   const probadas = RUTAS.map(([r]) => r);
   for (const h of hrefs) expect(probadas, `ruta del menú sin test: ${h}`).toContain(h);
+});
+
+test('"Más" arranca cerrado y los enlaces siguen en el DOM', async ({ page }) => {
+  await page.goto("/inicio");
+  await expect(page.locator("button[aria-controls=menu-mas]")).toHaveAttribute("aria-expanded", "false");
+  expect(await page.locator("#menu-mas a[href^='/']").count()).toBeGreaterThan(0);
 });
 
 test("<main> no está anidado (a11y)", async ({ page }) => {

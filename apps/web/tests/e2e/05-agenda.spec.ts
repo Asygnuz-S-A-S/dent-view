@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { authFile, guardarEstado, leerEstado } from "./helpers";
+import { sesionQa, sql } from "./qa-usuarios";
 
 test.use({ storageState: authFile("admin") });
 test.describe.configure({ mode: "serial" });
@@ -56,4 +57,25 @@ test("/agenda?paciente=<id> abre «Nueva cita» con ese paciente (botón «Agend
   // Un id ajeno o inexistente no abre nada.
   await page.goto("/agenda?paciente=no-existe");
   await expect(page.getByRole("dialog", { name: "Nueva cita" })).toHaveCount(0);
+});
+
+test.describe("móvil 390 px", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+  test("el segmento «Sala» cambia de sala con flechas", async ({ browser, baseURL }) => {
+    // Centro QA con 2 salas: radex-demo tiene más de 3 y muestra un select en vez del segmento.
+    const estado = await sesionQa(browser, "especialistaOdonto", baseURL!);
+    sql(`insert into "Sala"(id,"organizationId",nombre) select 'qa-sala2-qa-odonto', id, 'Sala QA 2' from "Organization" where slug='qa-odonto' on conflict (id) do nothing;`);
+    const ctx = await browser.newContext({ storageState: estado, baseURL: baseURL!, viewport: { width: 390, height: 844 } });
+    try {
+      const page = await ctx.newPage();
+      await page.goto("/agenda");
+      const salas = page.getByRole("radiogroup", { name: "Sala" }).getByRole("radio");
+      await expect(salas).toHaveCount(2);
+      await salas.nth(0).focus();
+      await page.keyboard.press("ArrowRight");
+      await expect(salas.nth(1)).toBeFocused();
+      await page.keyboard.press("Space");
+      await expect(salas.nth(1)).toBeChecked();
+    } finally { await ctx.close(); }
+  });
 });

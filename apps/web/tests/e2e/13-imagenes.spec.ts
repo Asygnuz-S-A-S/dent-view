@@ -21,6 +21,8 @@ test("subir una imagen JPG sintética, verla en el modal y descargarla", async (
   await dlg.getByLabel("Nombre completo").fill(nombre);
   await dlg.getByLabel("Celular").fill("3001112233");
   await dlg.getByRole("button", { name: "Guardar" }).click();
+  await page.getByRole("button", { name: "Abrir ficha" }).click(); // el alta se queda en la pantalla y ofrece abrir la ficha
+  await page.mouse.move(0, 0); // el puntero sobre un aviso pausa sus temporizadores y taparía clics posteriores
   await expect(page).toHaveURL(/\/pacientes\/[^/]+$/);
   pacienteId = page.url().split("/").pop()!;
 

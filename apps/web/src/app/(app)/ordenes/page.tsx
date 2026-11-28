@@ -1,5 +1,5 @@
 import { prisma, type Prisma } from "@dent-view/db";
-import { Plus, Search } from "lucide-react";
+import { ClipboardList, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -16,6 +16,8 @@ import { estadoRipsDeOrdenes } from "@/lib/rips/datos";
 import { fechaCorta } from "@/lib/fechas";
 import { EncabezadoPagina } from "@/components/comunes/encabezado-pagina";
 import { BadgeOrden } from "@/components/comunes/estado-badge";
+import { EstadoVacio } from "@/components/comunes/estado-vacio";
+import { SegmentadoEnlaces } from "@/components/comunes/segmentado-enlaces";
 import { FiltrosUrl } from "@/components/comunes/filtros-url";
 import { bogotaAUtc, esFecha } from "@/lib/agenda";
 import { calcularPagina } from "@/lib/paginacion";
@@ -88,12 +90,10 @@ export default async function Ordenes({ searchParams }: { searchParams: Promise<
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button asChild size="sm" variant={estadoValido ? "outline" : "default"}><Link href={enlace()}>Todas</Link></Button>
-        {ESTADOS_ORDEN.map((e) => (
-          <Button key={e} asChild size="sm" variant={estadoValido === e ? "default" : "outline"}>
-            <Link href={enlace(e)}>{ETIQUETA_ESTADO_ORDEN[e]}</Link>
-          </Button>
-        ))}
+        <SegmentadoEnlaces
+          etiqueta="Estado" valor={estadoValido ?? ""}
+          opciones={[{ valor: "", texto: "Todas", href: enlace() }, ...ESTADOS_ORDEN.map((e) => ({ valor: e, texto: ETIQUETA_ESTADO_ORDEN[e], href: enlace(e) }))]}
+        />
         <form className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto" role="search">
           {Object.entries({ ...(estadoValido ? { estado: estadoValido } : {}), ...extra, q: undefined }).map(([k, v]) => v && <input key={k} type="hidden" name={k} value={v} />)}
           <Input name="q" defaultValue={busqueda} placeholder="Paciente, documento o #" aria-label="Buscar orden" className="w-full sm:w-64" />
@@ -102,11 +102,12 @@ export default async function Ordenes({ searchParams }: { searchParams: Promise<
       </div>
 
       {conRips && (
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtro RIPS">
-          <span className="text-sm text-muted-foreground">RIPS:</span>
-          <Button asChild size="sm" variant={ripsFiltro ? "outline" : "default"}><Link href={enlaceRips()}>Todas</Link></Button>
-          <Button asChild size="sm" variant={ripsFiltro === "lista" ? "default" : "outline"}><Link href={enlaceRips("lista")}>Listas</Link></Button>
-          <Button asChild size="sm" variant={ripsFiltro === "incompleta" ? "default" : "outline"}><Link href={enlaceRips("incompleta")}>Incompletas</Link></Button>
+        <div className="flex items-center gap-2">
+        <span className="text-sm text-muted-foreground" aria-hidden>RIPS</span>
+        <SegmentadoEnlaces
+          etiqueta="RIPS" valor={ripsFiltro ?? ""}
+          opciones={[{ valor: "", texto: "Todas", href: enlaceRips() }, { valor: "lista", texto: "Listas", href: enlaceRips("lista") }, { valor: "incompleta", texto: "Incompletas", href: enlaceRips("incompleta") }]}
+        />
         </div>
       )}
 
@@ -119,44 +120,46 @@ export default async function Ordenes({ searchParams }: { searchParams: Promise<
       <Card className="py-0">
         <CardContent className="px-0">
           {ordenes.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 p-8 text-center text-sm text-muted-foreground">
-              <p>{hayFiltros ? "Ninguna orden coincide con los filtros." : "Aún no hay órdenes."}</p>
-              {puedeCrear && !hayFiltros && <Button asChild size="sm"><Link href="/ordenes/nueva"><Plus /> Crear la primera orden</Link></Button>}
-            </div>
+            <EstadoVacio
+              icono={ClipboardList}
+              titulo={hayFiltros ? "Ninguna orden coincide con los filtros." : "Aún no hay órdenes."}
+              accion={puedeCrear && !hayFiltros && <Button asChild size="sm"><Link href="/ordenes/nueva"><Plus /> Crear la primera orden</Link></Button>}
+            />
           ) : (
-            <Table>
-              <TableHeader>
+            <Table className="max-md:table-fixed">
+              <TableHeader className="max-md:sr-only">
                 <TableRow>
-                  <TableHead className="pl-4 md:pl-6">N.º</TableHead>
+                  <TableHead className="pl-4 max-md:w-20 md:pl-6">N.º</TableHead>
                   <TableHead className="hidden xl:table-cell">Fecha</TableHead>
                   <TableHead>Paciente</TableHead>
                   <TableHead className="hidden xl:table-cell">Doctor remitente</TableHead>
-                  <TableHead className="hidden xl:table-cell">Servicios</TableHead>
-                  <TableHead className="hidden xl:table-cell">Entrega</TableHead>
+                  <TableHead className="hidden 2xl:table-cell">Servicios</TableHead>
+                  <TableHead className="hidden 2xl:table-cell">Entrega</TableHead>
                   <TableHead className="hidden text-right xl:table-cell">Total</TableHead>
-                  {conRips && <TableHead>RIPS</TableHead>}
-                  <TableHead className="pr-4 md:pr-6">Estado</TableHead>
+                  {conRips && <TableHead className="hidden md:table-cell">RIPS</TableHead>}
+                  <TableHead className="pr-4 max-md:w-28 md:pr-6">Estado</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {ordenes.map((o) => (
                   <TableRow key={o.id}>
-                    <TableCell className="pl-4 font-medium md:pl-6">
+                    <TableCell className="pl-4 font-medium max-md:w-20 md:pl-6">
                       <Link href={`/ordenes/${o.id}`} className="underline-offset-4 hover:underline">{numeroOrden(o.numero)}</Link>
                     </TableCell>
                     <TableCell className="hidden xl:table-cell">{fecha(o.creadoEn)}</TableCell>
-                    <TableCell className="max-w-[12rem] whitespace-normal capitalize">
-                      <span className="block truncate capitalize">{o.paciente.nombre.toLowerCase()}</span>
+                    <TableCell className="max-w-[12rem] whitespace-normal capitalize max-md:max-w-none">
+                      <span className="block capitalize md:truncate max-md:whitespace-normal max-md:break-words">{o.paciente.nombre.toLowerCase()}</span>
                       <span className="block text-xs text-muted-foreground xl:hidden">{fecha(o.creadoEn)} · {cop(totalOrden(o.items))}</span>
+                      {conRips && <Badge className="mt-1 md:hidden" variant={estadosRips.get(o.id) ? "success" : "warning"}>RIPS {estadosRips.get(o.id) ? "lista" : "incompleta"}</Badge>}
                     </TableCell>
                     <TableCell className="hidden xl:table-cell">{o.doctorRemitente?.name ?? "—"}</TableCell>
-                    <TableCell className="hidden max-w-[16rem] truncate text-muted-foreground xl:table-cell">
+                    <TableCell className="hidden max-w-[16rem] truncate text-muted-foreground 2xl:table-cell">
                       {o.items.map((i) => i.nombre).join(", ")}
                     </TableCell>
-                    <TableCell className="hidden xl:table-cell">{o.entrega === "IMPRESA" ? "Impresa" : "Digital"}</TableCell>
+                    <TableCell className="hidden 2xl:table-cell">{o.entrega === "IMPRESA" ? "Impresa" : "Digital"}</TableCell>
                     <TableCell className="hidden text-right xl:table-cell">{cop(totalOrden(o.items))}</TableCell>
-                    {conRips && <TableCell><Badge variant={estadosRips.get(o.id) ? "success" : "warning"}>{estadosRips.get(o.id) ? "Lista" : "Incompleta"}</Badge></TableCell>}
-                    <TableCell className="pr-4 md:pr-6"><BadgeOrden estado={o.estado} /></TableCell>
+                    {conRips && <TableCell className="hidden md:table-cell"><Badge variant={estadosRips.get(o.id) ? "success" : "warning"}>{estadosRips.get(o.id) ? "Lista" : "Incompleta"}</Badge></TableCell>}
+                    <TableCell className="pr-4 max-md:w-28 md:pr-6"><BadgeOrden estado={o.estado} /></TableCell>
                   </TableRow>
                 ))}
               </TableBody>

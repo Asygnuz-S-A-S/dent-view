@@ -163,7 +163,7 @@ export function ContactoPersona({ pacienteId, tipo, inicial, avisoMenor }: { pac
           </>}
         </div>
         <div className="flex gap-2">
-          <Button size="sm" disabled={pendiente} onClick={guardar}>Guardar</Button>
+          <Button size="sm" variant="outline" disabled={pendiente} onClick={guardar}>Guardar</Button>
           {existe && (
             <ConfirmarAccion titulo={rep ? "¿Eliminar al representante legal?" : "¿Eliminar el contacto de emergencia?"} descripcion="Se borrarán los datos guardados de esta persona. Podrás registrar otra después." confirmar="Eliminar" onConfirmar={quitar}>
               <Button size="sm" variant="outline" disabled={pendiente}>Eliminar</Button>

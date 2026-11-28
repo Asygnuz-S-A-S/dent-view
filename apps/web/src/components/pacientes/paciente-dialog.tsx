@@ -1,16 +1,18 @@
 "use client";
 
-import { Pencil, UserPlus } from "lucide-react";
+import { ChevronDown, Pencil, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { cargarRipsPaciente, guardarPaciente, type DatosRipsPaciente } from "@/app/(app)/pacientes/actions";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { ConfirmarAccion } from "@/components/comunes/confirmar-accion";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { SEXOS, TIPOS_USUARIO, ZONAS } from "@/lib/catalogos/referencias-rips";
 import { TIPOS_DOCUMENTO } from "@/lib/pacientes";
 
@@ -27,15 +29,28 @@ export type PacienteForm = {
   notas: string;
 };
 
-export function PacienteDialog({ paciente }: { paciente?: PacienteForm }) {
+const CAMPOS_VISIBLES = ["tipoDocumento", "numeroDocumento", "nombre", "celular"];
+
+export function PacienteDialog({ paciente, open, onOpenChange }: {
+  paciente?: PacienteForm;
+  /** Modo controlado (sin botón propio): lo abre quien lo monta, p. ej. la paleta de comandos. */
+  open?: boolean; onOpenChange?: (abierto: boolean) => void;
+}) {
   const router = useRouter();
-  const [abierto, setAbierto] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const movil = useIsMobile();
+  const [interno, setInterno] = useState(false);
+  const controlado = open !== undefined;
+  const abierto = controlado ? open : interno;
+  const setAbierto = (o: boolean) => { if (!o) { setSucio(false); setConfirmando(false); } controlado ? onOpenChange?.(o) : setInterno(o); };
+  const [sucio, setSucio] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
+  const [mas, setMas] = useState(!!paciente);
+  const [error, setError] = useState<{ mensaje: string; campo?: string } | null>(null);
   const [pendiente, iniciar] = useTransition();
   const vacio: DatosRipsPaciente = { sexo: "", codMunicipio: "", codPaisResidencia: "170", zonaTerritorial: "", tipoUsuarioDefecto: "", aseguradoraNit: "" };
   const [rips, setRips] = useState<DatosRipsPaciente>(vacio);
   const [ripsListo, setRipsListo] = useState(!paciente);
-  const setR = (k: keyof DatosRipsPaciente, v: string) => setRips((r) => ({ ...r, [k]: v }));
+  const setR = (k: keyof DatosRipsPaciente, v: string) => { setSucio(true); setRips((r) => ({ ...r, [k]: v })); };
 
   // En edición los datos RIPS se piden al abrir (la ficha no los envía).
   useEffect(() => {
@@ -45,43 +60,55 @@ export function PacienteDialog({ paciente }: { paciente?: PacienteForm }) {
     return () => { activo = false; };
   }, [abierto, paciente]);
 
+  // Campo con error de validación: se marca y se enlaza al mensaje para lectores de pantalla.
+  const inv = (name: string) => (error?.campo === name ? { "aria-invalid": true as const, "aria-describedby": "paciente-error" } : {});
+
   function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const datos = new FormData(e.currentTarget);
     setError(null);
     iniciar(async () => {
       const r = await guardarPaciente(datos);
-      if ("error" in r) return setError(r.error);
+      if ("error" in r) {
+        // Un error en un campo plegado abre "Más datos" para que se vea.
+        if (r.campo && !CAMPOS_VISIBLES.includes(r.campo)) setMas(true);
+        return setError({ mensaje: r.error, campo: r.campo });
+      }
       if ("existente" in r) {
         toast.info("Este paciente ya está registrado en el centro");
         router.push(`/pacientes/${r.existente}`);
         return setAbierto(false);
       }
-      toast.success(paciente ? "Paciente actualizado" : "Paciente creado");
       setAbierto(false);
       if (!paciente) setRips(vacio);
-      if (paciente) router.refresh();
-      else router.push(`/pacientes/${r.id}`);
+      router.refresh();
+      if (paciente) toast.success("Paciente actualizado");
+      else toast.success("Paciente creado", { action: { label: "Abrir ficha", onClick: () => router.push(`/pacientes/${r.id}`) } });
     });
   }
 
   return (
-    <Dialog open={abierto} onOpenChange={(o) => { setAbierto(o); if (!o && !paciente) setRips(vacio); /* alta: no arrastrar datos al siguiente */ }}>
-      <DialogTrigger asChild>
-        {paciente ? (
-          <Button variant="outline" size="sm"><Pencil /> Editar</Button>
-        ) : (
-          <Button><UserPlus /> Nuevo paciente</Button>
-        )}
-      </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>{paciente ? "Editar paciente" : "Nuevo paciente"}</DialogTitle>
-          <DialogDescription>
+    <>
+    {/* Esc, el fondo o la X con datos escritos piden confirmar; "Cancelar" con datos escritos pide lo mismo. */}
+    <Sheet open={abierto} onOpenChange={(o) => { if (o) return setAbierto(true); if (sucio) return setConfirmando(true); setAbierto(false); if (!paciente) setRips(vacio); /* alta: no arrastrar datos al siguiente */ }}>
+      {!controlado && (
+        <SheetTrigger asChild>
+          {paciente ? (
+            <Button variant="outline" size="sm"><Pencil /> Editar</Button>
+          ) : (
+            <Button><UserPlus /> Nuevo paciente</Button>
+          )}
+        </SheetTrigger>
+      )}
+      <SheetContent side={movil ? "bottom" : "right"} className="gap-0 p-0 sm:max-w-md">
+        <SheetHeader className="pr-12">
+          <SheetTitle className="text-lg">{paciente ? "Editar paciente" : "Nuevo paciente"}</SheetTitle>
+          <SheetDescription>
             Si el documento ya existe en la plataforma, se vincula al centro sin duplicarlo.
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={enviar} className="grid gap-4 sm:grid-cols-2">
+          </SheetDescription>
+        </SheetHeader>
+        <form onSubmit={enviar} onInput={() => setSucio(true)} onInvalidCapture={(e) => { if ((e.target as HTMLElement).closest("details")) setMas(true); }} className="flex min-h-0 flex-1 flex-col">
+          <div className="grid flex-1 content-start gap-4 overflow-y-auto px-4 pb-4">
           {paciente && <input type="hidden" name="id" value={paciente.id} />}
           <div className="grid gap-2">
             <Label htmlFor="tipoDocumento">Tipo de documento</Label>
@@ -96,37 +123,42 @@ export function PacienteDialog({ paciente }: { paciente?: PacienteForm }) {
           </div>
           <div className="grid gap-2">
             <Label htmlFor="numeroDocumento">Número de documento</Label>
-            <Input id="numeroDocumento" name="numeroDocumento" required defaultValue={paciente?.numeroDocumento} readOnly={!!paciente} />
+            <Input id="numeroDocumento" name="numeroDocumento" {...inv("numeroDocumento")} required defaultValue={paciente?.numeroDocumento} readOnly={!!paciente} />
           </div>
-          <div className="grid gap-2 sm:col-span-2">
+          <div className="grid gap-2">
             <Label htmlFor="nombre">Nombre completo</Label>
-            <Input id="nombre" name="nombre" required defaultValue={paciente?.nombre} />
+            <Input id="nombre" name="nombre" {...inv("nombre")} required defaultValue={paciente?.nombre} />
           </div>
+          <div className="grid gap-2">
+            <Label htmlFor="celular">Celular</Label>
+            <Input id="celular" name="celular" {...inv("celular")} type="tel" defaultValue={paciente?.celular} />
+          </div>
+          <details open={mas} onToggle={(e) => setMas(e.currentTarget.open)} className="group rounded-xl bg-muted/50 px-3 py-1">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-lg text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+              Más datos <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
+            </summary>
+            <div className="grid gap-4 pb-3 pt-2">
           <div className="grid gap-2">
             <Label htmlFor="fechaNacimiento">Fecha de nacimiento</Label>
             <Input id="fechaNacimiento" name="fechaNacimiento" type="date" defaultValue={paciente?.fechaNacimiento} />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="celular">Celular</Label>
-            <Input id="celular" name="celular" type="tel" defaultValue={paciente?.celular} />
-          </div>
-          <div className="grid gap-2">
             <Label htmlFor="correo">Correo</Label>
-            <Input id="correo" name="correo" type="email" defaultValue={paciente?.correo} />
+            <Input id="correo" name="correo" {...inv("correo")} type="email" defaultValue={paciente?.correo} />
           </div>
           <div className="grid gap-2">
             <Label htmlFor="direccion">Dirección</Label>
-            <Input id="direccion" name="direccion" defaultValue={paciente?.direccion} />
+            <Input id="direccion" name="direccion" {...inv("direccion")} defaultValue={paciente?.direccion} />
           </div>
-          <div className="grid gap-2 sm:col-span-2">
+          <div className="grid gap-2 ">
             <Label htmlFor="alertas">Alertas (alergias, embarazo, condiciones)</Label>
-            <Textarea id="alertas" name="alertas" rows={2} defaultValue={paciente?.alertas} />
+            <Textarea id="alertas" name="alertas" {...inv("alertas")} rows={2} defaultValue={paciente?.alertas} />
           </div>
-          <div className="grid gap-2 sm:col-span-2">
+          <div className="grid gap-2 ">
             <Label htmlFor="notas">Notas</Label>
-            <Textarea id="notas" name="notas" rows={2} defaultValue={paciente?.notas} />
+            <Textarea id="notas" name="notas" {...inv("notas")} rows={2} defaultValue={paciente?.notas} />
           </div>
-          <fieldset className="grid items-start gap-4 rounded-lg border p-3 sm:col-span-2 sm:grid-cols-2">
+          <fieldset className="grid items-start gap-4 rounded-lg border p-3">
             <legend className="px-1 text-sm font-medium">Datos para RIPS (opcional)</legend>
             {ripsListo && <input type="hidden" name="ripsCargado" value="1" />}
             {([["sexo", "Sexo", SEXOS], ["zonaTerritorial", "Zona de residencia", ZONAS], ["tipoUsuarioDefecto", "Tipo de usuario habitual", TIPOS_USUARIO]] as const).map(([k, etiqueta, ops]) => (
@@ -156,12 +188,18 @@ export function PacienteDialog({ paciente }: { paciente?: PacienteForm }) {
               <Input id="aseguradoraNit" name="aseguradoraNit" value={rips.aseguradoraNit} disabled={!ripsListo} onChange={(e) => setR("aseguradoraNit", e.target.value)} />
             </div>
           </fieldset>
-          {error && <p role="alert" className="text-sm text-destructive sm:col-span-2">{error}</p>}
-          <DialogFooter className="sm:col-span-2">
+            </div>
+          </details>
+          {error && <p id="paciente-error" role="alert" className="text-sm text-destructive">{error.mensaje}</p>}
+          </div>
+          <SheetFooter className="mt-0 flex-row justify-end border-t bg-popover">
+            <Button type="button" variant="outline" onClick={() => { if (sucio) return setConfirmando(true); setAbierto(false); if (!paciente) setRips(vacio); }}>Cancelar</Button>
             <Button type="submit" disabled={pendiente || !ripsListo}>{pendiente ? "Guardando…" : "Guardar"}</Button>
-          </DialogFooter>
+          </SheetFooter>
         </form>
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
+    <ConfirmarAccion open={confirmando} onOpenChange={setConfirmando} titulo="¿Descartar lo escrito?" descripcion="Si cierras ahora, se pierden los datos que ya escribiste." confirmar="Descartar" onConfirmar={() => { setAbierto(false); if (!paciente) setRips(vacio); }} />
+    </>
   );
 }

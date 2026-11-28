@@ -31,32 +31,41 @@ export function PanelPrecio({
       </div>
       <Card className="py-0">
         <CardContent className="px-0">
-          <Table aria-label="Servicios y precio">
-            <TableHeader>
+          <Table aria-label="Servicios y precio" className="max-md:table-fixed">
+            <TableHeader className="max-md:sr-only">
               <TableRow>
-                <TableHead className="pl-6">Servicio</TableHead>
-                <TableHead className="text-right">Catálogo</TableHead>
-                <TableHead>Origen del precio</TableHead>
-                <TableHead className="text-right">Descuento</TableHead>
-                <TableHead className="pr-6 text-right">Cobrado</TableHead>
+                <TableHead className="pl-4 md:pl-6">Servicio</TableHead>
+                <TableHead className="hidden text-right md:table-cell">Catálogo</TableHead>
+                <TableHead className="hidden md:table-cell">Origen del precio</TableHead>
+                <TableHead className="hidden text-right md:table-cell">Descuento</TableHead>
+                <TableHead className="pr-4 text-right max-md:w-28 md:pr-6">Cobrado</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filas.map((f) => (
                 <TableRow key={f.id}>
-                  <TableCell className="pl-6 font-medium">{f.nombre}{f.opciones && <div className="text-xs font-normal text-muted-foreground">{f.opciones}</div>}</TableCell>
-                  <TableCell className="text-right">{f.catalogo === null ? "—" : cop(f.catalogo)}</TableCell>
-                  <TableCell className="text-muted-foreground">{f.origen}</TableCell>
-                  <TableCell className="text-right">{f.descuento ? cop(f.descuento) : "—"}</TableCell>
-                  <TableCell className="pr-6 text-right font-medium">{cop(f.precio)}</TableCell>
+                  <TableCell className="whitespace-normal pl-4 font-medium md:pl-6">
+                    <span className="break-words">{f.nombre}</span>
+                    {f.opciones && <div className="break-words text-xs font-normal text-muted-foreground">{f.opciones}</div>}
+                    <div className="mt-1 space-y-0.5 text-xs font-normal text-muted-foreground md:hidden">
+                      <div>Catálogo {f.catalogo === null ? "—" : cop(f.catalogo)}</div>
+                      <div className="break-words">Origen: {f.origen}</div>
+                      <div>Descuento {f.descuento ? cop(f.descuento) : "—"}</div>
+                    </div>
+                  </TableCell>
+                  <TableCell className="hidden text-right md:table-cell">{f.catalogo === null ? "—" : cop(f.catalogo)}</TableCell>
+                  <TableCell className="hidden text-muted-foreground md:table-cell">{f.origen}</TableCell>
+                  <TableCell className="hidden text-right md:table-cell">{f.descuento ? cop(f.descuento) : "—"}</TableCell>
+                  <TableCell className="pr-4 text-right font-medium max-md:w-28 md:pr-6">{cop(f.precio)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
             <TableFooter>
               <TableRow>
-                <TableCell colSpan={3} className="pl-6 font-semibold">Total a cobrar</TableCell>
-                <TableCell className="text-right text-muted-foreground">{descuentoTotal ? cop(descuentoTotal) : "—"}</TableCell>
-                <TableCell className="pr-6 text-right font-semibold" data-testid="total-orden">{cop(total)}</TableCell>
+                <TableCell className="pl-4 font-semibold md:hidden">Total a cobrar</TableCell>
+                <TableCell colSpan={3} className="hidden pl-6 font-semibold md:table-cell">Total a cobrar</TableCell>
+                <TableCell className="hidden text-right text-muted-foreground md:table-cell">{descuentoTotal ? cop(descuentoTotal) : "—"}</TableCell>
+                <TableCell className="pr-4 text-right font-semibold max-md:w-28 md:pr-6" data-testid="total-orden">{cop(total)}</TableCell>
               </TableRow>
             </TableFooter>
           </Table>

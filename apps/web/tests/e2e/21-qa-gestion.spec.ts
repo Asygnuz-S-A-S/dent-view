@@ -147,23 +147,15 @@ test.describe("anticipos, anulación de pagos y cartera", () => {
 });
 
 test.describe("recepción en lo clínico del paciente", () => {
-  test("ve odontograma, plan y notas en solo lectura: sin formularios ni botones de edición", async ({ browser }) => {
+  test("no ve el módulo clínico (M5): ni pestaña ni contenido en la ficha", async ({ browser }) => {
     const org = sql(`select id from "Organization" where slug='radex-demo';`);
     const paciente = sql(`select id from "PacienteTenant" where "organizationId"='${org}' and nombre='Ana Torres' limit 1;`);
     const ctx = await browser.newContext({ storageState: await sesionQa(browser, "recepcion", BASE), baseURL: BASE });
     const page = await ctx.newPage();
     await page.goto(`/pacientes/${paciente}`);
-    await page.getByRole("tab", { name: /Módulo clínico/ }).click();
-    await expect(page.getByRole("radiogroup", { name: "Condición a aplicar" })).toHaveCount(0);
-    await expect(page.getByText("Numeración FDI. Solo lectura.")).toBeVisible();
-    await page.getByRole("tab", { name: /Plan de tratamiento/ }).click();
-    await expect(page.getByLabel("Descripción")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Agregar", exact: true })).toHaveCount(0);
-    await page.getByRole("tab", { name: /Notas clínicas/ }).click();
-    await expect(page.getByLabel("Nueva nota clínica")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Agregar nota" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Corregir" })).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible(); // la ficha sigue en pie (no 404)
+    await expect(page.getByRole("tab", { name: /Módulo clínico/ })).toHaveCount(0);
+    await expect(page.getByRole("tab", { name: /Historia clínica/ })).toHaveCount(0);
     await ctx.close();
   });
 

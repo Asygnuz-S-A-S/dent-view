@@ -14,6 +14,7 @@ import { MOTIVO_ADENDA_MIN } from "@/lib/evolucion";
 import { numeroOrden } from "@/lib/ordenes";
 import type { EvolucionVista } from "@/lib/evolucion-servidor";
 import { DialogoFirma } from "./dialogo-firma";
+import { ExportarRda } from "./exportar-rda";
 
 const Bloque = ({ titulo, texto }: { titulo: string; texto: string | null }) =>
   texto ? <div className="space-y-0.5"><dt className="text-xs text-muted-foreground">{titulo}</dt><dd className="text-sm whitespace-pre-wrap break-words">{texto}</dd></div> : null;
@@ -109,7 +110,7 @@ export function ListaEvoluciones({ evoluciones, puedeFirmar, pideCodigo, filtros
                     <Bloque titulo="Próxima cita sugerida" texto={e.proximaCita} />
                     {e.adjuntos.length > 0 && <Bloque titulo="Imágenes y estudios vinculados" texto={e.adjuntos.map((a) => a.nombre).join(", ")} />}
                   </dl>
-                  <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"><span>Firmada con {e.metodoFirma === "CLAVE_TOTP" ? "contraseña y código de verificación" : "contraseña"} · Hash {e.hashCorto}</span><Integridad ok={e.integra} /></p>
+                  <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"><span>Firmada con {e.metodoFirma === "CLAVE_TOTP" ? "contraseña y código de verificación" : "contraseña"} · Hash {e.hashCorto}</span><Integridad ok={e.integra} /><ExportarRda evolucionId={e.id} folio={e.folio} /></p>
                   <Adenda ev={e} puedeFirmar={puedeFirmar} pideCodigo={pideCodigo} />
                 </CardContent>
               </Card>

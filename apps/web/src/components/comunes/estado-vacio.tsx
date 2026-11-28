@@ -17,7 +17,7 @@ export function EstadoVacio({ icono: Icono, titulo, descripcion, accion, classNa
           <Icono className="size-5" aria-hidden />
         </div>
       )}
-      <p className="text-sm font-medium">{titulo}</p>
+      <p className="text-sm font-semibold">{titulo}</p>
       {descripcion && <p className="max-w-sm text-sm text-pretty text-muted-foreground">{descripcion}</p>}
       {accion && <div className="mt-2">{accion}</div>}
     </div>

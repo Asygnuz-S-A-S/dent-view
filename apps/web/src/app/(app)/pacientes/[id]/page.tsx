@@ -1,6 +1,6 @@
 import { ETIQUETA_ESTADO_ORDEN, numeroOrden, VARIANTE_ESTADO_ORDEN } from "@/lib/ordenes";
 import { prisma } from "@dent-view/db";
-import { Box, ClipboardList, ClipboardPlus, ListChecks, Eye, History, Mail, Phone, PhoneCall, ScanLine, Send, ShieldCheck, TriangleAlert, Upload, Wallet } from "lucide-react";
+import { Box, ClipboardList, ClipboardPlus, ListChecks, Eye, History, Mail, MoreHorizontal, Phone, PhoneCall, ScanLine, Send, ShieldCheck, TriangleAlert, Upload, Wallet } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EncabezadoPagina } from "@/components/comunes/encabezado-pagina";
@@ -25,6 +25,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { PestanasOrden, type PestanaOrden } from "@/components/ordenes/pestanas-orden";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { registrarAcceso } from "@/lib/bitacora";
 import { cargarArchivos } from "@/lib/imagenes-datos";
@@ -114,18 +116,18 @@ function TablaOrdenes({ ordenes, pacienteId, puedeGestionar }: { ordenes: OrdenF
           accion={puedeGestionar && <Button asChild size="sm"><Link href={`/ordenes/nueva?paciente=${pacienteId}`}><ClipboardPlus /> Crear orden</Link></Button>}
         />
       ) : (
-        <Table>
-          <TableHeader><TableRow>
-            <TableHead className="pl-6">Orden</TableHead><TableHead>Fecha</TableHead><TableHead>Estado</TableHead>
-            <TableHead className="pr-6 text-right">Total</TableHead>
+        <Table className="max-md:table-fixed">
+          <TableHeader className="max-md:sr-only"><TableRow>
+            <TableHead className="pl-4 md:pl-6">Orden</TableHead><TableHead className="hidden md:table-cell">Fecha</TableHead><TableHead>Estado</TableHead>
+            <TableHead className="pr-4 text-right md:pr-6">Total</TableHead>
           </TableRow></TableHeader>
           <TableBody>
             {ordenes.map((o) => (
               <TableRow key={o.id}>
-                <TableCell className="pl-6 font-medium"><Link className="underline-offset-4 hover:underline" href={`/ordenes/${o.id}`}>{numeroOrden(o.numero)}</Link></TableCell>
-                <TableCell>{fecha(o.creadoEn)}</TableCell>
+                <TableCell className="pl-4 font-medium md:pl-6"><Link className="underline-offset-4 hover:underline" href={`/ordenes/${o.id}`}>{numeroOrden(o.numero)}</Link><span className="block text-xs font-normal text-muted-foreground md:hidden">{fecha(o.creadoEn)}</span></TableCell>
+                <TableCell className="hidden md:table-cell">{fecha(o.creadoEn)}</TableCell>
                 <TableCell><Badge variant={VARIANTE_ESTADO_ORDEN[o.estado]}>{ETIQUETA_ESTADO_ORDEN[o.estado]}</Badge></TableCell>
-                <TableCell className="pr-6 text-right">{cop(o.items.reduce((s, i) => s + i.precio - i.descuento, 0))}</TableCell>
+                <TableCell className="pr-4 text-right md:pr-6">{cop(o.items.reduce((s, i) => s + i.precio - i.descuento, 0))}</TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -135,21 +137,24 @@ function TablaOrdenes({ ordenes, pacienteId, puedeGestionar }: { ordenes: OrdenF
   );
 }
 
-export default async function FichaPaciente({ params }: { params: Promise<{ id: string }> }) {
+export default async function FichaPaciente({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
   // El doctor remitente entra solo a sus pacientes y ve únicamente su participación (órdenes y estudios propios).
   const ctx = await exigirContexto([...CLINICOS, "doctor_remitente"]);
   const esDoctor = ctx.rol === "doctor_remitente";
   const { id } = await params;
+  const { tab } = await searchParams;
   const propios = esDoctor ? { doctorRemitenteId: ctx.usuario.id } : {};
+  // M5: el contenido clínico (notas, odontograma, plan) ni se consulta para quien no es médico: viajaría en el RSC aunque la pestaña no se vea.
+  const verClinica = (MEDICOS as readonly string[]).includes(ctx.rol);
   const p = await prisma.pacienteTenant.findFirst({
     where: { id, ...filtroVisibles(ctx.organizationId, ctx.usuario.id, ctx.rol) },
     include: {
       persona: true,
       estudios: { where: propios, orderBy: [{ fechaEstudio: "desc" }, { creadoEn: "desc" }] },
       ordenes: { where: propios, orderBy: { numero: "desc" }, include: { items: true } },
-      condiciones: true,
-      planItems: { orderBy: [{ posicion: "asc" }, { creadoEn: "asc" }] },
-      notasClinicas: { orderBy: { fecha: "desc" } },
+      condiciones: verClinica,
+      planItems: verClinica ? { orderBy: [{ posicion: "asc" }, { creadoEn: "asc" }] } : false,
+      notasClinicas: verClinica ? { orderBy: { fecha: "desc" } } : false,
       casosLab: { orderBy: { creadoEn: "desc" } },
     },
   });
@@ -165,7 +170,7 @@ export default async function FichaPaciente({ params }: { params: Promise<{ id: 
   const vista = (l: typeof archivos.todas) => l.map((d) => ({ id: d.id, titulo: d.titulo, nombreOriginal: d.nombreOriginal, mime: d.mime, bytes: d.bytes }));
   const estudiosTab = (
     <>
-      {!esDoctor && <div className="flex justify-end"><Button asChild size="sm"><Link href={`/cargar?pacienteId=${p.id}`}><Upload /> Cargar archivos</Link></Button></div>}
+      {!esDoctor && <div className="flex justify-end"><Button asChild size="sm" variant="outline"><Link href={`/cargar?pacienteId=${p.id}`}><Upload /> Cargar archivos</Link></Button></div>}
       <GaleriaImagenes pacienteId={p.id} titulo="Fotografías" subida={false} imagenes={vista(archivos.fotos)} puedeEditar={!esDoctor} />
       <GaleriaImagenes pacienteId={p.id} titulo="Radiografías e imágenes" imagenes={vista(archivos.radiografias)} puedeEditar={!esDoctor} ordenes={p.ordenes.map((o) => ({ id: o.id, etiqueta: numeroOrden(o.numero) }))} estudios={p.estudios.map((e) => ({ id: e.id, etiqueta: `${e.modalidad ?? "Estudio"} · ${fechaDeEstudio(e)}` }))} />
       <section className="space-y-3" aria-label="Estudios DICOM"><h3 className="text-sm font-medium">Estudios DICOM ({p.estudios.length})</h3><TablaEstudios estudios={p.estudios} /></section>
@@ -204,9 +209,20 @@ export default async function FichaPaciente({ params }: { params: Promise<{ id: 
           titulo={p.nombre}
           acciones={(puedeGestionar || puedeRemitir) && <>
             {puedeGestionar && <PacienteDialog paciente={editar(p)} />}
-            {puedeGestionar && <Button asChild size="sm"><Link href={`/ordenes/nueva?paciente=${p.id}`}><ClipboardPlus /> Crear orden</Link></Button>}
-            {conPlanes && <Button asChild size="sm" variant="outline"><Link href={`/planes/nuevo?paciente=${p.id}`}><ListChecks /> Plan de tratamiento</Link></Button>}
-            {puedeRemitir && <Button asChild size="sm" variant="outline"><Link href={`/remisiones/nueva?paciente=${p.id}`}><Send /> Remitir a otro centro</Link></Button>}
+            {puedeGestionar
+              ? <Button asChild size="sm"><Link href={`/ordenes/nueva?paciente=${p.id}`}><ClipboardPlus /> Crear orden</Link></Button>
+              : puedeRemitir && <Button asChild size="sm"><Link href={`/remisiones/nueva?paciente=${p.id}`}><Send /> Remitir a otro centro</Link></Button>}
+            {(conPlanes || (puedeGestionar && puedeRemitir)) && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button size="icon-sm" variant="ghost" aria-label="Más acciones"><MoreHorizontal /></Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {conPlanes && <DropdownMenuItem asChild><Link href={`/planes/nuevo?paciente=${p.id}`}><ListChecks /> Plan de tratamiento</Link></DropdownMenuItem>}
+                  {puedeGestionar && puedeRemitir && <DropdownMenuItem asChild><Link href={`/remisiones/nueva?paciente=${p.id}`}><Send /> Remitir a otro centro</Link></DropdownMenuItem>}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </>}
         >
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
@@ -253,7 +269,6 @@ export default async function FichaPaciente({ params }: { params: Promise<{ id: 
   }
 
   const enlacesEntrega = await listarEnlaces(ctx.organizationId, { pacienteId: p.id });
-  const verClinica = (MEDICOS as readonly string[]).includes(ctx.rol);
   const radiologico = tipoCentro === "CENTRO_RADIOLOGICO";
   const verEvolucion = verClinica && (radiologico || moduloHabilitado(tipoCentro, "evolucion"));
   const [contexto, alergias, medicaciones, enfermedades, contacto, representante, autorizaciones, preferencia] = await Promise.all([
@@ -270,7 +285,10 @@ export default async function FichaPaciente({ params }: { params: Promise<{ id: 
   const vigentes = Object.fromEntries([...estadoVigente(autorizaciones).entries()].map(([f, r]) => [f, r.otorgada]));
   const servicios = await prisma.servicio.findMany({ where: { organizationId: ctx.organizationId, activo: true }, orderBy: { nombre: "asc" } });
 
-  const idsActores = p.notasClinicas.flatMap((n) => (n.autorId ? [n.autorId] : []));
+  const notasClinicas = p.notasClinicas ?? [];
+  const condiciones = p.condiciones ?? [];
+  const planItems = p.planItems ?? [];
+  const idsActores = notasClinicas.flatMap((n) => (n.autorId ? [n.autorId] : []));
   const actores = await prisma.user.findMany({
     where: { id: { in: [...new Set(idsActores)] } },
     select: { id: true, name: true },
@@ -287,6 +305,234 @@ export default async function FichaPaciente({ params }: { params: Promise<{ id: 
   const deuda = abiertas.reduce((t, f) => t + saldo(f.total, f.pagos), 0);
   const nOtorgadas = Object.values(vigentes).filter(Boolean).length;
 
+  const resumen = (
+    <>
+      <section className="space-y-3" aria-label="Datos del paciente">
+        <h2 className="text-lg font-semibold">Datos del paciente</h2>
+        <dl className="grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+          {[
+            ["Documento", `${persona.tipoDocumento} ${persona.numeroDocumento}`],
+            ["Fecha de nacimiento", p.fechaNacimiento && fechaCorta(p.fechaNacimiento, true)],
+            ["Celular", p.celular],
+            ["Correo", p.correo],
+            ["Dirección", p.direccion],
+            ["Registrado en el centro", fecha(p.creadoEn)],
+            ["Notas", p.notas],
+          ].map(([k, v]) => (
+            <div key={k} className="min-w-0 space-y-0.5"><dt className="text-xs text-muted-foreground">{k}</dt><dd className="font-medium break-words">{v || "—"}</dd></div>
+          ))}
+        </dl>
+      </section>
+      <Card>
+        <CardHeader><CardTitle>Equipo tratante / Doctores</CardTitle></CardHeader>
+        <CardContent>{equipo}</CardContent>
+      </Card>
+      <Card>
+        <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck className="size-4" aria-hidden /> Consentimientos y protección de datos</CardTitle></CardHeader>
+        <CardContent className="space-y-2 text-sm">
+          <p className="text-muted-foreground">
+            {autorizaciones.length === 0 ? "Sin autorizaciones registradas." : `${nOtorgadas} ${nOtorgadas === 1 ? "autorización vigente" : "autorizaciones vigentes"} de ${Object.keys(vigentes).length} finalidades registradas.`}
+            {solicitudesAbiertas > 0 && ` ${solicitudesAbiertas} solicitud(es) del titular en trámite.`}
+          </p>
+          <ul className="flex flex-wrap gap-1.5">
+            {Object.entries(vigentes).map(([finalidad, otorgada]) => <li key={finalidad}><Badge variant={otorgada ? "secondary" : "outline"}>{otorgada ? "Vigente" : "Revocada"}: {finalidad}</Badge></li>)}
+          </ul>
+          <p className="flex flex-wrap gap-x-4">
+            <span className="text-muted-foreground">Registro y revocación en la pestaña «Consentimientos».</span>
+            {puedeGestionar && <Link href="/proteccion-datos" className="underline underline-offset-4">Ir a protección de datos</Link>}
+          </p>
+        </CardContent>
+      </Card>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <ContactoPersona
+          pacienteId={p.id} tipo="contacto"
+          inicial={contacto && { nombre: contacto.nombre, parentesco: contacto.parentesco ?? "", telefono: contacto.telefono, correo: contacto.correo ?? "", tipoDocumento: "CC", numeroDocumento: "", direccion: "" }}
+        />
+        <ContactoPersona
+          pacienteId={p.id} tipo="representante" avisoMenor={esMenor(p.fechaNacimiento)}
+          inicial={representante && { nombre: representante.nombre, parentesco: representante.parentesco, telefono: representante.telefono, correo: representante.correo ?? "", tipoDocumento: representante.tipoDocumento, numeroDocumento: representante.numeroDocumento ?? "", direccion: representante.direccion ?? "" }}
+        />
+      </div>
+    </>
+  );
+
+  const cartera = puedeGestionar && (
+    <Card className="py-0"><CardContent className="px-0">
+      {facturas.length === 0 ? (
+        <EstadoVacio icono={Wallet} titulo="Sin cuentas de cobro" descripcion="Las cuentas de cobro de este paciente aparecerán aquí." />
+      ) : (
+        <Table className="max-md:table-fixed">
+          <TableHeader className="max-md:sr-only"><TableRow>
+            <TableHead className="pl-4 md:pl-6">Cuenta</TableHead><TableHead className="hidden md:table-cell">Fecha</TableHead><TableHead className="max-md:w-24">Estado</TableHead>
+            <TableHead className="hidden text-right md:table-cell">Total</TableHead><TableHead className="hidden text-right md:table-cell">Pagado</TableHead><TableHead className="pr-4 text-right max-md:w-28 md:pr-6">Saldo</TableHead>
+          </TableRow></TableHeader>
+          <TableBody>
+            {facturas.map((f) => (
+              <TableRow key={f.id}>
+                <TableCell className="whitespace-normal pl-4 font-medium md:pl-6"><Link className="underline-offset-4 hover:underline" href={`/facturacion/${f.id}`}>{numeroFactura(f.numero)}</Link><span className="block break-words text-xs font-normal text-muted-foreground md:hidden">{fecha(f.fecha)}</span><span className="block break-words text-xs font-normal text-muted-foreground md:hidden">Total {cop(f.total)}</span><span className="block break-words text-xs font-normal text-muted-foreground md:hidden">Pagado {cop(f.pagos.reduce((t, x) => t + x.valor, 0))}</span></TableCell>
+                <TableCell className="hidden md:table-cell">{fecha(f.fecha)}</TableCell>
+                <TableCell className="max-md:w-24"><Badge variant={VARIANTE_ESTADO_FACTURA[f.estado]}>{ETIQUETA_ESTADO_FACTURA[f.estado]}</Badge></TableCell>
+                <TableCell className="hidden text-right md:table-cell">{cop(f.total)}</TableCell>
+                <TableCell className="hidden text-right md:table-cell">{cop(f.pagos.reduce((t, x) => t + x.valor, 0))}</TableCell>
+                <TableCell className="pr-4 text-right font-medium max-md:w-28 md:pr-6">{f.estado === "ANULADA" ? "—" : cop(saldo(f.total, f.pagos))}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
+    </CardContent></Card>
+  );
+
+  const seguimiento = (
+    <Card className="py-0"><CardContent className="px-0">
+      {seguimientos.length === 0 ? (
+        <EstadoVacio icono={PhoneCall} titulo="Sin seguimientos" descripcion="Los controles, entregas pendientes y repeticiones de este paciente se gestionan en el módulo de seguimiento." accion={<Button asChild size="sm" variant="outline"><Link href="/seguimiento">Ir a seguimiento</Link></Button>} />
+      ) : (
+        <Table className="max-md:table-fixed">
+          <TableHeader className="max-md:sr-only"><TableRow>
+            <TableHead className="pl-4 md:pl-6">Motivo</TableHead><TableHead className="pr-4 md:pr-6">Estado</TableHead><TableHead className="hidden md:table-cell">Mes objetivo</TableHead><TableHead className="hidden pr-6 md:table-cell">Nota</TableHead>
+          </TableRow></TableHeader>
+          <TableBody>
+            {seguimientos.map((s) => (
+              <TableRow key={s.id}>
+                <TableCell className="pl-4 font-medium whitespace-normal md:pl-6">{ETIQUETA_MOTIVO[s.motivo as Motivo] ?? s.motivo}<span className="block break-words text-xs font-normal text-muted-foreground md:hidden">{fechaCorta(s.mesObjetivo, true)}{s.nota ? ` · ${s.nota}` : ""}</span></TableCell>
+                <TableCell className="pr-4 md:pr-6"><Badge variant="secondary">{ETIQUETA_ESTADO_SEG[s.estado as EstadoSeg] ?? s.estado}</Badge></TableCell>
+                <TableCell className="hidden md:table-cell">{fechaCorta(s.mesObjetivo, true)}</TableCell>
+                <TableCell className="hidden max-w-[22rem] whitespace-normal pr-6 text-muted-foreground md:table-cell">{s.nota ?? "—"}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
+    </CardContent></Card>
+  );
+
+  const historia = verClinica && (
+    <Antecedentes
+      pacienteId={p.id}
+      inicial={{
+        contexto: {
+          embarazo: contexto?.embarazo ?? false, semanasEmbarazo: contexto?.semanasEmbarazo?.toString() ?? "", lactancia: contexto?.lactancia ?? false,
+          anticoagulantes: contexto?.anticoagulantes ?? false, anticoagulanteNombre: contexto?.anticoagulanteNombre ?? "", inr: contexto?.inr?.toString() ?? "",
+          inrFecha: contexto?.inrFecha?.toISOString().slice(0, 10) ?? "", reaccionAnestesia: contexto?.reaccionAnestesia ?? false, detalleAnestesia: contexto?.detalleAnestesia ?? "",
+          implantesMetalicos: contexto?.implantesMetalicos ?? false, marcapasos: contexto?.marcapasos ?? false, claustrofobia: contexto?.claustrofobia ?? false,
+          estudiosRecientes: contexto?.estudiosRecientes ?? "",
+        },
+        alergias: alergias.map((a) => ({ nombre: a.nombre, gravedad: a.gravedad, reaccion: a.reaccion ?? "" })),
+        medicaciones: medicaciones.map((m) => ({ nombre: m.nombre, notas: m.notas ?? "" })),
+        enfermedades: enfermedades.map((e) => ({ nombre: e.nombre, critica: e.critica, notas: e.notas ?? "" })),
+      }}
+    />
+  );
+
+  const evolucion = verEvolucion && (
+    <>
+      <EvolucionPaciente pacienteId={p.id} />
+      {!radiologico && notasClinicas.length > 0 && (
+        <section className="space-y-3" aria-label="Notas anteriores">
+          <h3 className="text-sm font-medium">Notas anteriores ({notasClinicas.length})</h3>
+          <p className="text-xs text-muted-foreground">Notas clínicas previas a las evoluciones firmadas. Solo lectura.</p>
+          <NotasClinicas
+            pacienteId={p.id} soloLectura
+            notas={notasClinicas.map((n) => ({ id: n.id, texto: n.texto, autor: (n.autorId && nombreActor.get(n.autorId)) || "Sin autor", fecha: fechaHoraCompleta(n.fecha) }))}
+          />
+        </section>
+      )}
+      {ctx.rol === "admin_tenant" && !radiologico && <p className="text-sm"><Link href="/evolucion/plantillas" className="underline underline-offset-4">Administrar plantillas de evolución</Link></p>}
+    </>
+  );
+
+  const clinico = verClinica && (
+    <>
+      <p className="text-sm text-muted-foreground">
+        Módulo secundario y opcional. Este centro toma estudios de imagen por orden de los doctores remitentes: el odontograma,
+        el plan de tratamiento y las notas clínicas son apoyo interno y no reemplazan la historia clínica del doctor tratante.
+      </p>
+      <Tabs defaultValue="odontograma" className="gap-4">
+        <TabsList variant="line" className="w-max justify-start">
+          <TabsTrigger value="odontograma">Odontograma</TabsTrigger>
+          <TabsTrigger value="plan">Plan de tratamiento ({planItems.length})</TabsTrigger>
+          <TabsTrigger value="notas">Notas clínicas ({notasClinicas.length})</TabsTrigger>
+        </TabsList>
+        <TabsContent value="odontograma">
+          <Odontograma pacienteId={p.id} condiciones={condiciones.map((c) => ({ diente: c.diente, condicion: c.condicion }))} editable />
+        </TabsContent>
+        <TabsContent value="plan">
+          <PlanTratamiento
+            pacienteId={p.id}
+            items={planItems}
+            servicios={servicios.map((s) => ({ id: s.id, nombre: s.nombre, valor: precioFinal(s, "DIGITAL") ?? 0 }))}
+            soloLectura={false}
+          />
+        </TabsContent>
+        <TabsContent value="notas">
+          <NotasClinicas
+            pacienteId={p.id}
+            soloLectura={false}
+            notas={notasClinicas.map((n) => ({
+              id: n.id, texto: n.texto, autor: (n.autorId && nombreActor.get(n.autorId)) || "Sin autor",
+              fecha: fechaHoraCompleta(n.fecha),
+            }))}
+          />
+        </TabsContent>
+      </Tabs>
+    </>
+  );
+
+  // Pestañas en orden por perfil; las que no aplican (false) se omiten. Admin conserva el orden base.
+  const todas: (PestanaOrden | false)[] = [
+    { valor: "resumen", etiqueta: "Resumen", contenido: resumen },
+    { valor: "estudios", etiqueta: `Estudios (${p.estudios.length})`, contenido: estudiosTab },
+    { valor: "ordenes", etiqueta: `Órdenes (${p.ordenes.length})`, contenido: <TablaOrdenes ordenes={p.ordenes} pacienteId={p.id} puedeGestionar={puedeGestionar} /> },
+    puedeGestionar && { valor: "cartera", etiqueta: `Cartera${deuda > 0 ? ` (${cop(deuda)})` : ""}`, contenido: cartera },
+    {
+      valor: "consentimientos", etiqueta: "Consentimientos", contenido: (
+        <Consentimientos
+          pacienteId={p.id} vigentes={vigentes} ordenes={p.ordenes.map((o) => ({ id: o.id, numero: o.numero }))}
+          registros={autorizaciones.map((a) => ({ id: a.id, tipo: a.tipo, finalidad: a.finalidad, otorgada: a.otorgada, fecha: fechaHoraCompleta(a.creadoEn), texto: a.textoMostrado, version: a.version }))}
+        />
+      ),
+    },
+    { valor: "seguimiento", etiqueta: `Seguimiento (${seguimientos.length})`, contenido: seguimiento },
+    {
+      valor: "hoja", etiqueta: "Hoja de vida", contenido: (
+        <Card><CardContent className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-muted-foreground">Últimos movimientos. La hoja completa se puede filtrar por tipo, imprimir o guardar como PDF.</p>
+            <Button asChild size="sm" variant="outline"><Link href={`/pacientes/${p.id}/hoja-de-vida`}><History /> Ver hoja de vida completa</Link></Button>
+          </div>
+          <HojaDeVida entradas={hoja.slice(0, 10)} />
+        </CardContent></Card>
+      ),
+    },
+    { valor: "entrega", etiqueta: `Entrega de resultados (${enlacesEntrega.length})`, contenido: <Card><CardContent><PanelEntrega enlaces={enlacesEntrega} /></CardContent></Card> },
+    verClinica && { valor: "historia", etiqueta: "Historia clínica", contenido: historia },
+    verEvolucion && { valor: "evolucion", etiqueta: radiologico ? "Línea de tiempo de imágenes" : "Evolución", contenido: evolucion },
+    {
+      valor: "laboratorio", etiqueta: `Laboratorio (${p.casosLab.length})`, contenido: (
+        <>
+          {puedeGestionar && <div className="flex justify-end"><CasoDialog pacientes={[]} ordenes={ordenesLab} pacienteFijo={p.id} /></div>}
+          <TablaCasos
+            mostrarPaciente={false} gestionar={puedeGestionar} pacientes={[]} ordenes={ordenesLab}
+            casos={p.casosLab.map((c) => ({ ...c, paciente: p.nombre }))}
+          />
+        </>
+      ),
+    },
+    verClinica && { valor: "clinico", etiqueta: "Módulo clínico (opcional)", contenido: clinico },
+  ];
+  const ORDEN: Record<string, string[]> = {
+    especialista: ["historia", "evolucion", "resumen", "estudios", "ordenes", "consentimientos", "seguimiento", "hoja", "entrega", "laboratorio", "clinico"],
+    recepcion: ["resumen", "ordenes", "cartera", "estudios", "consentimientos", "seguimiento", "hoja", "entrega", "laboratorio"],
+  };
+  const orden = ORDEN[ctx.rol];
+  const pestanas = todas.filter((x): x is PestanaOrden => !!x);
+  if (orden) {
+    // Pestañas fuera de ORDEN van al final, no al principio (indexOf = -1).
+    const pos = (v: string) => { const i = orden.indexOf(v); return i < 0 ? orden.length : i; };
+    pestanas.sort((a, b) => pos(a.valor) - pos(b.valor));
+  }
+
   return (
     <div className="space-y-6">
       {cabecera}
@@ -294,244 +540,8 @@ export default async function FichaPaciente({ params }: { params: Promise<{ id: 
       {preferencia?.noContactar && <p className="text-sm font-medium text-destructive">Marcado como «no contactar»: no se le envían mensajes.</p>}
       {alertaLibre}
 
-      <Tabs defaultValue="resumen" className="gap-4">
-        {/* Una sola fila desplazable: en móvil no se apilan las pestañas. */}
-        <div className="-mx-4 overflow-x-auto border-b px-4 md:-mx-8 md:px-8 [scrollbar-width:none]">
-        <TabsList variant="line" className="w-max justify-start">
-          <TabsTrigger value="resumen">Resumen</TabsTrigger>
-          <TabsTrigger value="estudios">Estudios ({p.estudios.length})</TabsTrigger>
-          <TabsTrigger value="ordenes">Órdenes ({p.ordenes.length})</TabsTrigger>
-          {puedeGestionar && <TabsTrigger value="cartera">Cartera{deuda > 0 ? ` (${cop(deuda)})` : ""}</TabsTrigger>}
-          <TabsTrigger value="consentimientos">Consentimientos</TabsTrigger>
-          <TabsTrigger value="seguimiento">Seguimiento ({seguimientos.length})</TabsTrigger>
-          <TabsTrigger value="hoja">Hoja de vida</TabsTrigger>
-          <TabsTrigger value="entrega">Entrega de resultados ({enlacesEntrega.length})</TabsTrigger>
-          <TabsTrigger value="historia">Historia clínica</TabsTrigger>
-          {verEvolucion && <TabsTrigger value="evolucion">{radiologico ? "Línea de tiempo de imágenes" : "Evolución"}</TabsTrigger>}
-          <TabsTrigger value="laboratorio">Laboratorio ({p.casosLab.length})</TabsTrigger>
-          <TabsTrigger value="clinico">Módulo clínico (opcional)</TabsTrigger>
-        </TabsList>
-        </div>
 
-        <TabsContent value="resumen" className="space-y-4">
-          <Card>
-            <CardHeader><CardTitle>Datos del paciente</CardTitle></CardHeader>
-            <CardContent>
-            <dl className="grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
-              {[
-                ["Documento", `${persona.tipoDocumento} ${persona.numeroDocumento}`],
-                ["Fecha de nacimiento", p.fechaNacimiento && fechaCorta(p.fechaNacimiento, true)],
-                ["Celular", p.celular],
-                ["Correo", p.correo],
-                ["Dirección", p.direccion],
-                ["Registrado en el centro", fecha(p.creadoEn)],
-                ["Notas", p.notas],
-              ].map(([k, v]) => (
-                <div key={k} className="min-w-0 space-y-0.5"><dt className="text-xs text-muted-foreground">{k}</dt><dd className="font-medium break-words">{v || "—"}</dd></div>
-              ))}
-            </dl>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader><CardTitle>Equipo tratante / Doctores</CardTitle></CardHeader>
-            <CardContent>{equipo}</CardContent>
-          </Card>
-          <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck className="size-4" aria-hidden /> Consentimientos y protección de datos</CardTitle></CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              <p className="text-muted-foreground">
-                {autorizaciones.length === 0 ? "Sin autorizaciones registradas." : `${nOtorgadas} ${nOtorgadas === 1 ? "autorización vigente" : "autorizaciones vigentes"} de ${Object.keys(vigentes).length} finalidades registradas.`}
-                {solicitudesAbiertas > 0 && ` ${solicitudesAbiertas} solicitud(es) del titular en trámite.`}
-              </p>
-              <ul className="flex flex-wrap gap-1.5">
-                {Object.entries(vigentes).map(([finalidad, otorgada]) => <li key={finalidad}><Badge variant={otorgada ? "secondary" : "outline"}>{otorgada ? "Vigente" : "Revocada"}: {finalidad}</Badge></li>)}
-              </ul>
-              <p className="flex flex-wrap gap-x-4">
-                <span className="text-muted-foreground">Registro y revocación en la pestaña «Consentimientos».</span>
-                {puedeGestionar && <Link href="/proteccion-datos" className="underline underline-offset-4">Ir a protección de datos</Link>}
-              </p>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="estudios" className="space-y-6">{estudiosTab}</TabsContent>
-
-        <TabsContent value="ordenes"><TablaOrdenes ordenes={p.ordenes} pacienteId={p.id} puedeGestionar={puedeGestionar} /></TabsContent>
-
-        {puedeGestionar && (
-          <TabsContent value="cartera">
-            <Card className="py-0"><CardContent className="px-0">
-              {facturas.length === 0 ? (
-                <EstadoVacio icono={Wallet} titulo="Sin cuentas de cobro" descripcion="Las cuentas de cobro de este paciente aparecerán aquí." />
-              ) : (
-                <Table>
-                  <TableHeader><TableRow>
-                    <TableHead className="pl-6">Cuenta</TableHead><TableHead>Fecha</TableHead><TableHead>Estado</TableHead>
-                    <TableHead className="text-right">Total</TableHead><TableHead className="text-right">Pagado</TableHead><TableHead className="pr-6 text-right">Saldo</TableHead>
-                  </TableRow></TableHeader>
-                  <TableBody>
-                    {facturas.map((f) => (
-                      <TableRow key={f.id}>
-                        <TableCell className="pl-6 font-medium"><Link className="underline-offset-4 hover:underline" href={`/facturacion/${f.id}`}>{numeroFactura(f.numero)}</Link></TableCell>
-                        <TableCell>{fecha(f.fecha)}</TableCell>
-                        <TableCell><Badge variant={VARIANTE_ESTADO_FACTURA[f.estado]}>{ETIQUETA_ESTADO_FACTURA[f.estado]}</Badge></TableCell>
-                        <TableCell className="text-right">{cop(f.total)}</TableCell>
-                        <TableCell className="text-right">{cop(f.pagos.reduce((t, x) => t + x.valor, 0))}</TableCell>
-                        <TableCell className="pr-6 text-right font-medium">{f.estado === "ANULADA" ? "—" : cop(saldo(f.total, f.pagos))}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent></Card>
-          </TabsContent>
-        )}
-
-        <TabsContent value="consentimientos">
-          <Consentimientos
-            pacienteId={p.id} vigentes={vigentes} ordenes={p.ordenes.map((o) => ({ id: o.id, numero: o.numero }))}
-            registros={autorizaciones.map((a) => ({ id: a.id, tipo: a.tipo, finalidad: a.finalidad, otorgada: a.otorgada, fecha: fechaHoraCompleta(a.creadoEn), texto: a.textoMostrado, version: a.version }))}
-          />
-        </TabsContent>
-
-
-        <TabsContent value="seguimiento">
-          <Card className="py-0"><CardContent className="px-0">
-            {seguimientos.length === 0 ? (
-              <EstadoVacio icono={PhoneCall} titulo="Sin seguimientos" descripcion="Los controles, entregas pendientes y repeticiones de este paciente se gestionan en el módulo de seguimiento." accion={<Button asChild size="sm" variant="outline"><Link href="/seguimiento">Ir a seguimiento</Link></Button>} />
-            ) : (
-              <Table>
-                <TableHeader><TableRow>
-                  <TableHead className="pl-6">Motivo</TableHead><TableHead>Estado</TableHead><TableHead>Mes objetivo</TableHead><TableHead className="pr-6">Nota</TableHead>
-                </TableRow></TableHeader>
-                <TableBody>
-                  {seguimientos.map((s) => (
-                    <TableRow key={s.id}>
-                      <TableCell className="pl-6 font-medium">{ETIQUETA_MOTIVO[s.motivo as Motivo] ?? s.motivo}</TableCell>
-                      <TableCell><Badge variant="secondary">{ETIQUETA_ESTADO_SEG[s.estado as EstadoSeg] ?? s.estado}</Badge></TableCell>
-                      <TableCell>{fechaCorta(s.mesObjetivo, true)}</TableCell>
-                      <TableCell className="max-w-[22rem] whitespace-normal pr-6 text-muted-foreground">{s.nota ?? "—"}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </CardContent></Card>
-        </TabsContent>
-
-        <TabsContent value="hoja">
-          <Card><CardContent className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm text-muted-foreground">Últimos movimientos. La hoja completa se puede filtrar por tipo, imprimir o guardar como PDF.</p>
-              <Button asChild size="sm" variant="outline"><Link href={`/pacientes/${p.id}/hoja-de-vida`}><History /> Ver hoja de vida completa</Link></Button>
-            </div>
-            <HojaDeVida entradas={hoja.slice(0, 10)} />
-          </CardContent></Card>
-        </TabsContent>
-
-        <TabsContent value="entrega">
-          <Card><CardContent><PanelEntrega enlaces={enlacesEntrega} /></CardContent></Card>
-        </TabsContent>
-
-        <TabsContent value="historia" className="space-y-4">
-          {verClinica && (
-            <Antecedentes
-              pacienteId={p.id}
-              inicial={{
-                contexto: {
-                  embarazo: contexto?.embarazo ?? false, semanasEmbarazo: contexto?.semanasEmbarazo?.toString() ?? "", lactancia: contexto?.lactancia ?? false,
-                  anticoagulantes: contexto?.anticoagulantes ?? false, anticoagulanteNombre: contexto?.anticoagulanteNombre ?? "", inr: contexto?.inr?.toString() ?? "",
-                  inrFecha: contexto?.inrFecha?.toISOString().slice(0, 10) ?? "", reaccionAnestesia: contexto?.reaccionAnestesia ?? false, detalleAnestesia: contexto?.detalleAnestesia ?? "",
-                  implantesMetalicos: contexto?.implantesMetalicos ?? false, marcapasos: contexto?.marcapasos ?? false, claustrofobia: contexto?.claustrofobia ?? false,
-                  estudiosRecientes: contexto?.estudiosRecientes ?? "",
-                },
-                alergias: alergias.map((a) => ({ nombre: a.nombre, gravedad: a.gravedad, reaccion: a.reaccion ?? "" })),
-                medicaciones: medicaciones.map((m) => ({ nombre: m.nombre, notas: m.notas ?? "" })),
-                enfermedades: enfermedades.map((e) => ({ nombre: e.nombre, critica: e.critica, notas: e.notas ?? "" })),
-              }}
-            />
-          )}
-          <div className="grid gap-4 lg:grid-cols-2">
-            <ContactoPersona
-              pacienteId={p.id} tipo="contacto"
-              inicial={contacto && { nombre: contacto.nombre, parentesco: contacto.parentesco ?? "", telefono: contacto.telefono, correo: contacto.correo ?? "", tipoDocumento: "CC", numeroDocumento: "", direccion: "" }}
-            />
-            <ContactoPersona
-              pacienteId={p.id} tipo="representante" avisoMenor={esMenor(p.fechaNacimiento)}
-              inicial={representante && { nombre: representante.nombre, parentesco: representante.parentesco, telefono: representante.telefono, correo: representante.correo ?? "", tipoDocumento: representante.tipoDocumento, numeroDocumento: representante.numeroDocumento ?? "", direccion: representante.direccion ?? "" }}
-            />
-          </div>
-        </TabsContent>
-
-        {verEvolucion && (
-          <TabsContent value="evolucion" className="space-y-6">
-            <EvolucionPaciente pacienteId={p.id} />
-            {!radiologico && p.notasClinicas.length > 0 && (
-              <section className="space-y-3" aria-label="Notas anteriores">
-                <h3 className="text-sm font-medium">Notas anteriores ({p.notasClinicas.length})</h3>
-                <p className="text-xs text-muted-foreground">Notas clínicas previas a las evoluciones firmadas. Solo lectura.</p>
-                <NotasClinicas
-                  pacienteId={p.id} soloLectura
-                  notas={p.notasClinicas.map((n) => ({ id: n.id, texto: n.texto, autor: (n.autorId && nombreActor.get(n.autorId)) || "Sin autor", fecha: fechaHoraCompleta(n.fecha) }))}
-                />
-              </section>
-            )}
-            {ctx.rol === "admin_tenant" && !radiologico && <p className="text-sm"><Link href="/evolucion/plantillas" className="underline underline-offset-4">Administrar plantillas de evolución</Link></p>}
-          </TabsContent>
-        )}
-
-        <TabsContent value="laboratorio" className="space-y-4">
-          {puedeGestionar && (
-            <div className="flex justify-end"><CasoDialog pacientes={[]} ordenes={ordenesLab} pacienteFijo={p.id} /></div>
-          )}
-          <TablaCasos
-            mostrarPaciente={false} gestionar={puedeGestionar} pacientes={[]} ordenes={ordenesLab}
-            casos={p.casosLab.map((c) => ({ ...c, paciente: p.nombre }))}
-          />
-        </TabsContent>
-
-        <TabsContent value="clinico">
-          <Card><CardContent className="space-y-4">
-            <p className="text-sm text-muted-foreground">
-              Módulo secundario y opcional. Este centro toma estudios de imagen por orden de los doctores remitentes: el odontograma,
-              el plan de tratamiento y las notas clínicas son apoyo interno y no reemplazan la historia clínica del doctor tratante.
-            </p>
-            <Tabs defaultValue="odontograma" className="gap-4">
-              <TabsList variant="line" className="w-max justify-start">
-                <TabsTrigger value="odontograma">Odontograma</TabsTrigger>
-                <TabsTrigger value="plan">Plan de tratamiento ({p.planItems.length})</TabsTrigger>
-                <TabsTrigger value="notas">Notas clínicas ({p.notasClinicas.length})</TabsTrigger>
-              </TabsList>
-        <TabsContent value="odontograma">
-          <Card><CardContent>
-            <Odontograma pacienteId={p.id} condiciones={p.condiciones.map((c) => ({ diente: c.diente, condicion: c.condicion }))} editable={verClinica} />
-          </CardContent></Card>
-        </TabsContent>
-
-        <TabsContent value="plan">
-          <PlanTratamiento
-            pacienteId={p.id}
-            items={p.planItems}
-            servicios={servicios.map((s) => ({ id: s.id, nombre: s.nombre, valor: precioFinal(s, "DIGITAL") ?? 0 }))}
-            soloLectura={!verClinica}
-          />
-        </TabsContent>
-
-        <TabsContent value="notas">
-          <NotasClinicas
-            pacienteId={p.id}
-            soloLectura={!verClinica}
-            notas={p.notasClinicas.map((n) => ({
-              id: n.id, texto: n.texto, autor: (n.autorId && nombreActor.get(n.autorId)) || "Sin autor",
-              fecha: fechaHoraCompleta(n.fecha),
-            }))}
-          />
-        </TabsContent>
-
-            </Tabs>
-          </CardContent></Card>
-        </TabsContent>
-      </Tabs>
+      <PestanasOrden etiqueta="Secciones del paciente" inicial={tab ?? ""} pestanas={pestanas} />
     </div>
   );
 }

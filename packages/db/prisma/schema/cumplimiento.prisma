@@ -1,0 +1,25 @@
+// Obligaciones legales con vencimiento del centro (licencia de rayos X, habilitación REPS, dosimetría, control de calidad).
+enum TipoObligacion {
+  LICENCIA_RAYOS_X
+  HABILITACION_REPS
+  DOSIMETRIA
+  CONTROL_CALIDAD
+}
+
+model ObligacionCentro {
+  id               String         @id @default(cuid())
+  organizationId   String
+  organization     Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  tipo             TipoObligacion
+  numero           String         @db.VarChar(60) // obligatorio: con NULL el índice único no protege
+  entidad          String?        @db.VarChar(120)
+  categoria        String?        @db.VarChar(2) // "I" | "II", solo rayos X
+  fechaExpedicion  DateTime?      @db.Date
+  fechaVencimiento DateTime       @db.Date
+  notas            String?        @db.VarChar(500)
+  creadoPorId      String
+  creadoEn         DateTime       @default(now())
+  actualizadoEn    DateTime       @updatedAt
+
+  @@unique([organizationId, tipo, numero])
+}

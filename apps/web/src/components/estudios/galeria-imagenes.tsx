@@ -57,7 +57,7 @@ export function GaleriaImagenes({ pacienteId, imagenes, puedeEditar, ordenes = [
           {ordenes.length > 0 && <select aria-label="Orden de las imágenes" className={SELECT} value={ordenId} onChange={(e) => setOrdenId(e.target.value)}><option value="">Sin orden</option>{ordenes.map((o) => <option key={o.id} value={o.id}>{o.etiqueta}</option>)}</select>}
           {estudios.length > 0 && <select aria-label="Estudio de las imágenes" className={SELECT} value={estudioId} onChange={(e) => setEstudioId(e.target.value)}><option value="">Sin estudio</option>{estudios.map((o) => <option key={o.id} value={o.id}>{o.etiqueta}</option>)}</select>}
           <input ref={entrada} type="file" multiple accept={IMG_ACCEPT} className="sr-only" aria-label="Elegir imágenes" data-testid="subir-imagenes" onChange={subir} />
-          <Button type="button" size="sm" disabled={ocupado} onClick={() => entrada.current?.click()}><ImagePlus /> {ocupado ? "Subiendo…" : "Subir imágenes"}</Button>
+          <Button type="button" size="sm" variant="outline" disabled={ocupado} onClick={() => entrada.current?.click()}><ImagePlus /> {ocupado ? "Subiendo…" : "Subir imágenes"}</Button>
         </>)}
       </div>
       {imagenes.length === 0 ? (

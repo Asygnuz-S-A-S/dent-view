@@ -1,11 +1,9 @@
 "use client";
 
-import {
-  Building2, CalendarDays, Check, ChevronsUpDown, ClipboardList, House, LogOut, ScanLine, Settings2, ShieldCheck, HardDriveUpload, Plug,
-  Stethoscope, Tags, Upload, Handshake, CircleUser, Users, UserRound, Receipt, Wallet, FlaskConical, ChartColumn, FileText, PhoneCall, Bell, Lock, Video, Target, UserRoundSearch, Calculator, Send, ListChecks,
-} from "lucide-react";
+import { Building2, Check, ChevronRight, ChevronsUpDown, CircleUser, Ellipsis, LogOut, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useSyncExternalStore } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -29,53 +27,8 @@ import {
 } from "@/components/ui/sidebar";
 import { SelectorTema } from "@/components/comunes/selector-tema";
 import { authClient } from "@/lib/auth-client";
-import { etiquetaModulo, moduloDeRuta, moduloHabilitado, type Modulo, type TipoCentro } from "@/lib/tipo-centro";
-
-const TODOS = ["admin_tenant", "recepcion", "especialista", "doctor_remitente"];
-const NAV = [
-  {
-    grupo: "Gestión",
-    items: [
-      { href: "/inicio", label: "Inicio", icon: House, roles: TODOS },
-      { href: "/pacientes", label: "Pacientes", icon: UserRound, roles: TODOS },
-      { href: "/ordenes", label: "Órdenes", icon: ClipboardList, roles: TODOS },
-      { href: "/agenda", label: "Agenda", icon: CalendarDays, roles: ["admin_tenant", "recepcion", "especialista"] },
-      { href: "/remisiones", label: "Remisiones", icon: Send, roles: ["admin_tenant", "recepcion", "especialista"] },
-      { href: "/estudios", label: "Estudios", icon: ScanLine, roles: TODOS },
-      { href: "/cargar", label: "Cargar estudios", icon: Upload, roles: ["admin_tenant", "recepcion", "especialista"] },
-      { href: "/informes", label: "Informes", icon: FileText, roles: TODOS },
-      { href: "/seguimiento", label: "Seguimiento", icon: PhoneCall, roles: ["admin_tenant", "recepcion", "especialista"] },
-      { href: "/valoraciones", label: "Valoraciones virtuales", icon: Video, roles: ["admin_tenant", "recepcion", "especialista"] },
-      { href: "/crm", label: "CRM", icon: Target, roles: ["admin_tenant", "recepcion", "especialista"] },
-      { href: "/seguimiento-doctores", label: "Seguimiento de doctores", icon: UserRoundSearch, roles: ["admin_tenant", "recepcion"] },
-      { href: "/doctores", label: "Doctores remitentes", icon: Stethoscope, roles: ["admin_tenant", "recepcion"] },
-      { href: "/laboratorio", label: "Laboratorio", icon: FlaskConical, roles: ["admin_tenant", "recepcion", "especialista"] },
-    ],
-  },
-  {
-    grupo: "Finanzas",
-    items: [
-      { href: "/facturacion", label: "Facturación", icon: Receipt, roles: ["admin_tenant", "recepcion"] },
-      { href: "/cartera", label: "Cartera", icon: Wallet, roles: ["admin_tenant", "recepcion"] },
-      { href: "/presupuestos", label: "Presupuestos", icon: Calculator, roles: ["admin_tenant", "recepcion", "especialista"] },
-      { href: "/planes", label: "Planes de tratamiento", icon: ListChecks, roles: ["admin_tenant", "recepcion", "especialista"] },
-      { href: "/reportes", label: "Reportes", icon: ChartColumn, roles: ["admin_tenant"] },
-    ],
-  },
-  {
-    grupo: "Configuración",
-    items: [
-      { href: "/catalogo", label: "Catálogo y precios", icon: Tags, roles: ["admin_tenant"] },
-      { href: "/convenios", label: "Convenios y tarifas", icon: Handshake, roles: ["admin_tenant"] },
-      { href: "/usuarios", label: "Usuarios del centro", icon: Users, roles: ["admin_tenant"] },
-      { href: "/ajustes", label: "Salas y ajustes", icon: Settings2, roles: ["admin_tenant"] },
-      { href: "/ingesta", label: "Estaciones de ingesta", icon: HardDriveUpload, roles: ["admin_tenant"] },
-      { href: "/integraciones", label: "Integraciones", icon: Plug, roles: ["admin_tenant"] },
-      { href: "/notificaciones", label: "Notificaciones", icon: Bell, roles: ["admin_tenant"] },
-      { href: "/proteccion-datos", label: "Protección de datos", icon: Lock, roles: ["admin_tenant", "recepcion"] },
-    ],
-  },
-];
+import { menuPerfil, type ItemMenu } from "@/lib/menu-perfil";
+import { etiquetaModulo, moduloDeRuta, type Modulo, type TipoCentro } from "@/lib/tipo-centro";
 
 export const ROL_ETIQUETA: Record<string, string> = {
   admin_tenant: "Administrador",
@@ -86,6 +39,13 @@ export const ROL_ETIQUETA: Record<string, string> = {
 
 // Ítem activo: peso medio e icono en el color del centro.
 const ACTIVO = "data-[active=true]:font-medium data-[active=true]:[&>svg]:text-sidebar-primary";
+
+const CLAVE_MAS = "dv:menu-mas";
+const leerMas = () => { try { return localStorage.getItem(CLAVE_MAS); } catch { return null; } };
+const suscribirMas = (cb: () => void) => {
+  window.addEventListener(CLAVE_MAS, cb);
+  return () => window.removeEventListener(CLAVE_MAS, cb);
+};
 
 const iniciales = (s: string) =>
   s.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("");
@@ -108,6 +68,28 @@ export function AppSidebar({ orgs, activa, rol, superadmin, tipo, usuario, marca
   const router = useRouter();
   const pathname = usePathname();
   const activo = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const { principales, mas } = menuPerfil(rol, tipo);
+  // Estado de "Más" recordado por viewer; el servidor y la hidratación parten de cerrado.
+  const guardado = useSyncExternalStore(suscribirMas, leerMas, () => null);
+  // La ruta activa solo da el valor por defecto: una preferencia guardada ("1"/"0") manda.
+  const abierto = guardado === null ? mas.some((i) => activo(i.href)) : guardado === "1";
+  const alternar = () => {
+    try { localStorage.setItem(CLAVE_MAS, abierto ? "0" : "1"); } catch { /* sin almacenamiento: no se recuerda */ }
+    window.dispatchEvent(new Event(CLAVE_MAS));
+  };
+  const item = ({ href, label: base, icon: Icono }: ItemMenu) => {
+    const label = tipo ? etiquetaModulo(tipo, moduloDeRuta(href) as Modulo, base) : base;
+    return (
+      <SidebarMenuItem key={href}>
+        <SidebarMenuButton asChild tooltip={label} isActive={activo(href)} className={ACTIVO}>
+          <Link href={href}>
+            <Icono />
+            <span>{label}</span>
+          </Link>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    );
+  };
 
   return (
     <Sidebar collapsible="icon">
@@ -153,30 +135,24 @@ export function AppSidebar({ orgs, activa, rol, superadmin, tipo, usuario, marca
       </SidebarHeader>
 
       <SidebarContent>
-        {NAV.map(({ grupo, items }) => {
-          const visibles = items.filter((i) => i.roles.includes(rol) && (!tipo || moduloHabilitado(tipo, moduloDeRuta(i.href) as Modulo)));
-          if (!visibles.length) return null;
-          return (
-            <SidebarGroup key={grupo}>
-              <SidebarGroupLabel>{grupo}</SidebarGroupLabel>
-              <SidebarMenu>
-                {visibles.map(({ href, label: base, icon: Icono }) => {
-                  const label = tipo ? etiquetaModulo(tipo, moduloDeRuta(href) as Modulo, base) : base;
-                  return (
-                  <SidebarMenuItem key={href}>
-                    <SidebarMenuButton asChild tooltip={label} isActive={activo(href)} className={ACTIVO}>
-                      <Link href={href}>
-                        <Icono />
-                        <span>{label}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                  );
-                })}
-              </SidebarMenu>
-            </SidebarGroup>
-          );
-        })}
+        <SidebarGroup>
+          <SidebarMenu>{principales.map(item)}</SidebarMenu>
+        </SidebarGroup>
+        {mas.length > 0 && (
+          <SidebarGroup>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton tooltip="Más" aria-expanded={abierto} aria-controls="menu-mas" onClick={alternar} className="text-muted-foreground">
+                  <Ellipsis />
+                  <span>Más</span>
+                  <ChevronRight className={`ml-auto transition-transform motion-reduce:transition-none ${abierto ? "rotate-90" : ""}`} aria-hidden />
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+            {/* Se queda en el DOM (solo oculto) para que el menú completo siga presente. */}
+            <SidebarMenu id="menu-mas" hidden={!abierto} className="[&[hidden]]:hidden">{mas.map(item)}</SidebarMenu>
+          </SidebarGroup>
+        )}
         {superadmin && (
           <SidebarGroup>
             <SidebarGroupLabel>Plataforma</SidebarGroupLabel>

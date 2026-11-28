@@ -44,14 +44,14 @@ export default async function Plataforma() {
               Aún no hay centros. Crea el primero con “Nuevo centro”.
             </div>
           ) : (
-            <Table>
-              <TableHeader>
+            <Table className="max-md:table-fixed">
+              <TableHeader className="max-md:sr-only">
                 <TableRow>
                   <TableHead className="pl-4 md:pl-6">Centro</TableHead>
-                  <TableHead>Tipo</TableHead>
-                  <TableHead className="text-right">Miembros</TableHead>
+                  <TableHead className="hidden md:table-cell">Tipo</TableHead>
+                  <TableHead className="hidden text-right md:table-cell">Miembros</TableHead>
                   <TableHead className="hidden text-right lg:table-cell">Pacientes</TableHead>
-                  <TableHead className="hidden text-right lg:table-cell">Estudios del mes</TableHead>
+                  <TableHead className="hidden whitespace-normal text-right lg:table-cell">Estudios del mes</TableHead>
                   <TableHead className="hidden lg:table-cell">Creado</TableHead>
                   <TableHead className="pr-4 md:pr-6 text-right">Acciones</TableHead>
                 </TableRow>
@@ -60,13 +60,14 @@ export default async function Plataforma() {
                 {centros.map((c) => (
                   <TableRow key={c.id}>
                     <TableCell className="pl-4 md:pl-6">
-                      <div className="font-medium">{c.name}</div>
+                      <div className="whitespace-normal break-words font-medium">{c.name}</div>
                       <div className="text-xs text-muted-foreground">{c.slug}</div>
+                      <Badge className="mt-1 md:hidden" variant="info">{ETIQUETA_TIPO[esTipoCentro(tipos.get(c.id)) ? tipos.get(c.id)! : TIPO_POR_DEFECTO]}</Badge>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="hidden md:table-cell">
                       <Badge variant="info">{ETIQUETA_TIPO[esTipoCentro(tipos.get(c.id)) ? tipos.get(c.id)! : TIPO_POR_DEFECTO]}</Badge>
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">{c._count.members}</TableCell>
+                    <TableCell className="hidden text-right tabular-nums md:table-cell">{c._count.members}</TableCell>
                     <TableCell className="hidden text-right tabular-nums lg:table-cell">{c._count.pacientes}</TableCell>
                     <TableCell className="hidden text-right tabular-nums lg:table-cell">{estudiosMes.get(c.id) ?? 0}</TableCell>
                     <TableCell className="hidden lg:table-cell">{fechaCorta(c.createdAt)}</TableCell>

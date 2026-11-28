@@ -111,6 +111,7 @@ model Organization {
   configSeguimientoDoctor ConfigSeguimientoDoctor?
   pasarelasPago           PasarelaPago[]
   configFacturacion       ConfigFacturacion?
+  obligaciones            ObligacionCentro[]
   conexionesFE            ConexionFE[]
   documentosElectronicos  DocumentoElectronico[]
   enviosRips              EnvioRips[]

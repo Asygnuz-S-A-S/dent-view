@@ -5,14 +5,13 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SegmentadoEnlaces } from "@/components/comunes/segmentado-enlaces";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 type Props = {
   tab: "todos" | "por-asignar"; q: string; modalidad: string; modalidades: string[]; porAsignar: number;
   estado: string; doctor: string; desde: string; hasta: string; doctores: { id: string; nombre: string }[] | null;
 };
-const ESTADOS = { POR_ASIGNAR: "Por asignar", ASIGNADO: "Asignado", PUBLICADO: "Publicado" };
 
 export function FiltrosEstudios({ tab, q, modalidad, modalidades, porAsignar, estado, doctor, desde, hasta, doctores }: Props) {
   const router = useRouter();
@@ -26,14 +25,16 @@ export function FiltrosEstudios({ tab, q, modalidad, modalidades, porAsignar, es
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <Tabs value={tab}>
-        <TabsList>
-          <TabsTrigger value="todos" asChild aria-controls={undefined}><Link href={url({ tab: "" })}>Todos</Link></TabsTrigger>
-          <TabsTrigger value="por-asignar" asChild aria-controls={undefined}>
-            <Link href={url({ tab: "por-asignar" })}>Por asignar ({porAsignar})</Link>
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
+      <SegmentadoEnlaces
+        etiqueta="Estado"
+        valor={estado || (tab === "por-asignar" ? "POR_ASIGNAR" : "")}
+        opciones={[
+          { valor: "", texto: "Todos", href: url({ estado: "", tab: "" }) },
+          { valor: "POR_ASIGNAR", texto: `Por asignar (${porAsignar})`, href: url({ estado: "POR_ASIGNAR", tab: "" }) },
+          { valor: "ASIGNADO", texto: "Asignados", href: url({ estado: "ASIGNADO", tab: "" }) },
+          { valor: "PUBLICADO", texto: "Publicados", href: url({ estado: "PUBLICADO", tab: "" }) },
+        ]}
+      />
       <form
         className="relative min-w-56 flex-1 sm:max-w-xs"
         onSubmit={(e) => {
@@ -49,13 +50,6 @@ export function FiltrosEstudios({ tab, q, modalidad, modalidades, porAsignar, es
         <SelectContent>
           <SelectItem value="todas">Todas las modalidades</SelectItem>
           {modalidades.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}
-        </SelectContent>
-      </Select>
-      <Select value={estado || "todos"} onValueChange={(v) => router.push(url({ estado: v === "todos" ? "" : v, tab: "" }))}>
-        <SelectTrigger className="w-40" aria-label="Filtrar por estado"><SelectValue /></SelectTrigger>
-        <SelectContent>
-          <SelectItem value="todos">Todos los estados</SelectItem>
-          {Object.entries(ESTADOS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
         </SelectContent>
       </Select>
       {doctores && (

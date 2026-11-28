@@ -97,7 +97,7 @@ export function EquipoTratante({ pacienteId, derivados, manuales, doctores, gest
               <Label htmlFor="eq-nota">Nota (opcional)</Label>
               <Input id="eq-nota" value={nota} onChange={(e) => setNota(e.target.value)} maxLength={500} />
             </div>
-            <div className="sm:col-span-2"><Button type="submit" size="sm" disabled={pendiente}><Plus /> Agregar al equipo</Button></div>
+            <div className="sm:col-span-2"><Button type="submit" size="sm" variant="outline" disabled={pendiente}><Plus /> Agregar al equipo</Button></div>
           </form>
         )}
       </section>

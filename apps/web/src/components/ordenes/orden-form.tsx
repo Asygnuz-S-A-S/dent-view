@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { CUADRANTES_FDI, usaDientes } from "@/lib/ordenes";
+import { normalizar } from "@/lib/texto";
 import { CATEGORIAS, cop, resolverPrecio, totalOrden, type Entrega, type OrigenPrecio } from "@/lib/precios";
 import type { ConvenioOpcion, TarifasDoctor } from "@/lib/precios-datos";
 import { PacienteCombobox, type PacienteOpcion } from "./paciente-combobox";
@@ -56,6 +57,7 @@ export function OrdenForm({
   const [observaciones, setObservaciones] = useState("");
   const [sel, setSel] = useState<Record<string, Seleccion>>({});
   const [nuevo, setNuevo] = useState(false);
+  const [filtro, setFiltro] = useState("");
   const [planSel, setPlanSel] = useState<string[]>([]);
   // Los ítems del plan son del paciente del plan: si se cambia de paciente no aplican.
   const planAplica = !!plan && pacienteId === pacienteInicial;
@@ -115,13 +117,11 @@ export function OrdenForm({
             </div>
             {!esDoctor && (
               <div className="space-y-2">
-                <Label>Doctor remitente</Label>
-                <Select value={doctorId} onValueChange={setDoctorId}>
-                  <SelectTrigger className="w-full"><SelectValue placeholder="Sin doctor remitente" /></SelectTrigger>
-                  <SelectContent>
-                    {doctores.map((d) => <SelectItem key={d.id} value={d.id}>{d.nombre}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <Label htmlFor="doctor">Doctor remitente</Label>
+                <PacienteCombobox
+                  id="doctor" pacientes={doctores.map((d) => ({ ...d, documento: "" }))} value={doctorId} onChange={setDoctorId}
+                  placeholder="Sin doctor remitente" textoBuscar="Nombre del doctor" ninguno="Sin doctor remitente"
+                />
               </div>
             )}
             {!esDoctor && (
@@ -173,8 +173,14 @@ export function OrdenForm({
           </Card>
         )}
 
+        <div className="space-y-2">
+          <Label htmlFor="buscar-servicio">Buscar servicio</Label>
+          <Input id="buscar-servicio" type="search" placeholder="Ej. panorámica" value={filtro} onChange={(e) => setFiltro(e.target.value)} />
+        </div>
+
         {CATEGORIAS.map((c) => {
-          const lista = servicios.filter((s) => s.categoria === c.valor);
+          // El filtro solo oculta: lo ya marcado sigue en `sel` y en el total.
+          const lista = servicios.filter((s) => s.categoria === c.valor && normalizar(s.nombre).includes(normalizar(filtro)));
           if (!lista.length) return null;
           return (
             <Card key={c.valor}>

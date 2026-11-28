@@ -169,7 +169,8 @@ test("un ítem no puede estar en dos órdenes: el segundo reclamo falla", async 
 test("plan manual desde la ficha del paciente", async () => {
   const page = recPage;
   await page.goto(`/pacientes/${pacienteId}`);
-  await page.getByRole("link", { name: "Plan de tratamiento" }).click();
+  await page.getByRole("button", { name: "Más acciones" }).click();
+  await page.getByRole("menuitem", { name: "Plan de tratamiento" }).click();
   await page.waitForURL(/\/planes\/nuevo/);
   await page.locator("#plan-serv-0").selectOption(serv("A"));
   await page.locator("#plan-cant-0").fill("2");
@@ -212,5 +213,8 @@ test("un centro radiológico no tiene el módulo: ni menú ni rutas", async () =
   expect((await page.goto(`/planes/nuevo?paciente=${pacienteId}`))?.status()).toBe(404);
   sql(TIPO("radex-demo", "CENTRO_ODONTOLOGICO"));
   await page.goto("/inicio");
+  // Los módulos secundarios viven en "Más": se abre antes de afirmar.
+  const mas = page.getByRole("button", { name: "Más" });
+  if ((await mas.getAttribute("aria-expanded")) === "false") await mas.click();
   await expect(page.getByRole("link", { name: "Planes de tratamiento" })).toBeVisible();
 });

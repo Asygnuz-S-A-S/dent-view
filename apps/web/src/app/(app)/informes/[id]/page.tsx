@@ -66,6 +66,7 @@ export default async function DetalleInforme({ params, searchParams }: { params:
   const entregable = inf.estado === "EMITIDO" && (CLINICOS as readonly string[]).includes(ctx.rol);
   const [centro, org] = entregable ? await Promise.all([prisma.configCentro.findUnique({ where: { organizationId: ctx.organizationId } }), prisma.organization.findUnique({ where: { id: ctx.organizationId }, select: { name: true } })]) : [null, null];
   const enlaces = entregable ? await listarEnlaces(ctx.organizationId, { informeId: inf.id }) : [];
+  const entregaPrimaria = entregable && inf.vigente && !enlaces.some((e) => e.estado === "ACTIVO");
   const medico = (MEDICOS as readonly string[]).includes(ctx.rol);
   const [contexto, alergias, enfermedades] = medico
     ? await Promise.all([
@@ -96,7 +97,7 @@ export default async function DetalleInforme({ params, searchParams }: { params:
             </Button>
           )}
           <AccionesInforme
-            id={inf.id} puedeDescargar={inf.estado !== "BORRADOR" && !!inf.pdf}
+            id={inf.id} puedeDescargar={inf.estado !== "BORRADOR" && !!inf.pdf} variantePdf={entregaPrimaria ? "outline" : "default"}
             puedeCorregir={medico && puedeCorregir(inf)} puedeArchivar={(ADMIN as readonly string[]).includes(ctx.rol) && puedeArchivar(inf.estado)}
           />
         </>}
@@ -115,20 +116,20 @@ export default async function DetalleInforme({ params, searchParams }: { params:
         <Card>
           <CardHeader><CardTitle>Entrega de resultados</CardTitle></CardHeader>
           <CardContent>
-            <PanelEntrega enlaces={enlaces} origen={{ informeId: inf.id, nombre: pac?.nombre ?? "", correo: pac?.correo ?? "", centro: { nombre: centro?.nombre || org?.name || "", logo: centro?.logo ?? null } }} abrirInicial={entregar === "1" && !!pac?.correo} />
+            <PanelEntrega enlaces={enlaces} origen={{ informeId: inf.id, nombre: pac?.nombre ?? "", correo: pac?.correo ?? "", centro: { nombre: centro?.nombre || org?.name || "", logo: centro?.logo ?? null } }} abrirInicial={entregar === "1" && !!pac?.correo} variante={entregaPrimaria ? "default" : "outline"} />
           </CardContent>
         </Card>
       )}
 
       {medico && informeEditable(inf.estado) ? (
-        <div className="rounded-xl border bg-card p-4 sm:p-6">
+        <div className="rounded-xl bg-card p-4 shadow-xs sm:p-6">
           <EditorInforme id={inf.id} paciente={pac?.nombre} disponibles={disponibles} capturasIniciales={capturasIniciales} inicial={{ motivo: inf.motivo ?? "", tecnica: inf.tecnica ?? "", hallazgos: inf.hallazgos, impresion: inf.impresion, recomendaciones: inf.recomendaciones ?? "" }} />
         </div>
       ) : (
         <Card>
           <CardHeader><CardTitle>Contenido</CardTitle></CardHeader>
           <CardContent className="max-w-prose space-y-5 text-sm">
-            {campos.map(([k, v]) => v ? <section key={k} className="space-y-1"><h3 className="text-xs font-medium text-muted-foreground">{k}</h3><p className="leading-relaxed whitespace-pre-wrap">{v}</p></section> : null)}
+            {campos.map(([k, v]) => v ? <section key={k} className="space-y-1"><h2 className="text-base font-semibold">{k}</h2><p className="max-w-prose leading-relaxed whitespace-pre-wrap">{v}</p></section> : null)}
           </CardContent>
         </Card>
       )}

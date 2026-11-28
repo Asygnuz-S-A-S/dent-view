@@ -9,7 +9,7 @@ import { CONDICIONES, esquemaNumeroDocumento, esquemaTipoDocumento } from "@/lib
 import { crearPacienteEnCentro } from "@/lib/pacientes-centro";
 import { exigirContexto } from "@/lib/sesion";
 
-export type ResultadoPaciente = { error: string } | { ok: true; id: string } | { existente: string };
+export type ResultadoPaciente = { error: string; campo?: string } | { ok: true; id: string } | { existente: string };
 
 const opcional = z.string().trim().transform((v) => v || null);
 const esquema = z.object({
@@ -50,7 +50,7 @@ export async function cargarRipsPaciente(id: string): Promise<DatosRipsPaciente 
 export async function guardarPaciente(formData: FormData): Promise<ResultadoPaciente> {
   const ctx = await exigirContexto(GESTION);
   const p = esquema.safeParse(Object.fromEntries(formData));
-  if (!p.success) return { error: p.error.issues[0].message };
+  if (!p.success) return { error: p.error.issues[0].message, campo: String(p.error.issues[0].path[0] ?? "") };
   const d = p.data;
   const contacto = { fechaNacimiento: d.fechaNacimiento, celular: d.celular, correo: d.correo, direccion: d.direccion };
   const actorId = ctx.usuario.id;

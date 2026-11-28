@@ -41,7 +41,7 @@ export function TarjetaGrafica({ titulo, subtitulo, cifra, delta, vacio, comoSeC
   className?: string;
 }) {
   return (
-    <section className={cn("min-w-0 rounded-lg border bg-card p-5 text-card-foreground", className)}>
+    <section className={cn("min-w-0 rounded-xl bg-card p-5 shadow-xs text-card-foreground", className)}>
       <h3 className="text-base font-semibold text-balance">{titulo}</h3>
       {subtitulo && <p className="mt-0.5 text-sm text-pretty text-muted-foreground">{subtitulo}</p>}
       {(cifra || delta) && (

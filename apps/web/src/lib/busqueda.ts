@@ -1,13 +1,13 @@
 // Búsqueda de pacientes por nombre sin importar tildes ni mayúsculas ("gomez" encuentra "Gómez", "nino" a "Niño").
 // Postgres de este stack no tiene la extensión unaccent: se traduce en SQL con translate(), sin tocar el esquema.
 import { prisma } from "@dent-view/db";
+import { CON_TILDE, sinTildes, SIN_TILDE } from "./texto";
 
-const CON_TILDE = "áéíóúüñÁÉÍÓÚÜÑ";
-const SIN_TILDE = "aeiouunAEIOUUN";
+export { normalizar } from "./texto";
 
 /** Patrón LIKE contenedor: sin tildes y con %, _ y \ escapados (el usuario escribe texto, no comodines). */
 export function patronNombre(texto: string): string {
-  const base = [...texto.trim()].map((c) => { const i = CON_TILDE.indexOf(c); return i < 0 ? c : SIN_TILDE[i]!; }).join("");
+  const base = sinTildes(texto.trim());
   return `%${base.replace(/[\\%_]/g, "\\$&")}%`;
 }
 

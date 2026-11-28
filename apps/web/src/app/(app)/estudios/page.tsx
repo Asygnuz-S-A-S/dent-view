@@ -94,7 +94,7 @@ export default async function Estudios({ searchParams }: { searchParams: Promise
             )
           ) : (
             <Table>
-              <TableHeader>
+              <TableHeader className="max-md:sr-only">
                 <TableRow>
                   <TableHead className="pl-4 sm:pl-6">Paciente</TableHead>
                   <TableHead className="hidden lg:table-cell">Documento</TableHead>
@@ -128,7 +128,7 @@ export default async function Estudios({ searchParams }: { searchParams: Promise
                       <TableCell className="pr-4 sm:pr-6">
                         <div className="flex items-center justify-end gap-2">
                           {/* Pestaña nueva: la cookie de sesión viaja igual y Caddy autoriza cada petición del visor. /visor lo sirve Caddy, no Next. */}
-                          <Button asChild size="sm">
+                          <Button asChild size="sm" variant="outline">
                             <a href={`/visor/viewer?StudyInstanceUIDs=${encodeURIComponent(e.studyInstanceUid)}`} target="_blank" rel="noopener"><Eye /> Abrir visor</a>
                           </Button>
                           <MenuAccionesEstudio

@@ -18,7 +18,7 @@ export type Origen = { informeId?: string; estudioId?: string; nombre: string; c
 
 const ETIQUETA: Record<string, string> = { ACTIVO: "Activo", VENCIDO: "Vencido", REVOCADO: "Revocado", BLOQUEADO: "Bloqueado" };
 
-function Entregar({ origen, abrirInicial }: { origen: Origen; abrirInicial: boolean }) {
+function Entregar({ origen, abrirInicial, variante }: { origen: Origen; abrirInicial: boolean; variante: "default" | "outline" }) {
   const router = useRouter();
   const [abierto, setAbierto] = useState(abrirInicial);
   const [nombre, setNombre] = useState(origen.nombre);
@@ -38,7 +38,7 @@ function Entregar({ origen, abrirInicial }: { origen: Origen; abrirInicial: bool
 
   return (
     <Dialog open={abierto} onOpenChange={(o) => { setAbierto(o); if (!o) setRes(null); }}>
-      <DialogTrigger asChild><Button><Send /> Entregar resultados</Button></DialogTrigger>
+      <DialogTrigger asChild><Button variant={variante}><Send /> Entregar resultados</Button></DialogTrigger>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Entregar resultados al paciente</DialogTitle>
@@ -67,7 +67,7 @@ function Entregar({ origen, abrirInicial }: { origen: Origen; abrirInicial: bool
   );
 }
 
-export function PanelEntrega({ enlaces, origen, abrirInicial = false }: { enlaces: FilaEnlace[]; origen?: Origen; abrirInicial?: boolean }) {
+export function PanelEntrega({ enlaces, origen, abrirInicial = false, variante = "default" }: { enlaces: FilaEnlace[]; origen?: Origen; abrirInicial?: boolean; variante?: "default" | "outline" }) {
   const router = useRouter();
   const [pendiente, iniciar] = useTransition();
   const revocar = (id: string) =>
@@ -77,27 +77,28 @@ export function PanelEntrega({ enlaces, origen, abrirInicial = false }: { enlace
       else { toast.success("Enlace revocado"); router.refresh(); }
     });
 
+  const revocable = (e: FilaEnlace) => e.estado === "ACTIVO" || e.estado === "BLOQUEADO";
+  const botonRevocar = (e: FilaEnlace) => <Button size="sm" variant="outline" disabled={pendiente} onClick={() => revocar(e.id)}>Revocar</Button>;
+
   return (
     <div className="space-y-4">
-      {origen && <Entregar origen={origen} abrirInicial={abrirInicial} />}
+      {origen && <Entregar origen={origen} abrirInicial={abrirInicial} variante={variante} />}
       {enlaces.length === 0 ? (
         <p className="text-sm text-muted-foreground">Aún no se han entregado resultados por enlace.</p>
       ) : (
-        <Table>
-          <TableHeader><TableRow>
-            <TableHead>Destinatario</TableHead><TableHead>Estado</TableHead><TableHead className="hidden md:table-cell">Vence</TableHead><TableHead className="hidden md:table-cell">Accesos</TableHead><TableHead className="hidden md:table-cell">Último acceso</TableHead><TableHead className="text-right">Acciones</TableHead>
+        <Table className="max-md:table-fixed">
+          <TableHeader className="max-md:sr-only"><TableRow>
+            <TableHead>Destinatario</TableHead><TableHead className="max-md:w-24">Estado</TableHead><TableHead className="hidden md:table-cell">Vence</TableHead><TableHead className="hidden md:table-cell">Accesos</TableHead><TableHead className="hidden md:table-cell">Último acceso</TableHead><TableHead className="hidden text-right md:table-cell">Acciones</TableHead>
           </TableRow></TableHeader>
           <TableBody>
             {enlaces.map((e) => (
               <TableRow key={e.id}>
-                <TableCell><div className="font-medium">{e.nombre || "—"} <span className="text-xs font-normal text-muted-foreground">({e.tipo === "DOCTOR" ? "doctor" : "paciente"})</span></div><div className="text-xs text-muted-foreground">{e.correo}</div></TableCell>
-                <TableCell><Badge variant={e.estado === "ACTIVO" ? "default" : "secondary"}>{ETIQUETA[e.estado]}</Badge></TableCell>
+                <TableCell className="whitespace-normal"><div className="break-words font-medium">{e.nombre || "—"} <span className="text-xs font-normal text-muted-foreground">({e.tipo === "DOCTOR" ? "doctor" : "paciente"})</span></div><div className="break-all text-xs text-muted-foreground">{e.correo}</div>{revocable(e) && <div className="mt-2 md:hidden">{botonRevocar(e)}</div>}</TableCell>
+                <TableCell className="max-md:w-24"><Badge variant={e.estado === "ACTIVO" ? "default" : "secondary"}>{ETIQUETA[e.estado]}</Badge></TableCell>
                 <TableCell className="hidden md:table-cell">{e.vence}</TableCell>
                 <TableCell className="hidden md:table-cell">{e.accesos}</TableCell>
                 <TableCell className="hidden md:table-cell">{e.ultimoAcceso ?? "—"}</TableCell>
-                <TableCell className="text-right">
-                  {(e.estado === "ACTIVO" || e.estado === "BLOQUEADO") && <Button size="sm" variant="outline" disabled={pendiente} onClick={() => revocar(e.id)}>Revocar</Button>}
-                </TableCell>
+                <TableCell className="hidden text-right md:table-cell">{revocable(e) && botonRevocar(e)}</TableCell>
               </TableRow>
             ))}
           </TableBody>

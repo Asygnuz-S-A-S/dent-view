@@ -252,7 +252,7 @@ export default async function DetalleOrden({ params, searchParams }: { params: P
         </p>
       </EncabezadoPagina>
 
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 rounded-xl border p-4 text-sm sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 rounded-xl bg-card p-4 text-sm shadow-xs sm:grid-cols-4">
         {[
           ["Doctor remitente", orden.doctorRemitente?.name ?? "—"],
           ["Convenio", orden.convenio?.nombre ?? "Sin convenio"],

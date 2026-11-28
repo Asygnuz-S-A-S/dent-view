@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
-export function AccionesInforme({ id, puedeDescargar, puedeCorregir, puedeArchivar }: { id: string; puedeDescargar: boolean; puedeCorregir: boolean; puedeArchivar: boolean }) {
+export function AccionesInforme({ id, puedeDescargar, puedeCorregir, puedeArchivar, variantePdf = "default" }: { id: string; puedeDescargar: boolean; puedeCorregir: boolean; puedeArchivar: boolean; variantePdf?: "default" | "outline" }) {
   const router = useRouter();
   const [abierto, setAbierto] = useState(false);
   const [motivo, setMotivo] = useState("");
@@ -34,7 +34,7 @@ export function AccionesInforme({ id, puedeDescargar, puedeCorregir, puedeArchiv
 
   return (
     <div className="flex flex-wrap gap-2">
-      {puedeDescargar && <Button asChild><a href={`/api/informes/${id}/pdf`}><Download /> Descargar PDF</a></Button>}
+      {puedeDescargar && <Button asChild variant={variantePdf}><a href={`/api/informes/${id}/pdf`}><Download /> Descargar PDF</a></Button>}
       {puedeCorregir && (
         <Dialog open={abierto} onOpenChange={setAbierto}>
           <DialogTrigger asChild><Button variant="outline"><FilePen /> Corregir (nueva versión)</Button></DialogTrigger>

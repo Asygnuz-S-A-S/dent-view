@@ -1,5 +1,5 @@
 import { prisma } from "@dent-view/db";
-import { Eye, TriangleAlert } from "lucide-react";
+import { CalendarPlus, ClipboardPlus, Eye, MoreHorizontal, TriangleAlert, UserRound } from "lucide-react";
 import Link from "next/link";
 import { PacienteDialog } from "@/components/pacientes/paciente-dialog";
 import { FiltrosPacientesForm } from "@/components/pacientes/filtros-pacientes";
@@ -7,15 +7,19 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { idsPacientesPorNombre } from "@/lib/busqueda";
 import { iniciales } from "@/lib/pacientes";
 import { construirWhere, consultaFiltros, leerFiltros, ordenarPor } from "@/lib/pacientes-filtro";
 import { CLINICOS, GESTION } from "@/lib/roles";
+import { puedeAbrir } from "@/lib/menu-perfil";
 import { exigirContexto } from "@/lib/sesion";
+import { tipoDeCentro } from "@/lib/tipo-centro-servidor";
 import { fechaDeEstudio } from "@/lib/fechas";
 import { calcularPagina } from "@/lib/paginacion";
 import { Paginacion } from "@/components/comunes/paginacion";
+import { EstadoVacio } from "@/components/comunes/estado-vacio";
 import { EncabezadoPagina } from "@/components/comunes/encabezado-pagina";
 
 export const dynamic = "force-dynamic";
@@ -54,6 +58,10 @@ export default async function Pacientes({ searchParams }: { searchParams: Promis
   ]);
   const doctores = esDoctor ? null : miembros.map((m) => ({ id: m.user.id, nombre: m.user.name }));
 
+  const tipo = await tipoDeCentro(ctx.organizationId);
+  const puedeAgendar = (CLINICOS as readonly string[]).includes(ctx.rol) && puedeAbrir(ctx.rol, tipo, "/agenda");
+  const puedeOrdenar = ((GESTION as readonly string[]).includes(ctx.rol) || esDoctor) && puedeAbrir(ctx.rol, tipo, "/ordenes");
+
   return (
     <div className="space-y-6">
       <EncabezadoPagina
@@ -71,19 +79,21 @@ export default async function Pacientes({ searchParams }: { searchParams: Promis
       <Card className="py-0">
         <CardContent className="px-0">
           {pacientes.length === 0 ? (
-            <p className="p-8 text-center text-sm text-muted-foreground">
-              {activos ? "Ningún paciente coincide con los filtros." : "Aún no hay pacientes registrados. Crea el primero con el botón «Nuevo paciente»."}
-            </p>
+            <EstadoVacio
+              icono={UserRound}
+              titulo={activos ? "Ningún paciente coincide con los filtros." : "Aún no hay pacientes registrados."}
+              descripcion={activos ? undefined : "Crea el primero con el botón «Nuevo paciente»."}
+            />
           ) : (
-            <Table>
-              <TableHeader>
+            <Table className="max-md:table-fixed">
+              <TableHeader className="max-md:sr-only">
                 <TableRow>
                   <TableHead className="pl-4 md:pl-6">Paciente</TableHead>
                   <TableHead className="hidden lg:table-cell">Documento</TableHead>
                   <TableHead className="hidden lg:table-cell">Doctor(es) remitente(s)</TableHead>
-                  <TableHead className="hidden lg:table-cell">Alertas</TableHead>
-                  <TableHead className="hidden xl:table-cell">Último estudio</TableHead>
-                  <TableHead className="pr-4 text-right md:pr-6">Ver</TableHead>
+                  <TableHead className="hidden xl:table-cell">Alertas</TableHead>
+                  <TableHead className="hidden 2xl:table-cell">Último estudio</TableHead>
+                  <TableHead className="pr-4 text-right max-md:w-24 md:pr-6">Ver</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -93,18 +103,18 @@ export default async function Pacientes({ searchParams }: { searchParams: Promis
                   const pendiente = p.ordenes.some((o) => PENDIENTES.includes(o.estado));
                   return (
                     <TableRow key={p.id}>
-                      <TableCell className="max-w-[18rem] whitespace-normal pl-4 font-medium md:pl-6">
+                      <TableCell className="max-w-[18rem] whitespace-normal pl-4 max-md:max-w-none font-medium md:pl-6">
                         <div className="flex items-center gap-3">
                           <Avatar className="size-9">
                             {p.fotoKey && <AvatarImage src={`/pacientes/${p.id}/foto`} alt="" />}
                             <AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">{iniciales(p.nombre)}</AvatarFallback>
                           </Avatar>
                           <div className="min-w-0">
-                            <span className="block truncate">{p.nombre}</span>
+                            <span className="block md:truncate max-md:whitespace-normal max-md:break-words">{p.nombre}</span>
                             {/* En móvil se pliegan aquí las columnas que se ocultan. */}
                             <span className="block text-xs font-normal text-muted-foreground lg:hidden">{p.persona.tipoDocumento} {p.persona.numeroDocumento}{docs.length ? ` · ${docs.map((d) => d.name).join(", ")}` : ""}</span>
-                            {pendiente && <Badge variant="outline" className="mt-1">Estudio pendiente</Badge>}
-                            {p.alertas && <Badge variant="destructive" className="mt-1 max-w-full lg:hidden"><TriangleAlert /><span className="truncate">{p.alertas}</span></Badge>}
+                            {pendiente && <Badge variant="outline" className="mt-1 max-md:h-auto max-md:whitespace-normal">Estudio pendiente</Badge>}
+                            {p.alertas && <Badge variant="destructive" className="mt-1 max-w-full max-md:h-auto max-md:whitespace-normal xl:hidden"><TriangleAlert /><span className="md:truncate max-md:break-words">{p.alertas}</span></Badge>}
                           </div>
                         </div>
                       </TableCell>
@@ -116,12 +126,25 @@ export default async function Pacientes({ searchParams }: { searchParams: Promis
                           </ul>
                         ) : "—"}
                       </TableCell>
-                      <TableCell className="hidden max-w-[14rem] lg:table-cell">{p.alertas ? <Badge variant="destructive" className="max-w-full"><TriangleAlert /><span className="truncate">{p.alertas}</span></Badge> : "—"}</TableCell>
-                      <TableCell className="hidden xl:table-cell">{ultimo ? fechaDeEstudio(ultimo) : "—"}</TableCell>
-                      <TableCell className="pr-4 text-right md:pr-6">
-                        <Button asChild size="sm" variant="outline">
-                          <Link href={`/pacientes/${p.id}`} aria-label={`Ver ficha de ${p.nombre}`}><Eye /> Ver</Link>
-                        </Button>
+                      <TableCell className="hidden max-w-[14rem] xl:table-cell">{p.alertas ? <Badge variant="destructive" className="max-w-full"><TriangleAlert /><span className="truncate">{p.alertas}</span></Badge> : "—"}</TableCell>
+                      <TableCell className="hidden 2xl:table-cell">{ultimo ? fechaDeEstudio(ultimo) : "—"}</TableCell>
+                      <TableCell className="pr-4 text-right max-md:w-24 md:pr-6">
+                        <div className="flex items-center justify-end gap-1">
+                          <Button asChild size="sm" variant="outline">
+                            <Link href={`/pacientes/${p.id}`} aria-label={`Ver ficha de ${p.nombre}`}><Eye /> <span className="max-md:sr-only">Ver</span></Link>
+                          </Button>
+                          {(puedeAgendar || puedeOrdenar) && (
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button size="icon-sm" variant="ghost" aria-label={`Más acciones para ${p.nombre}`}><MoreHorizontal /></Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                {puedeAgendar && <DropdownMenuItem asChild><Link href={`/agenda?paciente=${p.id}`}><CalendarPlus /> Agendar</Link></DropdownMenuItem>}
+                                {puedeOrdenar && <DropdownMenuItem asChild><Link href={`/ordenes/nueva?paciente=${p.id}`}><ClipboardPlus /> Nueva orden</Link></DropdownMenuItem>}
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          )}
+                        </div>
                       </TableCell>
                     </TableRow>
                   );

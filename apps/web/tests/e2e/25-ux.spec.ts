@@ -1,8 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import fs from "node:fs";
-import { authFile } from "./helpers";
-import { sql } from "./qa-usuarios";
+import { authFile, leerEstado } from "./helpers";
+import { sesionQa, sql } from "./qa-usuarios";
 
 // QA de UX/CRM menores: fechas de estudio, accesibilidad (axe), títulos y h1, favicon, importación CSV, paginación y móvil.
 // Crea y limpia sus propios datos (prefijo "QA ux"). Serial: comparte filas SQL entre pruebas.
@@ -131,7 +131,7 @@ for (const tema of ["light", "dark"] as const) {
     graves.length = 0;
     await page.emulateMedia({ colorScheme: tema });
     const fichaId = sql(`select id from "PacienteTenant" where "organizationId"='${org()}' and nombre not like 'QA ux%' order by "creadoEn" limit 1`);
-    for (const [nombre, ruta] of [...PANTALLAS, ["ficha", `/pacientes/${fichaId}`]]) {
+    for (const [nombre, ruta] of [...PANTALLAS, ["ficha", `/pacientes/${fichaId}`], ["orden", `/ordenes/${leerEstado().ordenId}`], ["informe", `/informes/${leerEstado().informeId}`]]) {
       await page.goto(ruta!);
       await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
       await auditar(page, nombre!, tema);
@@ -245,10 +245,24 @@ test("órdenes: la paginación no aparece con una sola página", async ({ page }
   await expect(page.getByText(/Application error/i)).toHaveCount(0);
 });
 
+test.describe("escritorio 1280 px", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+  for (const ruta of ["/pacientes", "/ordenes"]) {
+    test(`${ruta}: la tabla no se desplaza en horizontal`, async ({ page }) => {
+      await page.goto(ruta);
+      await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      const t = page.locator("[data-slot=table-container]").first();
+      await expect(t).toBeVisible();
+      expect(await t.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+    });
+  }
+});
+
 // ---------- 6. Móvil 390 px, modo oscuro ----------
 test.describe("móvil 390 px en modo oscuro", () => {
   test.use({ viewport: { width: 390, height: 844 }, colorScheme: "dark" });
-  const RUTAS = ["/facturacion/nueva", "/facturacion", "/cartera", "/reportes", "/pacientes", "/ordenes", "/seguimiento", "/agenda"];
+  const RUTAS = ["/facturacion/nueva", "/facturacion", "/cartera", "/reportes", "/pacientes", "/ordenes", "/seguimiento", "/agenda", "/informes", "/estudios"];
   for (const ruta of RUTAS) {
     test(`${ruta}: sin desborde horizontal`, async ({ page }) => {
       await page.goto(ruta);
@@ -257,10 +271,36 @@ test.describe("móvil 390 px en modo oscuro", () => {
       expect(await sinDesborde(page)).toBe(true);
     });
   }
+  test("órdenes: el segmento de estado filtra por URL y queda seleccionado", async ({ page }) => {
+    await page.goto("/ordenes");
+    await page.getByRole("radio", { name: "Agendada" }).click();
+    await expect(page).toHaveURL(/estado=AGENDADA/);
+    await expect(page.getByRole("radio", { name: "Agendada" })).toHaveAttribute("aria-checked", "true");
+    await page.goto("/ordenes");
+    await page.getByRole("radio", { name: "Agendada" }).focus();
+    await page.keyboard.press("Space");
+    await expect(page).toHaveURL(/estado=AGENDADA/);
+    expect(await sinDesborde(page)).toBe(true);
+    await page.goto("/estudios?tab=por-asignar");
+    await expect(page.getByRole("radio", { name: /^Por asignar/ })).toHaveAttribute("aria-checked", "true");
+  });
   test("ficha del paciente (con cuentas) sin desborde", async ({ page }) => {
     await page.goto("/pacientes/qa-ux-t-" + SUF + "-1");
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     expect(await sinDesborde(page)).toBe(true);
+  });
+  test("informes: como máximo un botón primario relleno por pantalla", async ({ browser, page }) => {
+    const primarios = (p: Page) => p.locator("main a.bg-primary, main button.bg-primary").evaluateAll((els) => els.filter((e) => (e as HTMLElement).offsetParent !== null).length);
+    await page.goto(`/informes/${leerEstado().informeId}`);
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    expect(await primarios(page)).toBeLessThanOrEqual(1);
+    const ctx = await browser.newContext({ storageState: await sesionQa(browser, "especialista", process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:8080"), viewport: { width: 390, height: 844 } });
+    try {
+      const p = await ctx.newPage();
+      await p.goto("/informes");
+      await expect(p.getByRole("heading", { level: 1 }).first()).toBeVisible();
+      expect(await primarios(p)).toBeLessThanOrEqual(1);
+    } finally { await ctx.close(); }
   });
   test("plataforma como superadmin sin desborde", async ({ browser }) => {
     const ctx = await browser.newContext({ storageState: authFile("superadmin"), viewport: { width: 390, height: 844 }, colorScheme: "dark" });

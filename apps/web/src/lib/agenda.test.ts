@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bogotaAUtc, hayCruce, hoyBogota, utcABogota } from "./agenda";
+import { bogotaAUtc, FIN_DIA_MIN, hayCruce, hoyBogota, INICIO_DIA_MIN, primeraFranjaLibre, utcABogota } from "./agenda";
 
 describe("zona Bogotá", () => {
   it("08:00 local = 13:00 UTC", () => {
@@ -33,4 +33,14 @@ describe("hayCruce", () => {
   it("ignora la propia cita al editar", () => {
     expect(hayCruce(base, c(9, 10, "a", "PROGRAMADA", "x"))).toBe(false);
   });
+});
+
+describe("primeraFranjaLibre", () => {
+  const c = (inicioMin: number, duracion: number, salaId = "a") => ({ salaId, inicioMin, duracion });
+  it("sala vacía: inicio del día", () => expect(primeraFranjaLibre([], "a", 0)).toBe(INICIO_DIA_MIN));
+  it("salta una cita que ocupa la franja", () => expect(primeraFranjaLibre([c(9 * 60, 30)], "a", 9 * 60)).toBe(9 * 60 + 30));
+  it("salta una cita larga", () => expect(primeraFranjaLibre([c(9 * 60, 45)], "a", 9 * 60)).toBe(9 * 60 + 45));
+  it("otra sala no bloquea", () => expect(primeraFranjaLibre([c(9 * 60, 30, "b")], "a", 9 * 60)).toBe(9 * 60));
+  it("alinea a la siguiente franja de 15 min", () => expect(primeraFranjaLibre([], "a", 9 * 60 + 7)).toBe(9 * 60 + 15));
+  it("sin espacio antes del cierre: null", () => expect(primeraFranjaLibre([], "a", FIN_DIA_MIN - 15)).toBeNull());
 });

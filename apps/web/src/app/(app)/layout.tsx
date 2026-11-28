@@ -61,7 +61,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         {invitaciones.length > 0 && (
           <AvisoInvitaciones invitaciones={invitaciones.map((i) => ({ id: i.id, centro: i.organization.name, rol: ETIQUETA_ROL[i.role ?? ""] ?? "miembro" }))} />
         )}
-        <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-card px-4">
+        <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b border-border/60 bg-background px-4 supports-[backdrop-filter]:bg-background/75 supports-[backdrop-filter]:backdrop-blur-xl">
           <SidebarTrigger className="-ml-1" />
           <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
           {/* Logo del centro (data URL validado al guardarlo); sin logo, su nombre en el color de la marca. */}
@@ -71,7 +71,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           ) : (
             <span className="truncate text-base font-semibold text-sidebar-primary">{marca?.nombre || activa?.name || "Plataforma"}</span>
           )}
-          {ctx && <BuscadorGlobal />}
+          {ctx && <BuscadorGlobal rol={ctx.rol} tipo={tipo} />}
         </header>
         {/* SidebarInset ya es el <main> de la página: aquí solo un div (BUG-01). */}
         <div id="contenido" className="mx-auto w-full max-w-[96rem] min-w-0 flex-1 px-4 py-6 md:px-8 md:py-8">

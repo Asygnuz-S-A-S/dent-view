@@ -56,6 +56,9 @@ for (const c of CASOS) {
       await p.waitForURL((u) => !u.pathname.startsWith("/plataforma"));
       await p.goto("/perfil");
       const menu = p.locator('[data-sidebar="sidebar"]').first();
+      // Los módulos secundarios viven en "Más": se abre antes de afirmar.
+      const mas = menu.getByRole("button", { name: "Más" });
+      if ((await mas.count()) && (await mas.getAttribute("aria-expanded")) === "false") await mas.click();
       for (const t of c.con) await expect(menu.getByRole("link", { name: t, exact: true })).toBeVisible();
       for (const t of c.sin) await expect(menu.getByRole("link", { name: t, exact: true })).toHaveCount(0);
       expect((await p.goto(c.bloqueada))?.status()).toBe(404);

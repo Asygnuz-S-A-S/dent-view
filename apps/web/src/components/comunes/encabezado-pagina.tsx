@@ -15,7 +15,7 @@ export function EncabezadoPagina({ titulo, descripcion, insignia, acciones, chil
     <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
       <div className="min-w-0 flex-[1_1_20rem] space-y-1.5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-balance">{titulo}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-balance md:text-3xl">{titulo}</h1>
           {insignia}
         </div>
         {descripcion && <p className="max-w-prose text-sm text-pretty text-muted-foreground">{descripcion}</p>}
