@@ -1,9 +1,1 @@
-{
-  "operacion": "crear-superadmin",
-  "confirmar": "CREAR-SUPERADMIN",
-  "parametros": {
-    "correo": "rios_c-juanpablo@outlook.es",
-    "nombre": "Juan Pablo Rios",
-    "hash": "eb9f17f3721f072e2ea99e70f2c4a159:5e32495c7c067da760a301c9aec9643e56140f922684aa8e112dd06e0d35c01282d1245570515447c1e81f32d2a88679a22d14e52dbe464abeecdabdd9bcb2a5"
-  }
-}
+{ "operacion": "diagnostico", "confirmar": "", "parametros": {} }
