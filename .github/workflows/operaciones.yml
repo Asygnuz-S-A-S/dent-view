@@ -1,4 +1,4 @@
-# Operaciones puntuales en producción desde el repo: diagnostico | respaldo | reiniciar-demo | restablecer-2fa.
+# Operaciones puntuales en producción desde el repo: diagnostico | respaldo | reiniciar-demo | restablecer-2fa | crear-superadmin.
 # Disparadores: pestaña Actions (workflow_dispatch), un push a main que cambie infra/operaciones/pedido.json, o el respaldo diario.
 # Guía de uso, restauración e IAM: infra/operaciones/README.md.
 #
@@ -16,10 +16,10 @@ on:
       operacion:
         description: Operación a ejecutar
         type: choice
-        options: [diagnostico, respaldo, reiniciar-demo, restablecer-2fa]
+        options: [diagnostico, respaldo, reiniciar-demo, restablecer-2fa, crear-superadmin]
         default: diagnostico
       confirmar:
-        description: 'reiniciar-demo: escribe REINICIAR-DEMO; restablecer-2fa: escribe RESTABLECER-2FA (los parámetros salen de infra/operaciones/pedido.json)'
+        description: 'reiniciar-demo: escribe REINICIAR-DEMO; restablecer-2fa: escribe RESTABLECER-2FA; crear-superadmin: escribe CREAR-SUPERADMIN (los parámetros salen de infra/operaciones/pedido.json)'
         type: string
         default: ''
   push:
@@ -63,7 +63,7 @@ jobs:
           set -euo pipefail
           P=infra/operaciones/pedido.json
           if [ -f "$P" ] && jq -e . "$P" >/dev/null 2>&1; then
-            for k in admin_hash demo_clave; do
+            for k in admin_hash demo_clave hash; do
               v=$(jq -r --arg k "$k" '.parametros[$k] // empty | tostring' "$P")
               if [ -n "$v" ]; then echo "::add-mask::$v"; fi
             done
@@ -77,7 +77,7 @@ jobs:
               OP=$(jq -r '.operacion // empty' "$P"); CONF=$(jq -r '.confirmar // empty' "$P") ;;
             *) echo "::error::Evento no soportado"; exit 1 ;;
           esac
-          [[ "$OP" =~ ^(diagnostico|respaldo|reiniciar-demo|restablecer-2fa)$ ]] || { echo "::error::operacion inválida"; exit 1; }
+          [[ "$OP" =~ ^(diagnostico|respaldo|reiniciar-demo|restablecer-2fa|crear-superadmin)$ ]] || { echo "::error::operacion inválida"; exit 1; }
           if [ "$OP" = "reiniciar-demo" ]; then
             [ "$CONF" = "REINICIAR-DEMO" ] || { echo "::error::Para reiniciar-demo, confirmar debe ser exactamente REINICIAR-DEMO"; exit 1; }
             jq -e . "$P" >/dev/null || { echo "::error::pedido.json no es JSON válido"; exit 1; }
@@ -95,6 +95,13 @@ jobs:
             jq -e . "$P" >/dev/null || { echo "::error::pedido.json no es JSON válido"; exit 1; }
             c=$(jq -r '.parametros.correo // empty' "$P")
             [[ "$c" =~ ^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}$ ]] || { echo "::error::parametros.correo inválido o ausente"; exit 1; }
+          fi
+          if [ "$OP" = "crear-superadmin" ]; then
+            [ "$CONF" = "CREAR-SUPERADMIN" ] || { echo "::error::Para crear-superadmin, confirmar debe ser exactamente CREAR-SUPERADMIN"; exit 1; }
+            c=$(jq -r '.parametros.correo // empty' "$P"); n=$(jq -r '.parametros.nombre // empty' "$P"); h=$(jq -r '.parametros.hash // empty' "$P")
+            [[ "$c" =~ ^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}$ ]] || { echo "::error::parametros.correo inválido"; exit 1; }
+            [[ "$n" =~ ^[[:alnum:]\ .\'-]{1,80}$ ]] || { echo "::error::parametros.nombre inválido"; exit 1; }
+            [[ "$h" =~ ^[A-Za-z0-9./+=:_-]{20,255}$ ]] || { echo "::error::parametros.hash inválido"; exit 1; }
           fi
           echo "op=$OP" >> "$GITHUB_OUTPUT"
           echo "Operación: $OP (evento: $GITHUB_EVENT_NAME, commit: $GITHUB_SHA)"
@@ -140,7 +147,7 @@ jobs:
       # ---------------------------------------------------------------- respaldo (también precede a reiniciar-demo y restablecer-2fa)
       - name: Respaldo - pg_dump en la VM
         id: dump
-        if: steps.pedido.outputs.op == 'respaldo' || steps.pedido.outputs.op == 'reiniciar-demo' || steps.pedido.outputs.op == 'restablecer-2fa'
+        if: steps.pedido.outputs.op == 'respaldo' || steps.pedido.outputs.op == 'reiniciar-demo' || steps.pedido.outputs.op == 'restablecer-2fa' || steps.pedido.outputs.op == 'crear-superadmin'
         run: |
           set -uo pipefail
           gcloud compute ssh "$VM" --project="$PROYECTO" --zone="$ZONA" --quiet \
@@ -180,7 +187,7 @@ jobs:
       # Falla sola (permiso IAM faltante, cuota) sin romper el pg_dump ya hecho; el resumen final la marca FALLO.
       - name: Respaldo - snapshot del disco de arranque
         id: snap
-        if: steps.pedido.outputs.op == 'respaldo' || steps.pedido.outputs.op == 'reiniciar-demo' || steps.pedido.outputs.op == 'restablecer-2fa'
+        if: steps.pedido.outputs.op == 'respaldo' || steps.pedido.outputs.op == 'reiniciar-demo' || steps.pedido.outputs.op == 'restablecer-2fa' || steps.pedido.outputs.op == 'crear-superadmin'
         continue-on-error: true
         run: |
           set -uo pipefail
@@ -358,6 +365,49 @@ jobs:
             echo "- Siguiente ingreso: entra solo con clave; si es admin de centro o superadmin la app lo manda a /perfil a enrolar el 2FA otra vez (salvo correos en MFA_EXENTOS)."
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # ---------------------------------------------------------------- crear-superadmin
+      # Crea UN superadmin (User.role admin) con clave temporal (solo su hash scrypt viaja en pedido.json) y debeCambiarClave=true.
+      # Falla si el correo ya existe. Correo, nombre y hash viajan como variables de psql, nunca pegados en SQL. Solo imprime conteos.
+      - name: Crear superadmin
+        id: superadmin
+        if: steps.pedido.outputs.op == 'crear-superadmin' && steps.dump.outcome == 'success'
+        run: |
+          set -uo pipefail
+          P=infra/operaciones/pedido.json
+          CORREO=$(jq -r '.parametros.correo' "$P"); NOMBRE=$(jq -r '.parametros.nombre' "$P"); HASH=$(jq -r '.parametros.hash' "$P")
+          echo "::add-mask::$HASH"
+          [[ "$CORREO" =~ ^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}$ ]] || { echo "::error::correo inválido"; exit 1; }
+          [[ "$NOMBRE" =~ ^[[:alnum:]\ .\'-]{1,80}$ ]] || { echo "::error::nombre inválido"; exit 1; }
+          [[ "$HASH" =~ ^[A-Za-z0-9./+=:_-]{20,255}$ ]] || { echo "::error::hash inválido"; exit 1; }
+          gcloud compute ssh "$VM" --project="$PROYECTO" --zone="$ZONA" --quiet \
+            --command "sudo bash -s -- '$CORREO' '$NOMBRE' '$HASH'" -- -T <<'REMOTO' 2>&1 | infra/operaciones/filtrar-secretos.sh | tee "$RUNNER_TEMP/superadmin.log"
+          set -euo pipefail
+          CORREO="${1:-}"; NOMBRE="${2:-}"; HASH="${3:-}"
+          [[ "$CORREO" =~ ^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}$ ]] || { echo "FALLO correo inválido"; exit 2; }
+          q() { docker exec -i dent-view-postgres-1 psql -U dentview -d dentview -X -v ON_ERROR_STOP=1 -v "correo=$CORREO" -v "nombre=$NOMBRE" -v "hash=$HASH" -At -f -; }
+          EX=$(q <<'SQL'
+          SELECT count(*) FROM "User" WHERE lower(email) = lower(:'correo');
+          SQL
+          )
+          [ "$EX" = "0" ] || { echo "FALLO ya existe una cuenta con ese correo"; exit 1; }
+          RES=$(q <<'SQL'
+          WITH u AS (
+            INSERT INTO "User"(id, name, email, "emailVerified", role, "debeCambiarClave", "twoFactorEnabled", "createdAt", "updatedAt")
+            VALUES (gen_random_uuid()::text, :'nombre', lower(:'correo'), true, 'admin', true, false, now(), now()) RETURNING id),
+          a AS (
+            INSERT INTO "Account"(id, "accountId", "providerId", "userId", password, "createdAt", "updatedAt")
+            SELECT gen_random_uuid()::text, u.id, 'credential', u.id, :'hash', now(), now() FROM u RETURNING 1)
+          SELECT (SELECT count(*) FROM u) || ' ' || (SELECT count(*) FROM a);
+          SQL
+          )
+          echo "RESULTADO (usuarios creados / cuentas de clave creadas): $RES"
+          [ "$RES" = "1 1" ] || { echo "FALLO no se creó la cuenta"; exit 1; }
+          echo "PASO superadmin creado con clave temporal; debe cambiarla y activar el 2FA al entrar"
+          REMOTO
+          [ "${PIPESTATUS[0]}" -eq 0 ] || { echo "::error::Falló la creación del superadmin"; exit 1; }
+          echo "### Crear superadmin" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Cuenta: \`${CORREO:0:2}***@${CORREO#*@}\` con clave temporal (cambio obligatorio y 2FA en el primer ingreso)." >> "$GITHUB_STEP_SUMMARY"
+
       # ---------------------------------------------------------------- resumen
       - name: Resumen
         if: always()
@@ -367,20 +417,22 @@ jobs:
           SNAP: ${{ steps.snap.outcome }}
           DEMO: ${{ steps.demo.outcome }}
           DOSFA: ${{ steps.dosfa.outcome }}
+          SUPER: ${{ steps.superadmin.outcome }}
         run: |
           marca() { case "$1" in success) echo PASO ;; skipped|"") echo OMITIDO ;; *) echo FALLO ;; esac; }
           {
             echo "## Operación: ${OP:-inválida}"
-            if [ "$OP" = respaldo ] || [ "$OP" = reiniciar-demo ] || [ "$OP" = restablecer-2fa ]; then
+            if [ "$OP" = respaldo ] || [ "$OP" = reiniciar-demo ] || [ "$OP" = restablecer-2fa ] || [ "$OP" = crear-superadmin ]; then
               echo "| Parte | Resultado |"; echo "|---|---|"
               echo "| pg_dump (dentview, orthanc, globales) | $(marca "$DUMP") |"
               echo "| Snapshot del disco | $(marca "$SNAP") |"
               [ "$OP" = reiniciar-demo ] && echo "| Reinicio de demo | $(marca "$DEMO") |"
               [ "$OP" = restablecer-2fa ] && echo "| Restablecer 2FA | $(marca "$DOSFA") |"
+              [ "$OP" = crear-superadmin ] && echo "| Crear superadmin | $(marca "$SUPER") |"
               echo; echo '```'; grep -E '^(PASO|FALLO|AVISO|Retención)' "$RUNNER_TEMP/respaldo.log" 2>/dev/null || true; echo '```'
               if [ "$OP" = restablecer-2fa ]; then echo; echo '```'; grep -E '^(ANTES|RESULTADO|DESPUÉS|PASO|FALLO)' "$RUNNER_TEMP/2fa.log" 2>/dev/null || true; echo '```'; fi
             fi
           } >> "$GITHUB_STEP_SUMMARY"
-          if [ "$DUMP" = failure ] || [ "$SNAP" = failure ] || [ "$DEMO" = failure ] || [ "$DOSFA" = failure ]; then
+          if [ "$DUMP" = failure ] || [ "$SNAP" = failure ] || [ "$DEMO" = failure ] || [ "$DOSFA" = failure ] || [ "$SUPER" = failure ]; then
             echo "::error::Alguna parte falló: ver el resumen"; exit 1
           fi
