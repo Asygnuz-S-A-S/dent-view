@@ -1,9 +1,1 @@
-{
-  "operacion": "crear-superadmin",
-  "confirmar": "CREAR-SUPERADMIN",
-  "parametros": {
-    "correo": "johnaagudelo@gmail.com",
-    "nombre": "John Agudelo",
-    "hash": "294d2915417b27b174f81a903bbf5d2c:0716c4e2564e1f0cabdfd5a391f98c947094bb382e9cbbe939c50ff078ae095bec19c8f5c7acd049b389cdbac49f3b1fb9a98d60c145b4c3edbcf3ee88ce54e6"
-  }
-}
+{ "operacion": "diagnostico", "confirmar": "", "parametros": {} }
