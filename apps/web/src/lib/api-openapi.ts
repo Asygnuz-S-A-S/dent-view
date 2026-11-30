@@ -29,7 +29,7 @@ const cuerpo = (n: string) => ({ required: true, content: { "application/json": 
 export const openapi = {
   openapi: "3.1.0",
   info: {
-    title: "API pública de dent-view",
+    title: "API pública de Mesial Hub",
     version: "1.0.0",
     description: "Acceso por centro con tokens `dvk_…`. Cada token pertenece a un solo centro y solo ve sus datos. Fechas ISO 8601 en UTC; montos en pesos colombianos (COP) enteros.",
   },

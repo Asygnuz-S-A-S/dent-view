@@ -10,20 +10,27 @@ import { diaBogota, inicioDiaBogota } from "@/lib/inicio";
 import { exigirSuperadmin } from "@/lib/sesion";
 import { ETIQUETA_TIPO, esTipoCentro, TIPO_POR_DEFECTO } from "@/lib/tipo-centro";
 import { fechaCorta } from "@/lib/fechas";
+import { Paginacion } from "@/components/comunes/paginacion";
+import { EstadoSolicitud } from "@/components/plataforma/estado-solicitud";
+import { calcularPagina } from "@/lib/paginacion";
 import { EncabezadoPagina } from "@/components/comunes/encabezado-pagina";
 
 export const dynamic = "force-dynamic";
 
-export default async function Plataforma() {
+export default async function Plataforma({ searchParams }: { searchParams: Promise<{ pagina?: string }> }) {
   await exigirSuperadmin();
+  const { pagina: paginaParam } = await searchParams;
   const inicioMes = inicioDiaBogota(`${diaBogota(new Date()).slice(0, 7)}-01`);
-  const [centros, delMes, configs] = await Promise.all([
+  const totalSolicitudes = await prisma.solicitudDemo.count();
+  const pg = calcularPagina(paginaParam, totalSolicitudes);
+  const [centros, delMes, configs, solicitudes] = await Promise.all([
     prisma.organization.findMany({
       orderBy: { createdAt: "desc" },
       include: { _count: { select: { members: true, pacientes: true } } },
     }),
     prisma.estudio.groupBy({ by: ["organizationId"], where: { creadoEn: { gte: inicioMes } }, _count: true }),
     prisma.configCentro.findMany({ select: { organizationId: true, tipoCentro: true } }),
+    prisma.solicitudDemo.findMany({ orderBy: { creadoEn: "desc" }, skip: pg.skip, take: pg.take }),
   ]);
   const tipos = new Map(configs.map((c) => [c.organizationId, c.tipoCentro]));
   const estudiosMes = new Map(delMes.map((g) => [g.organizationId, g._count]));
@@ -32,7 +39,7 @@ export default async function Plataforma() {
     <div className="space-y-6">
       <EncabezadoPagina
         titulo="Plataforma"
-        descripcion="Centros de imágenes registrados en dent-view."
+        descripcion="Centros de imágenes registrados en Mesial Hub."
         acciones={<NuevoCentro />}
       />
 
@@ -83,6 +90,50 @@ export default async function Plataforma() {
           )}
         </CardContent>
       </Card>
+
+      <section aria-labelledby="titulo-solicitudes" className="space-y-3">
+        <h2 id="titulo-solicitudes" className="text-lg font-semibold">Solicitudes de demo</h2>
+        <Card className="py-0">
+          <CardContent className="px-0">
+            {solicitudes.length === 0 ? (
+              <p className="p-10 text-center text-sm text-muted-foreground">Aún no hay solicitudes de demo.</p>
+            ) : (
+              <Table className="table-fixed" aria-labelledby="titulo-solicitudes">
+                <TableHeader className="max-xl:sr-only">
+                  <TableRow>
+                    <TableHead className="pl-4 xl:pl-6">Centro</TableHead>
+                    <TableHead className="hidden xl:table-cell xl:w-40">Tipo</TableHead>
+                    <TableHead className="hidden xl:table-cell xl:w-28">Ciudad</TableHead>
+                    <TableHead>Contacto</TableHead>
+                    <TableHead className="hidden xl:table-cell xl:w-28">Fecha</TableHead>
+                    <TableHead className="w-36 pr-4 xl:w-56 xl:pr-6">Estado</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {solicitudes.map((s) => (
+                    <TableRow key={s.id}>
+                      <TableCell className="pl-4 xl:pl-6">
+                        <div className="whitespace-normal font-medium [overflow-wrap:anywhere]">{s.centro}</div>
+                        <div className="whitespace-normal text-xs text-muted-foreground [overflow-wrap:anywhere]"><span className="xl:hidden">{ETIQUETA_TIPO[s.tipoCentro]} · </span>{s.nombre} · {s.ciudad} · {fechaCorta(s.creadoEn)}</div>
+                        {s.mensaje && <div title={s.mensaje} className="mt-1 line-clamp-3 whitespace-normal text-xs text-muted-foreground [overflow-wrap:anywhere]">{s.mensaje}</div>}
+                      </TableCell>
+                      <TableCell className="hidden xl:table-cell"><Badge variant="info">{ETIQUETA_TIPO[s.tipoCentro]}</Badge></TableCell>
+                      <TableCell className="hidden xl:table-cell">{s.ciudad}</TableCell>
+                      <TableCell className="whitespace-normal break-all text-sm">
+                        <a className="underline underline-offset-4" href={`mailto:${s.correo}`}>{s.correo}</a><br />
+                        <a className="underline underline-offset-4" href={`tel:+57${s.celular}`}>{s.celular}</a>
+                      </TableCell>
+                      <TableCell className="hidden xl:table-cell">{fechaCorta(s.creadoEn)}</TableCell>
+                      <TableCell className="pr-4 xl:pr-6"><EstadoSolicitud id={s.id} centro={s.centro} actual={s.estado} /></TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </CardContent>
+        </Card>
+        <Paginacion ruta="/plataforma" params={{}} pagina={pg.pagina} paginas={pg.paginas} total={totalSolicitudes} desde={pg.desde} hasta={pg.hasta} />
+      </section>
     </div>
   );
 }

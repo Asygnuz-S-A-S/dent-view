@@ -186,7 +186,12 @@ function Sidebar({
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
-          className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
+          // La hoja no tiene SheetTrigger: Radix no sabe a dónde devolver el foco; va al botón que la abre.
+          onCloseAutoFocus={(e) => {
+            e.preventDefault()
+            document.querySelector<HTMLElement>("[data-sidebar=trigger]")?.focus()
+          }}
+          className="w-(--sidebar-width) p-0 text-sidebar-foreground [&>button]:hidden"
           style={
             {
               "--sidebar-width": SIDEBAR_WIDTH_MOBILE,

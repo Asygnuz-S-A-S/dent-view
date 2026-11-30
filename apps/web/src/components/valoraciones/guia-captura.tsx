@@ -49,7 +49,7 @@ export function GuiaCaptura({ abierta = false, encabezado = "h2" }: { abierta?: 
   const H = encabezado;
   return (
     <details open={abierta || undefined} className="group rounded-xl border bg-card">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-4 py-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-4 py-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
         <span>Antes de empezar: 5 consejos para buenas fotos</span>
         <span aria-hidden className="text-muted-foreground transition-transform group-open:rotate-180">▾</span>
       </summary>

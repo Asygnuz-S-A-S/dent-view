@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { expect, type Browser } from "@playwright/test";
 import { PASSWORD } from "./helpers";
 
@@ -62,4 +63,13 @@ export async function sesionQa(browser: Browser, rol: RolQa, baseURL: string): P
     return f;
   }
   throw new Error(`Login ${rol}: 429 persistente`);
+}
+
+/** Enlace de entrega de resultados válido (token conocido) sobre un informe existente: página pública con token válido. Devuelve la ruta y cómo borrarlo. */
+export function enlaceResultadosValido(informeId: string): { ruta: string; limpiar: () => void } {
+  const id = `qa-enl-${Date.now()}`;
+  const token = `qa-token-${id}`;
+  const th = createHash("sha256").update(token).digest("hex");
+  sql(`insert into "EnlaceEntrega"(id,"organizationId","pacienteId","informeId","destinatarioTipo","destinatarioNombre","destinatarioCorreo","tokenHash","codigoHash","venceEn") select '${id}',"organizationId","pacienteId",id,'PACIENTE','QA Paciente','qa@ejemplo.invalid','${th}','qa-ch-${id}',now()+interval '1 day' from "Informe" where id='${informeId}'`);
+  return { ruta: `/resultados/${token}`, limpiar: () => { sql(`delete from "EnlaceEntrega" where id='${id}'`); } };
 }

@@ -18,7 +18,7 @@ export const ETIQUETA_ESTADO_CITA: Record<EstadoCita, string> = {
 };
 /** Clases Tailwind de la tarjeta por estado. */
 export const COLOR_ESTADO_CITA: Record<EstadoCita, string> = {
-  PROGRAMADA: "bg-sky-50 text-sky-950 dark:bg-sky-950/60 dark:text-sky-100",
+  PROGRAMADA: "bg-info-soft text-info-ink",
   CONFIRMADA: "bg-emerald-50 text-emerald-950 dark:bg-emerald-950/60 dark:text-emerald-100",
   LLEGO: "bg-amber-50 text-amber-950 dark:bg-amber-950/60 dark:text-amber-100",
   EN_ATENCION: "bg-violet-50 text-violet-950 dark:bg-violet-950/60 dark:text-violet-100",

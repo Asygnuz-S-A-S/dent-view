@@ -38,8 +38,9 @@ test.describe("login sin sesión", () => {
 test.describe("redirección según rol (sesión guardada)", () => {
   test.describe("admin", () => {
     test.use({ storageState: authFile("admin") });
-    test("/ lleva a /inicio", async ({ page }) => {
+    test("/ muestra \"Ir a mi centro\" y lleva a /inicio", async ({ page }) => {
       await page.goto("/");
+      await page.getByRole("link", { name: "Ir a mi centro" }).click();
       await expect(page).toHaveURL(/\/inicio$/);
     });
     test("/plataforma no es accesible para un admin de centro", async ({ page }) => {
@@ -50,16 +51,18 @@ test.describe("redirección según rol (sesión guardada)", () => {
 
   test.describe("superadmin", () => {
     test.use({ storageState: authFile("superadmin") });
-    test("/ lleva a /plataforma", async ({ page }) => {
+    test("/ muestra \"Ir a mi centro\" y lleva a /plataforma", async ({ page }) => {
       await page.goto("/");
+      await page.getByRole("link", { name: "Ir a mi centro" }).click();
       await expect(page).toHaveURL(/\/plataforma/);
     });
   });
 
   test.describe("doctor remitente", () => {
     test.use({ storageState: authFile("doctor") });
-    test("/ lleva a /inicio", async ({ page }) => {
+    test("/ muestra \"Ir a mi centro\" y lleva a /inicio", async ({ page }) => {
       await page.goto("/");
+      await page.getByRole("link", { name: "Ir a mi centro" }).click();
       await expect(page).toHaveURL(/\/inicio$/);
     });
   });

@@ -85,7 +85,7 @@ test.describe("páginas públicas y de acceso", () => {
       await page.goto(ruta);
       await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
       await expect(page).toHaveTitle(titulo);
-      expect(await page.title()).not.toBe("dent-view");
+      expect(await page.title()).not.toMatch(/dent-?view/i);
     });
   }
 

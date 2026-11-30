@@ -33,7 +33,7 @@ const ENDPOINTS_BLOQUEADOS = new Set([
 ]);
 
 export const auth = betterAuth({
-  appName: "dent-view",
+  appName: "Mesial Hub",
   database: prismaAdapter(prisma, { provider: "postgresql" }),
   // Orígenes extra (p. ej. http://localhost:8080 junto a https://localhost:8443) en BETTER_AUTH_TRUSTED_ORIGINS, separados por coma.
   // Cookies Secure (__Secure-) cuando BETTER_AUTH_URL es https; Chrome/curl las aceptan también en http://localhost.
@@ -63,7 +63,7 @@ export const auth = betterAuth({
     organization({ ac, roles, creatorRole: "admin_tenant", allowUserToCreateOrganization: false }),
     admin(),
     // MFA por TOTP (obligatorio para admin_tenant y superadmin, ver sesion.ts); los códigos de respaldo se guardan cifrados.
-    twoFactor({ issuer: "dent-view" }),
+    twoFactor({ issuer: "Mesial Hub" }),
   ],
   hooks: {
     before: createAuthMiddleware(async (ctx) => {

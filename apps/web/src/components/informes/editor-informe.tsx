@@ -61,7 +61,7 @@ export function EditorInforme({ id, inicial, paciente, disponibles = [], captura
       ))}
       <SelectorCapturas disponibles={disponibles} value={capturas} onChange={setCapturas} />
       {/* Barra de acciones fija al pie de la tarjeta: firmar siempre está a mano en informes largos. */}
-      <div className="sticky bottom-0 -mx-4 -mb-4 flex flex-wrap items-center gap-2 rounded-b-xl border-t bg-card/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 lg:col-span-2">
+      <div className="sticky bottom-0 -mx-4 -mb-4 flex flex-wrap items-center gap-2 rounded-b-xl border-t vidrio px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:-mb-6 sm:px-6 lg:col-span-2">
         <p className="mr-auto hidden max-w-md text-xs text-muted-foreground md:block">Al emitir se genera el PDF con su firma y el informe queda inmutable; las correcciones crean una nueva versión.</p>
         <Button type="submit" variant="outline" disabled={pendiente}>Guardar borrador</Button>
         <AlertDialog>

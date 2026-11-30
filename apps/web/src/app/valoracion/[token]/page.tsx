@@ -1,4 +1,5 @@
 // Página pública (móvil primero) de la valoración virtual: pide el código del enlace y, validado, deja subir fotos/video guiados o ver el resultado.
+import { ConTecnologia } from "@/components/marca/con-tecnologia";
 import { prisma } from "@dent-view/db";
 import { CheckCircle2, Clock, ShieldCheck } from "lucide-react";
 import { FormCodigoValoracion } from "@/components/valoraciones/form-codigo-valoracion";
@@ -28,6 +29,7 @@ export default async function ValoracionPublica({ params }: { params: Promise<{ 
           <p className="text-sm text-muted-foreground">Escribe el código de 6 dígitos que recibiste para continuar.</p>
         </div>
         <Card><CardContent><FormCodigoValoracion token={token} /></CardContent></Card>
+        <ConTecnologia />
       </main>
     );
   }
@@ -107,6 +109,7 @@ export default async function ValoracionPublica({ params }: { params: Promise<{ 
         </Card>
       )}
       <p className="text-xs text-muted-foreground">No compartas este enlace ni el código. Tus datos se tratan conforme a la Ley 1581 de 2012.</p>
+      <ConTecnologia />
     </main>
   );
 }

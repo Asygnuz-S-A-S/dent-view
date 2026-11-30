@@ -179,6 +179,7 @@ export function AgendaDia({ fecha, hoy, salas: todasSalas, salaFiltro, citas, pa
                   <button
                     key={m}
                     type="button"
+                    data-area-tactil
                     aria-label={`Agendar en ${s.nombre} a las ${horaTexto(m)}`}
                     onClick={(e) => abrirDesde({ salaId: s.id, inicioMin: m, pacienteId: "", ordenId: "", duracion: 30, notas: "", estado: "PROGRAMADA" }, e.currentTarget)}
                     className={cn("block w-full cursor-pointer hover:bg-muted/60 focus-visible:bg-muted", m % 60 === 0 && "border-t border-border/50")}
@@ -208,7 +209,7 @@ export function AgendaDia({ fecha, hoy, salas: todasSalas, salaFiltro, citas, pa
                         {c.servicios.length > 0 && c.duracion >= 45 && <div className="truncate opacity-80">{c.servicios.join(", ")}</div>}
                       </button>
                       {pendienteLlegada && fecha === hoy && (
-                        <Button type="button" size="sm" variant="secondary" disabled={llegando} onClick={() => llego(c.id)} className="absolute right-1 top-1 h-6 min-w-6 px-2 text-[11px]" aria-label={`Llegó: marcar llegada de ${c.pacienteNombre.toLowerCase()}`}>
+                        <Button type="button" size="sm" variant="secondary" disabled={llegando} onClick={() => llego(c.id)} data-area-tactil className="absolute right-1 top-1 h-6 min-w-6 px-2 text-[11px] before:absolute before:-inset-x-2 before:-inset-y-1 max-md:before:-inset-y-2" aria-label={`Llegó: marcar llegada de ${c.pacienteNombre.toLowerCase()}`}>
                           Llegó
                         </Button>
                       )}
@@ -343,7 +344,7 @@ function CitaDialog({ inicial, fecha, salas, pacientes, ordenes, alertas, puedeO
             </div>
           </details>
         </div>
-        <SheetFooter className="mt-0 flex-row flex-wrap justify-end border-t bg-popover">
+        <SheetFooter className="mt-0 flex-row flex-wrap justify-end border-t border-(--vidrio-borde)">
           <Button variant="outline" onClick={() => (sucio ? setConfirmando(true) : cerrar())}>Cancelar</Button>
           <Button disabled={pendiente || !b.pacienteId} onClick={guardar}>{pendiente ? "Guardando…" : "Guardar"}</Button>
         </SheetFooter>

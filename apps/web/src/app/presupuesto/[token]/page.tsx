@@ -1,4 +1,5 @@
 // Página pública (móvil primero) de la cotización: pide el código del enlace y, validado, muestra la cotización y deja aceptar, rechazar o preguntar.
+import { ConTecnologia } from "@/components/marca/con-tecnologia";
 import { prisma } from "@dent-view/db";
 import { CheckCircle2, Clock, ShieldCheck, XCircle } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,6 +32,7 @@ export default async function PresupuestoPublico({ params }: { params: Promise<{
           <p className="text-sm text-muted-foreground">Escribe el código de 6 dígitos que recibiste para continuar.</p>
         </div>
         <Card><CardContent><FormCodigoPresupuesto token={token} /></CardContent></Card>
+        <ConTecnologia />
       </main>
     );
   }
@@ -116,6 +118,7 @@ export default async function PresupuestoPublico({ params }: { params: Promise<{
         </>
       )}
       <p className="text-xs text-muted-foreground">No compartas este enlace ni el código. Tus datos se tratan conforme a la Ley 1581 de 2012.</p>
+      <ConTecnologia />
     </main>
   );
 }

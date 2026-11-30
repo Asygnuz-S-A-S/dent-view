@@ -20,7 +20,7 @@ export default async function Pasarelas() {
   return (
     <div className="space-y-4">
       <p className="max-w-2xl text-sm text-pretty text-muted-foreground">
-        Conecta TU cuenta de pasarela: el dinero va directo a tu cuenta y dent-view no retiene fondos ni toca datos de tarjeta (el pago ocurre en la página de la pasarela). Las llaves se guardan cifradas y solo se muestran sus últimos 4 caracteres.
+        Conecta TU cuenta de pasarela: el dinero va directo a tu cuenta y Mesial Hub no retiene fondos ni toca datos de tarjeta (el pago ocurre en la página de la pasarela). Las llaves se guardan cifradas y solo se muestran sus últimos 4 caracteres.
       </p>
       {process.env.PAGOS_SIMULADO === "1" && (
         <p role="status" className="max-w-2xl rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-pretty">Modo simulado activo (solo desarrollo): en SANDBOX no se llama a las pasarelas; los links y la prueba de conexión son locales.</p>

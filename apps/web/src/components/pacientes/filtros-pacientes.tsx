@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ORDENES_LISTA, type FiltrosPacientes } from "@/lib/pacientes-filtro";
 
-const selectClase = "h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30";
+const selectClase = "h-9 max-md:h-11 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring dark:bg-input/30";
 
 /** Filtros por URL (GET): se pueden compartir y sobreviven al recargar. */
 export function FiltrosPacientesForm({ f, doctores, activos }: { f: FiltrosPacientes; doctores: { id: string; nombre: string }[] | null; activos: boolean }) {

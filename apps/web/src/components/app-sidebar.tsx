@@ -25,6 +25,7 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
+import { Logo } from "@/components/marca/logo";
 import { SelectorTema } from "@/components/comunes/selector-tema";
 import { authClient } from "@/lib/auth-client";
 import { menuPerfil, type ItemMenu } from "@/lib/menu-perfil";
@@ -94,6 +95,10 @@ export function AppSidebar({ orgs, activa, rol, superadmin, tipo, usuario, marca
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
+        <Link href="/inicio" aria-label="Mesial Hub, inicio" className="flex h-10 max-md:h-11 items-center px-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+          <Logo className="h-5 group-data-[collapsible=icon]:hidden" />
+          <Logo variante="simbolo" className="hidden size-6 group-data-[collapsible=icon]:inline-flex" />
+        </Link>
         <SidebarMenu>
           <SidebarMenuItem>
             <DropdownMenu>

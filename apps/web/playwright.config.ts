@@ -30,5 +30,7 @@ export default defineConfig({
       dependencies: ["setup"],
       testMatch: /responsive\.spec\.ts$/,
     },
+    // Auditoría de capturas L6: solo con UAT=1.
+    ...(process.env.UAT ? [{ name: "uat", testDir: "./tests/uat", testMatch: /\.uat\.ts$/, dependencies: ["setup"] }] : []),
   ],
 });

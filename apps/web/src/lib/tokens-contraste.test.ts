@@ -70,6 +70,27 @@ for (const [nombre, t] of Object.entries(temas)) {
       par("ring", bg, 3);
       par("sidebar-ring", color(t, "sidebar"), 3);
     });
+    it("tipo de centro (info): tinta sobre suave en AA", () => {
+      par("info-ink", color(t, "info-soft"), 4.5);
+    });
+    it("marca: coral con texto tinta; coral como texto solo donde pasa AA", () => {
+      par("marca-coral-ink", color(t, "marca-coral"), 4.5);
+      if (nombre === "claro") {
+        par("marca-coral-texto", bg, 4.5);
+        par("marca-coral-texto", card, 4.5);
+        // El coral puro no sirve de anillo ni de texto sobre fondos claros.
+        expect(ratio(color(t, "marca-coral"), card)).toBeLessThan(3);
+      } else {
+        par("marca-coral", bg, 4.5);
+        par("marca-coral", card, 4.5);
+      }
+    });
+    it("texto sobre vidrio mezclado con blanco, negro y coral", () => {
+      for (const fondo of [[1, 1, 1], [0, 0, 0], color(t, "marca-coral")] as RGB[]) {
+        const v = color(t, "vidrio-tinte", fondo);
+        for (const fg of ["foreground", "popover-foreground", "muted-foreground", "sidebar-foreground"]) par(fg, v, 4.5);
+      }
+    });
     it("item activo del menu: texto y icono sobre la pastilla", () => {
       const pill = color(t, "sidebar-accent");
       par("sidebar-accent-foreground", pill, 4.5);

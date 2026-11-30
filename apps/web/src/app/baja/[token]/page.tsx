@@ -1,4 +1,5 @@
 // Página pública de baja de mensajes de seguimiento: valida el enlace firmado y pide confirmación antes de registrar la baja.
+import { ConTecnologia } from "@/components/marca/con-tecnologia";
 import { prisma } from "@dent-view/db";
 import { MailX } from "lucide-react";
 import { FormBaja } from "@/components/crm/form-baja";
@@ -36,6 +37,7 @@ export default async function Baja({ params }: { params: Promise<{ token: string
         )}
       </div>
       {org && <FormBaja token={token} />}
+      <ConTecnologia />
     </main>
   );
 }

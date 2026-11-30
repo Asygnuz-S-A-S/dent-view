@@ -128,3 +128,5 @@ diff del submódulo, traducción incluida). Comprobar con el submódulo limpio
   o abriendo el visor con `?lng=es`.
 
 Evidencias: `docs/qa/evidencias/visor-es/` (antes/después).
+
+> Textos de marca (L6): el nombre visible del visor es "Mesial Hub" (Acerca de, título, manifest, enlace "Volver a Mesial Hub" en `viewer/config/dent-view.js`). Los nombres técnicos (`config/dent-view.js`, `name: 'dent-view'` del origen de datos) no se renombran.

@@ -33,7 +33,7 @@ export async function completarMfa(page: Page, rol: Rol) {
     await page.waitForURL((u) => !u.pathname.startsWith("/ingresar"));
     return;
   }
-  await page.goto("/");
+  await page.goto("/inicio");
   if (new URL(page.url()).pathname !== "/perfil" || !(await page.getByText("exige la verificación en dos pasos").isVisible())) return;
   await page.locator("#clave-mfa").fill(PASSWORD);
   await page.getByRole("button", { name: "Configurar" }).click();
@@ -41,6 +41,6 @@ export async function completarMfa(page: Page, rol: Rol) {
   fs.writeFileSync(archivo(rol), secreto, { mode: 0o600 });
   await enviarCodigo(page, "#codigo-mfa", rol, "Activar");
   await page.getByRole("button", { name: "Ya los guardé" }).click();
-  await page.goto("/");
+  await page.goto("/inicio");
   await expect(page).not.toHaveURL(/\/perfil/);
 }

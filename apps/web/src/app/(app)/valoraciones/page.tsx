@@ -94,7 +94,7 @@ export default async function Valoraciones({ searchParams }: { searchParams: Pro
             return (
               <li key={p} className="shrink-0">
                 <Link href={hrefPestana(p)} aria-current={activa ? "page" : undefined}
-                  className={`-mb-px inline-flex min-h-11 items-center gap-2 border-b-2 px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${activa ? "border-primary font-medium" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
+                  className={`-mb-px inline-flex min-h-11 items-center gap-2 border-b-2 px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring ${activa ? "border-primary font-medium" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
                   {ETIQUETA_PESTANA[p]}<span className="rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums text-foreground">{n}</span>
                 </Link>
               </li>

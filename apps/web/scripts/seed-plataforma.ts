@@ -16,7 +16,7 @@ if (existente) {
     data: {
       id,
       email,
-      name: "Superadmin dent-view",
+      name: "Superadmin Mesial Hub",
       role: "admin",
       emailVerified: true,
       accounts: {

@@ -1,4 +1,5 @@
 // Página de pago de la pasarela SIMULADA (solo localhost con PAGOS_SIMULADO=1 y pasarela en SANDBOX); en cualquier otro caso es un 404.
+import { ConTecnologia } from "@/components/marca/con-tecnologia";
 import { prisma } from "@dent-view/db";
 import { notFound } from "next/navigation";
 import { cop } from "@/lib/formato";
@@ -23,6 +24,7 @@ export default async function PagoSimulado({ params }: { params: Promise<{ id: s
         <dt className="text-muted-foreground">Estado</dt><dd>{link.estado}</dd>
       </dl>
       {link.pasarela.proveedor === "WOMPI" ? <BotonPagoSimulado idLink={id} /> : <p className="text-sm text-muted-foreground">La simulación del webhook solo está disponible para Wompi.</p>}
+      <ConTecnologia />
     </main>
   );
 }

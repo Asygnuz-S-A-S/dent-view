@@ -99,7 +99,7 @@ export async function eliminarWebhook(id: string): Promise<{ error?: string }> {
 export async function enviarPrueba(id: string): Promise<{ error?: string }> {
   const { ctx, bloqueado } = await admin();
   if (bloqueado) return { error: BLOQUEO };
-  const n = await encolarWebhooks(prisma, { organizationId: ctx.organizationId, evento: "webhook.prueba", datos: { mensaje: "Evento de prueba de dent-view" }, soloWebhookId: id });
+  const n = await encolarWebhooks(prisma, { organizationId: ctx.organizationId, evento: "webhook.prueba", datos: { mensaje: "Evento de prueba de Mesial Hub" }, soloWebhookId: id });
   if (!n) return { error: "Webhook no encontrado" };
   await auditar(ctx, "webhook_prueba", id);
   revalidatePath("/integraciones/webhooks");

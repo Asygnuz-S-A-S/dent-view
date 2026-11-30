@@ -39,7 +39,7 @@ export function FacturadorForm({ inicial }: { inicial: DatosFacturador }) {
         <CardDescription>Los datos del centro que emite la factura electrónica ante la DIAN.</CardDescription>
         <p className="flex gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-pretty">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-          Antes de emitir, tu contador o abogado debe validar: NIT, régimen, responsabilidades fiscales, resolución de numeración, tratamiento de IVA de los servicios de salud y los campos del sector salud (Res. 948 de 2026). dent-view no da asesoría tributaria.
+          Antes de emitir, tu contador o abogado debe validar: NIT, régimen, responsabilidades fiscales, resolución de numeración, tratamiento de IVA de los servicios de salud y los campos del sector salud (Res. 948 de 2026). Mesial Hub no da asesoría tributaria.
         </p>
       </CardHeader>
       <CardContent className="grid gap-4 sm:grid-cols-2">

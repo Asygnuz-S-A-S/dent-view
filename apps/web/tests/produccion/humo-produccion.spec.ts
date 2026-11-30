@@ -113,7 +113,7 @@ test.describe("B) login", () => {
     for (const clave of CLAVES) {
       const ctx = await contextoDe(browser, clave);
       const p = await ctx.newPage();
-      await p.goto("/");
+      await p.goto("/inicio");
       await p.waitForURL(/\/(inicio|perfil|ingresar|plataforma)/);
       resumen.push(`${clave} -> ${new URL(p.url()).pathname}`);
       await ctx.close();

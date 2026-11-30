@@ -116,7 +116,7 @@ index 50533ff..8db2fd9 100644
                      side="right"
                      isExpanded={!rightPanelClosedState}
 diff --git a/extensions/default/src/customizations/aboutModalCustomization.tsx b/extensions/default/src/customizations/aboutModalCustomization.tsx
-index 93a00e2..0f38724 100644
+index 93a00e2..fb94cd9 100644
 --- a/extensions/default/src/customizations/aboutModalCustomization.tsx
 +++ b/extensions/default/src/customizations/aboutModalCustomization.tsx
 @@ -14,8 +14,9 @@ function AboutModalDefault() {
@@ -126,7 +126,7 @@ index 93a00e2..0f38724 100644
 -      <AboutModal.ProductName>OHIF Viewer</AboutModal.ProductName>
 -      <AboutModal.ProductVersion>{main}</AboutModal.ProductVersion>
 +      {/* dent-view: marca propia; OHIF (MIT) queda acreditado con su versión y repositorio */}
-+      <AboutModal.ProductName>dent-view</AboutModal.ProductName>
++      <AboutModal.ProductName>Mesial Hub</AboutModal.ProductName>
 +      <AboutModal.ProductBeta>{t('Based on', { name: `OHIF Viewer ${main}` })}</AboutModal.ProductBeta>
        {beta && <AboutModal.ProductBeta>{beta}</AboutModal.ProductBeta>}
  
@@ -202,7 +202,7 @@ index 1b9b776..2732377 100644
        { toolName: toolNames.CobbAngle },
        { toolName: toolNames.PlanarFreehandROI },
 diff --git a/platform/app/public/html-templates/index.html b/platform/app/public/html-templates/index.html
-index 5977752..e49fe92 100644
+index 5977752..4bd2acc 100644
 --- a/platform/app/public/html-templates/index.html
 +++ b/platform/app/public/html-templates/index.html
 @@ -1,5 +1,5 @@
@@ -217,7 +217,7 @@ index 5977752..e49fe92 100644
      <meta
        name="application-name"
 -      content="OHIF Viewer"
-+      content="dent-view"
++      content="Mesial Hub"
      />
      <meta
        name="apple-mobile-web-app-capable"
@@ -226,21 +226,21 @@ index 5977752..e49fe92 100644
      ></script>
  
 -    <title>OHIF Viewer</title>
-+    <title>dent-view · Visor</title>
++    <title>Visor · Mesial Hub</title>
  
      <script>
        function browserImportFunction(moduleId) {
 diff --git a/platform/app/public/manifest.json b/platform/app/public/manifest.json
-index c5224ff..e760dd3 100644
+index c5224ff..0ce1f18 100644
 --- a/platform/app/public/manifest.json
 +++ b/platform/app/public/manifest.json
 @@ -1,7 +1,7 @@
  {
 -  "name": "OHIF Viewer",
-+  "name": "dent-view · Visor",
++  "name": "Visor · Mesial Hub",
    "short_name": "Viewer",
 -  "description": "OHIF Viewer",
-+  "description": "Visor DICOM de dent-view (basado en OHIF Viewer)",
++  "description": "Visor DICOM de Mesial Hub (basado en OHIF Viewer)",
    "dir": "auto",
    "lang": "en-US",
    "orientation": "any",
@@ -378,13 +378,13 @@ index cfc956f..2f627bd 100644
 +  "Multiple Patients": "Multiple Patients"
  }
 diff --git a/platform/i18n/src/locales/es/AboutModal.json b/platform/i18n/src/locales/es/AboutModal.json
-index 22153c9..1e6f49f 100644
+index 22153c9..9921032 100644
 --- a/platform/i18n/src/locales/es/AboutModal.json
 +++ b/platform/i18n/src/locales/es/AboutModal.json
 @@ -1,8 +1,13 @@
  {
 -  "About OHIF Viewer": "Sobre OHIF Viewer",
-+  "About OHIF Viewer": "Acerca de dent-view",
++  "About OHIF Viewer": "Acerca de Mesial Hub",
    "Browser": "Navegador",
    "Build number": "Número de compilación",
 -  "Last master commits": "Últimos Master Commits",

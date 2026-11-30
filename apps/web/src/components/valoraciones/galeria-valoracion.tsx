@@ -145,7 +145,7 @@ export function GaleriaValoracion({ valoracionId, fotos, puedePedir, puedeFicha 
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {fotos.map((f, i) => (
           <li key={f.id}>
-            <button type="button" onClick={() => setIndice(i)} className="group block w-full overflow-hidden rounded-lg border bg-muted text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50" aria-label={`Ampliar: ${etiqueta(f.angulo)}`}>
+            <button type="button" onClick={() => setIndice(i)} className="group block w-full overflow-hidden rounded-lg border bg-muted text-left outline-none focus-visible:ring-3 focus-visible:ring-ring" aria-label={`Ampliar: ${etiqueta(f.angulo)}`}>
               {/* eslint-disable-next-line @next/next/no-img-element -- ruta autenticada, nunca URL pública */}
               <img src={url(f.id, "thumb")} alt={etiqueta(f.angulo)} loading="lazy" className="aspect-square w-full object-cover transition-transform group-hover:scale-[1.02]" />
               <span className="block truncate px-2 pt-1.5 text-xs font-medium">{etiqueta(f.angulo)}</span>

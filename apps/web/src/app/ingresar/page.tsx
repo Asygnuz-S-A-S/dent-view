@@ -1,20 +1,21 @@
 "use client";
 
-import { ScanLine } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth-client";
 import { mensajeErrorLogin } from "@/lib/login";
+import { MarcoAcceso } from "./marco";
 
 export default function Ingresar() {
   const router = useRouter();
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [ver, setVer] = useState(false);
 
   async function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -28,43 +29,31 @@ export default function Ingresar() {
     if (error) return setError(mensajeErrorLogin(error.status));
     // Cuenta con MFA: la sesión se crea solo después del código.
     if (data && "twoFactorRedirect" in data && data.twoFactorRedirect) return router.push("/ingresar/2fa");
-    router.push("/");
+    router.push("/inicio");
     router.refresh();
   }
 
   return (
-    <main className="flex min-h-svh items-center justify-center bg-muted p-4">
-      <div className="w-full max-w-sm space-y-6">
-        <div className="flex items-center justify-center gap-2 font-semibold">
-          <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <ScanLine className="size-4" />
-          </div>
-          dent-view
+    <MarcoAcceso titulo="Ingresar" descripcion="Accede con el correo de tu centro.">
+      <form className="grid gap-4" onSubmit={enviar}>
+        <div className="grid gap-2">
+          <Label htmlFor="email">Correo</Label>
+          <Input id="email" name="email" type="email" inputMode="email" autoComplete="username" autoCapitalize="none" spellCheck={false} required aria-invalid={!!error} aria-describedby={error ? "error-ingreso" : undefined} />
         </div>
-        <Card>
-          <CardHeader>
-            <CardTitle role="heading" aria-level={1}>Ingresar</CardTitle>
-            <CardDescription>Accede con el correo de tu centro.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form className="grid gap-4" onSubmit={enviar}>
-              <div className="grid gap-2">
-                <Label htmlFor="email">Correo</Label>
-                <Input id="email" name="email" type="email" autoComplete="username" required />
-              </div>
-              <div className="grid gap-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="password">Contraseña</Label>
-                  <Link href="/recuperar" className="text-sm text-muted-foreground underline-offset-4 hover:underline">¿Olvidaste tu contraseña?</Link>
-                </div>
-                <Input id="password" name="password" type="password" autoComplete="current-password" required />
-              </div>
-              {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
-              <Button type="submit" disabled={enviando}>{enviando ? "Ingresando…" : "Ingresar"}</Button>
-            </form>
-          </CardContent>
-        </Card>
-      </div>
-    </main>
+        <div className="grid gap-2">
+          <Label htmlFor="password">Contraseña</Label>
+          <div className="relative">
+            <Input id="password" name="password" type={ver ? "text" : "password"} className="pr-12" autoComplete="current-password" required aria-invalid={!!error} aria-describedby={error ? "error-ingreso" : undefined} />
+            <Button type="button" variant="ghost" size="icon" className="absolute inset-y-0 right-0 size-11" aria-label={ver ? "Ocultar clave" : "Mostrar clave"} aria-pressed={ver} aria-controls="password" onClick={() => setVer(!ver)}>
+              {ver ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+            </Button>
+          </div>
+          {error && <p id="error-ingreso" className="text-sm text-destructive" role="alert">{error}</p>}
+        </div>
+        <Button type="submit" disabled={enviando}>{enviando ? "Ingresando…" : "Ingresar"}</Button>
+        <Link href="/recuperar" className="text-center text-sm text-muted-foreground underline-offset-4 hover:underline">¿Olvidaste tu contraseña?</Link>
+        <Link href="/demo" className="inline-flex min-h-11 items-center justify-center text-center text-sm underline underline-offset-4">¿Tu centro aún no usa Mesial Hub? Solicita una demo</Link>
+      </form>
+    </MarcoAcceso>
   );
 }

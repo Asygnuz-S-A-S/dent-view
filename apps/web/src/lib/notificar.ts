@@ -46,7 +46,7 @@ async function componer(m: { organizationId: string; tipo: string; canal: string
 export async function despachar(opts: { limite?: number; organizationId?: string } = {}) {
   const ahora = new Date();
   const candidatos = await prisma.mensaje.findMany({
-    where: { estado: { in: ["EN_COLA", "FALLIDO"] }, proximoIntento: { lte: ahora }, ...(opts.organizationId ? { organizationId: opts.organizationId } : {}) },
+    where: { estado: { in: ["EN_COLA", "FALLIDO"] }, proximoIntento: { lte: ahora }, intentos: { lt: prisma.mensaje.fields.maxIntentos }, ...(opts.organizationId ? { organizationId: opts.organizationId } : {}) },
     orderBy: { creadoEn: "asc" }, take: opts.limite ?? 50,
   });
   let enviados = 0, fallidos = 0, omitidos = 0;

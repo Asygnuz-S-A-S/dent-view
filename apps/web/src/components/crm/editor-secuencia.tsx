@@ -91,7 +91,7 @@ export function EditorSecuencia({ id, inicial }: { id: string | null; inicial: E
                 <div className="grid gap-3">
                   <Campo id={`p${i}-asunto`} etiqueta="Asunto"><Input id={`p${i}-asunto`} value={p.asunto} onChange={(e) => setPaso(i, { asunto: e.target.value })} maxLength={150} /></Campo>
                   <Campo id={`p${i}-cuerpo`} etiqueta="Mensaje" ayuda="Variables: {{nombre}}, {{centro}}, {{enlace}}. No incluyas diagnósticos ni nombres de tratamientos: los correos no deben llevar datos de salud.">
-                    <textarea id={`p${i}-cuerpo`} className="min-h-28 w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" value={p.cuerpo} onChange={(e) => setPaso(i, { cuerpo: e.target.value })} maxLength={3000} />
+                    <textarea id={`p${i}-cuerpo`} className="min-h-28 w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring" value={p.cuerpo} onChange={(e) => setPaso(i, { cuerpo: e.target.value })} maxLength={3000} />
                   </Campo>
                   <div><Button type="button" size="sm" variant="outline" disabled={pendiente || !p.asunto || !p.cuerpo} onClick={() => previa(i)}><Eye /> Vista previa</Button></div>
                 </div>

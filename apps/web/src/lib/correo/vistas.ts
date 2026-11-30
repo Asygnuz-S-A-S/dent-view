@@ -45,11 +45,11 @@ export function correoEnlaceClave(usuario: { name: string; email: string; debeCa
       boton: { texto: bienvenida ? "Fijar mi contraseña" : "Restablecer contraseña", url },
       aviso: bienvenida ? "El enlace sirve una sola vez y vence en 24 horas. Si no esperabas este correo, ignóralo." : "El enlace sirve una sola vez y vence en 24 horas. Si no solicitaste este cambio, ignora este correo: tu contraseña seguirá igual.",
     },
-    asunto: bienvenida ? "Tu cuenta en dent-view" : "Recupera tu contraseña de dent-view",
+    asunto: bienvenida ? "Tu cuenta en Mesial Hub" : "Recupera tu contraseña de Mesial Hub",
     cuerpo: [
       `Hola, ${usuario.name}:`,
       bienvenida
-        ? "Se creó una cuenta para ti en dent-view. Para activarla, fija tu contraseña en este enlace:"
+        ? "Se creó una cuenta para ti en Mesial Hub. Para activarla, fija tu contraseña en este enlace:"
         : "Recibimos una solicitud para cambiar tu contraseña. Fíjala en este enlace:",
       url,
     ].join("\n\n"),

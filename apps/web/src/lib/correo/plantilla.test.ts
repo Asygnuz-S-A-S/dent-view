@@ -14,6 +14,13 @@ describe("renderCorreo", () => {
     expect(r.html).toContain("&lt;script&gt;");
   });
 
+  it("identidad Mesial Hub: cabecera tinta de la plataforma y pie con el nombre nuevo", () => {
+    expect(renderCorreo({ asunto: "a", cuerpo: "b", marca: MARCA_PLATAFORMA }).html).toContain('bgcolor="#0d1b26"');
+    const r = renderCorreo({ asunto: "a", cuerpo: "b", marca });
+    expect(r.html).toContain("Enviado con Mesial Hub.");
+    expect(r.html).not.toContain("dent-view");
+  });
+
   it("un color inválido (incluso intento de inyectar CSS) cae al de la plataforma", () => {
     const r = renderCorreo({ asunto: "a", cuerpo: "b", marca: { ...marca, color: "red;}</style><script>x</script>" } });
     expect(r.html).not.toContain("<script>");

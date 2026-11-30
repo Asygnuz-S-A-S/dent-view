@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { normalizarHex, temaMarca } from "@/lib/marca";
 
 type Props = { nombreOrg: string; inicial: { nombre: string; logo: string | null; color: string } };
-const PREDETERMINADO = "#0e6b8a";
+const PREDETERMINADO = "#0d1b26";
 const razon = (n: number) => `${n.toLocaleString("es-CO", { maximumFractionDigits: 1 })}:1`;
 
 export function MarcaCentro({ nombreOrg, inicial }: Props) {
@@ -82,12 +82,12 @@ export function MarcaCentro({ nombreOrg, inicial }: Props) {
                 aria-label="Elegir color principal"
                 value={color ?? PREDETERMINADO}
                 onChange={(e) => setHexTexto(e.target.value)}
-                className="h-9 w-12 shrink-0 cursor-pointer rounded-md border bg-transparent p-1"
+                className="h-9 max-md:h-11 w-12 shrink-0 cursor-pointer rounded-md border bg-transparent p-1"
               />
               <Input
                 id="marca-hex"
                 value={hexTexto}
-                placeholder="Predeterminado de dent-view"
+                placeholder="Predeterminado"
                 spellCheck={false}
                 autoComplete="off"
                 aria-invalid={colorInvalido}
@@ -99,14 +99,14 @@ export function MarcaCentro({ nombreOrg, inicial }: Props) {
             </div>
             <div id="marca-hex-ayuda" aria-live="polite" className="text-xs text-muted-foreground">
               {colorInvalido ? (
-                <span className="text-destructive">Escribe un color hex de 6 dígitos, por ejemplo #0e6b8a.</span>
+                <span className="text-destructive">Escribe un color hex de 6 dígitos, por ejemplo #0d1b26.</span>
               ) : tema ? (
                 <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span className="inline-flex items-center gap-1"><Check className="size-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden />Texto sobre el color {razon(tema.contrasteTexto)} (cumple AA)</span>
                   <span>Texto en {tema.claro.texto === "#ffffff" ? "blanco" : "oscuro"}, elegido automáticamente.</span>
                 </span>
               ) : (
-                "Sin color propio se usa el azul de dent-view."
+                "Sin color propio se usa la tinta de Mesial Hub."
               )}
             </div>
             {tema?.aviso && (

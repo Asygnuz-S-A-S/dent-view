@@ -68,3 +68,15 @@ export async function cambiarTipoCentro(organizationId: string, tipo: unknown): 
   revalidatePath("/plataforma");
   return { ok: true };
 }
+
+const estadosSolicitud = z.enum(["NUEVA", "CONTACTADA", "DESCARTADA"]);
+
+/** Cambia el estado de una solicitud de demo (tabla de plataforma, solo superadmin). */
+export async function cambiarEstadoSolicitud(id: string, estado: unknown): Promise<{ ok: true } | { ok: false; error: string }> {
+  await exigirSuperadmin();
+  const e = estadosSolicitud.safeParse(estado);
+  if (!e.success || typeof id !== "string") return { ok: false, error: "Estado no válido" };
+  await prisma.solicitudDemo.updateMany({ where: { id }, data: { estado: e.data } });
+  revalidatePath("/plataforma");
+  return { ok: true };
+}

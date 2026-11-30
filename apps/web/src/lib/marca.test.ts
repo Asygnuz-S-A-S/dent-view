@@ -50,6 +50,14 @@ describe("marca del centro", () => {
 });
 
 describe("modo oscuro: el primario se lee también sobre su tinte y sobre tarjetas", () => {
+  it("colores de los centros demo: botón y texto en AA (4.5:1) y primario 6:1 en oscuro", () => {
+    for (const hex of ["#0d1b26", "#b5391f", "#9f1239"]) {
+      const t = temaMarca(hex);
+      expect(contraste(t.oscuro.primario, "#0a0a0a")).toBeGreaterThanOrEqual(6);
+      expect(contraste(t.oscuro.primario, t.oscuro.texto)).toBeGreaterThanOrEqual(4.5);
+      expect(t.contrasteTexto).toBeGreaterThanOrEqual(4.5);
+    }
+  });
   it("teal institucional (#0f766e) llega a 6:1 contra el fondo oscuro", () => {
     expect(contraste(temaMarca("#0f766e").oscuro.primario, "#0a0a0a")).toBeGreaterThanOrEqual(6);
   });

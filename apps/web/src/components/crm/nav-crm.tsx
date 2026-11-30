@@ -22,7 +22,7 @@ export function NavCrm({ gestion }: { gestion: boolean }) {
         return (
           <Link
             key={e.href} href={e.href} aria-current={activo ? "page" : undefined}
-            className={cn("shrink-0 rounded-t-md border-b-2 px-3 py-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50", activo ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}
+            className={cn("shrink-0 rounded-t-md border-b-2 px-3 py-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring", activo ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}
           >
             {e.texto}
           </Link>

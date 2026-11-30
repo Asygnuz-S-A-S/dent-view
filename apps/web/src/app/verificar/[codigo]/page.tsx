@@ -1,8 +1,9 @@
 // Implementación independiente (sala limpia) a partir de docs/sala-limpia/01-documentos-e-informes.md
 // Página pública: confirma la autenticidad y vigencia de un informe sin revelar datos del paciente.
+import { ConTecnologia } from "@/components/marca/con-tecnologia";
 import { prisma } from "@dent-view/db";
-import { CircleAlert, ShieldCheck } from "lucide-react";
 import { notFound } from "next/navigation";
+import { CircleAlert, ShieldCheck } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Verificación de informe" };
@@ -12,7 +13,7 @@ export default async function Verificar({ params }: { params: Promise<{ codigo: 
   const inf = /^[A-Z0-9]{10}$/.test(codigo.toUpperCase())
     ? await prisma.informe.findUnique({ where: { codigo: codigo.toUpperCase() }, select: { estado: true, vigente: true, version: true, emitidoEn: true, firmanteNombre: true, organizationId: true } })
     : null;
-  if (!inf) notFound(); // código inexistente: 404 (no confirma ni niega nada más)
+  if (!inf) notFound(); // código inexistente: 404 real; app/verificar/[codigo]/not-found.tsx muestra «código no válido»
   const centro = inf ? await prisma.organization.findUnique({ where: { id: inf.organizationId }, select: { name: true } }) : null;
   return (
     <main className="mx-auto flex min-h-svh max-w-md flex-col justify-center gap-4 p-6">
@@ -29,6 +30,7 @@ export default async function Verificar({ params }: { params: Promise<{ codigo: 
       ) : (
         <div className="flex items-center gap-2 text-lg font-semibold"><CircleAlert className="size-6 text-destructive" /> Código no válido</div>
       )}
+      <ConTecnologia />
     </main>
   );
 }

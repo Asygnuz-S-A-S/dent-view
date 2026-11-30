@@ -130,7 +130,7 @@ export default async function Pacientes({ searchParams }: { searchParams: Promis
                       <TableCell className="hidden 2xl:table-cell">{ultimo ? fechaDeEstudio(ultimo) : "—"}</TableCell>
                       <TableCell className="pr-4 text-right max-md:w-24 md:pr-6">
                         <div className="flex items-center justify-end gap-1">
-                          <Button asChild size="sm" variant="outline">
+                          <Button asChild size="sm" variant="outline" className="max-md:min-w-11">
                             <Link href={`/pacientes/${p.id}`} aria-label={`Ver ficha de ${p.nombre}`}><Eye /> <span className="max-md:sr-only">Ver</span></Link>
                           </Button>
                           {(puedeAgendar || puedeOrdenar) && (

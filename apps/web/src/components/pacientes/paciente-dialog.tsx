@@ -192,7 +192,7 @@ export function PacienteDialog({ paciente, open, onOpenChange }: {
           </details>
           {error && <p id="paciente-error" role="alert" className="text-sm text-destructive">{error.mensaje}</p>}
           </div>
-          <SheetFooter className="mt-0 flex-row justify-end border-t bg-popover">
+          <SheetFooter className="mt-0 flex-row justify-end border-t border-(--vidrio-borde)">
             <Button type="button" variant="outline" onClick={() => { if (sucio) return setConfirmando(true); setAbierto(false); if (!paciente) setRips(vacio); }}>Cancelar</Button>
             <Button type="submit" disabled={pendiente || !ripsListo}>{pendiente ? "Guardando…" : "Guardar"}</Button>
           </SheetFooter>

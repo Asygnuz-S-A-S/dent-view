@@ -38,7 +38,7 @@ export function AgendaHoy({ titulo, descripcion, citas, destacada, llegada, enla
                 <span className="min-w-0 flex-1">
                   {siguiente && <span className="block text-xs font-medium text-primary">Siguiente paciente</span>}
                   {c.paciente && enlacePaciente ? (
-                    <Link href={`/pacientes/${c.paciente.id}`} className="block truncate font-medium capitalize underline-offset-4 hover:underline">{nombre}</Link>
+                    <Link href={`/pacientes/${c.paciente.id}`} className="block truncate py-3 font-medium capitalize underline-offset-4 hover:underline">{nombre}</Link>
                   ) : c.paciente ? (
                     <span className="block truncate font-medium capitalize">{nombre}</span>
                   ) : <span className="block truncate text-muted-foreground">Sin paciente</span>}

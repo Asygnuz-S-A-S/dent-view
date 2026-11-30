@@ -90,7 +90,7 @@ function OrdenesPorAgendar({ filas, verTodas }: { filas: { id: string; numero: n
           <ul className="divide-y">
             {filas.map((o) => (
               <li key={o.id}>
-                <Link href={`/ordenes/${o.id}`} className="flex items-center gap-3 rounded-md py-2.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+                <Link href={`/ordenes/${o.id}`} className="flex min-h-11 items-center gap-3 rounded-md py-2.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring">
                   <span className="w-12 shrink-0 font-medium tabular-nums">{numeroOrden(o.numero)}</span>
                   <span className="min-w-0 flex-1 truncate capitalize">{o.paciente.nombre.toLowerCase()}</span>
                   <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{fechaCorta(o.creadoEn)}</span>
@@ -396,7 +396,7 @@ export default async function Inicio() {
                     <span className="w-12 shrink-0 font-medium tabular-nums">{horaTexto(utcABogota(c.inicio).minutos)}</span>
                     <span className="min-w-0 flex-1">
                       {c.paciente ? (
-                        <Link href={`/pacientes/${c.paciente.id}`} className="block truncate font-medium capitalize underline-offset-4 hover:underline">{c.paciente.nombre.toLowerCase()}</Link>
+                        <Link href={`/pacientes/${c.paciente.id}`} className="block truncate py-3 font-medium capitalize underline-offset-4 hover:underline">{c.paciente.nombre.toLowerCase()}</Link>
                       ) : <span className="block truncate text-muted-foreground">Sin paciente</span>}
                       <span className="block truncate text-xs text-muted-foreground">{c.sala.nombre}</span>
                     </span>
@@ -424,7 +424,7 @@ export default async function Inicio() {
               <ul className="divide-y">
                 {porAgendar.map((o) => (
                   <li key={o.id}>
-                    <Link href={`/ordenes/${o.id}`} className="flex items-center gap-3 rounded-md py-2.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+                    <Link href={`/ordenes/${o.id}`} className="flex min-h-11 items-center gap-3 rounded-md py-2.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring">
                       <span className="w-12 shrink-0 font-medium tabular-nums">{numeroOrden(o.numero)}</span>
                       <span className="min-w-0 flex-1 truncate capitalize">{o.paciente.nombre.toLowerCase()}</span>
                       <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{fechaCorta(o.creadoEn)}</span>

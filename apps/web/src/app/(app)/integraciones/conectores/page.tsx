@@ -16,7 +16,7 @@ export default async function Conectores() {
   return (
     <div className="space-y-4">
       <p className="max-w-2xl text-sm text-pretty text-muted-foreground">
-        Sincroniza pacientes y citas con tu sistema de gestión. Las credenciales se guardan cifradas y nunca se vuelven a mostrar. El sistema externo solo completa datos que estén vacíos: nunca reemplaza lo que ya tiene dent-view.
+        Sincroniza pacientes y citas con tu sistema de gestión. Las credenciales se guardan cifradas y nunca se vuelven a mostrar. El sistema externo solo completa datos que estén vacíos: nunca reemplaza lo que ya tiene Mesial Hub.
       </p>
       <div className="grid gap-4 lg:grid-cols-2">
         {Object.values(ADAPTADORES).map((a) => {

@@ -141,11 +141,13 @@ test.describe("visor móvil y tableta", () => {
     await context.close();
   });
 
-  test("el botón de volver regresa a dent-view", async ({ browser }) => {
+  test("el botón de volver regresa a Mesial Hub", async ({ browser }) => {
     const { context, page } = await abrir(browser, MOVILES[1].opciones);
-    const volver = page.getByRole("link", { name: "Volver a dent-view" });
+    const volver = page.getByRole("link", { name: "Volver a Mesial Hub" });
     await expect(volver).toBeVisible();
-    expect((await volver.boundingBox())!.width).toBeGreaterThanOrEqual(40);
+    const caja = (await volver.boundingBox())!;
+    expect(caja.width).toBeGreaterThanOrEqual(44);
+    expect(caja.height).toBeGreaterThanOrEqual(44);
     await volver.tap();
     await page.waitForURL("**/estudios**");
     await context.close();
@@ -156,7 +158,9 @@ test.describe("visor móvil y tableta", () => {
     const m = await medidas(page);
     expect(m.scrollW).toBeLessThanOrEqual(m.w);
     expect(m.izq).toBeGreaterThan(200);
-    await expect(page.getByText("dent-view", { exact: true })).toBeVisible();
+    await expect(page.getByText("Mesial Hub", { exact: true })).toBeVisible();
+    await expect(page).toHaveTitle(/Mesial Hub/);
+    expect(await page.getByText("dent-view").count()).toBe(0);
     await expect(page.getByText("Volver", { exact: true })).toBeVisible();
     const vr = () =>
       page.evaluate(() => JSON.stringify((window as any).cornerstone.getRenderingEngines()[0].getViewports()[0].getProperties().voiRange));

@@ -41,7 +41,7 @@ export function WebhooksAdmin({ webhooks }: { webhooks: WebhookFila[] }) {
       <Card className="py-0">
         <CardContent className="px-0">
           {webhooks.length === 0 ? (
-            <p className="p-8 text-center text-sm text-muted-foreground">Aún no hay webhooks. Crea uno para recibir avisos de dent-view en tu sistema.</p>
+            <p className="p-8 text-center text-sm text-muted-foreground">Aún no hay webhooks. Crea uno para recibir avisos de Mesial Hub en tu sistema.</p>
           ) : (
             <Table>
               <TableHeader>
@@ -136,7 +136,7 @@ function FormularioWebhook({ webhook, cerrar, alSecreto }: { webhook: WebhookFil
       <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{webhook ? "Editar webhook" : "Nuevo webhook"}</DialogTitle>
-          <DialogDescription>dent-view envía un POST firmado a tu URL (https) cada vez que ocurre un evento elegido.</DialogDescription>
+          <DialogDescription>Mesial Hub envía un POST firmado a tu URL (https) cada vez que ocurre un evento elegido.</DialogDescription>
         </DialogHeader>
         <form onSubmit={enviar} className="space-y-4">
           <div className="space-y-1.5">
@@ -145,7 +145,7 @@ function FormularioWebhook({ webhook, cerrar, alSecreto }: { webhook: WebhookFil
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="wh-url">URL de destino</Label>
-            <Input id="wh-url" name="url" type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://tu-sistema.com/dentview" required />
+            <Input id="wh-url" name="url" type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://tu-sistema.com/webhooks" required />
             <p className="text-xs text-muted-foreground">Solo https, sin usuario ni contraseña, puerto 443, 8443 u 8080. No se permiten direcciones internas.</p>
           </div>
           <fieldset className="space-y-3">

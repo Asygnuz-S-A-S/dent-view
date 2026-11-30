@@ -46,7 +46,7 @@ export function Tablero({ leads, puedeMover }: { leads: TarjetaLead[]; puedeMove
                   key={l.id} draggable={puedeMover} onDragStart={(e) => e.dataTransfer.setData("text/lead", l.id)}
                   className={cn("space-y-2 rounded-md border bg-card p-3 text-sm shadow-xs", puedeMover && "cursor-grab active:cursor-grabbing")}
                 >
-                  <Link href={`/crm/leads/${l.id}`} className="block font-medium outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">{l.nombre}</Link>
+                  <Link href={`/crm/leads/${l.id}`} className="block font-medium outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring">{l.nombre}</Link>
                   <p className="text-xs text-muted-foreground">{[l.interes, etiquetaOrigen(l.origen)].filter(Boolean).join(" · ")}</p>
                   <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                     {l.valorEstimado ? <span className="tabular-nums">{cop(l.valorEstimado)}</span> : null}

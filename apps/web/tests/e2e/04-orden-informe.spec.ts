@@ -83,6 +83,8 @@ test("verificación pública /verificar/<código> sin sesión", async ({ browser
   // Código con formato válido pero inexistente: 404 real (no soft-404).
   const inexistente = await page.goto("/verificar/ABCDEFGHIJ");
   expect(inexistente?.status()).toBe(404);
+  await expect(page.getByRole("heading", { level: 1, name: "Código no válido" })).toBeVisible();
+  await expect(page.getByText("Con tecnología de Mesial Hub")).toBeVisible();
   await ctx.close();
 });
 

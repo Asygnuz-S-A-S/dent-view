@@ -75,7 +75,7 @@ export function BuscadorGlobal({ rol, tipo }: { rol: string; tipo: TipoCentro | 
 
   return (
     <>
-      <Button ref={boton} variant="outline" size="sm" className="ml-auto text-muted-foreground" onClick={() => setAbierto(true)} aria-label="Buscar pacientes y órdenes">
+      <Button ref={boton} variant="outline" size="sm" className="ml-auto min-h-11 min-w-11 text-muted-foreground" onClick={() => setAbierto(true)} aria-label="Buscar pacientes y órdenes">
         <Search /> <span className="hidden sm:inline">Buscar…</span>
         {/* La pista del atajo va en un pseudo-elemento: no forma parte del texto visible del botón, que debe estar contenido en su nombre accesible (WCAG 2.5.3). */}
         <kbd aria-hidden className="pointer-events-none ml-2 hidden rounded border bg-muted px-1.5 font-mono text-[10px] after:content-['Ctrl_K'] sm:inline" />

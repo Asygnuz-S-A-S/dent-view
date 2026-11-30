@@ -37,9 +37,9 @@ export default function Recuperar() {
         <form className="grid gap-4" onSubmit={enviar}>
           <div className="grid gap-2">
             <Label htmlFor="email">Correo</Label>
-            <Input id="email" name="email" type="email" autoComplete="username" required />
+            <Input id="email" name="email" type="email" inputMode="email" autoCapitalize="none" spellCheck={false} autoComplete="username" required aria-invalid={error ? true : undefined} aria-describedby={error ? "error-recuperar" : undefined} />
           </div>
-          {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
+          {error && <p id="error-recuperar" className="text-sm text-destructive" role="alert">{error}</p>}
           <Button type="submit" disabled={enviando}>{enviando ? "Enviando…" : "Enviar enlace"}</Button>
           <Link href="/ingresar" className="text-center text-sm text-muted-foreground underline-offset-4 hover:underline">Volver a ingresar</Link>
         </form>

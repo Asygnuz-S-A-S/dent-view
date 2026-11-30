@@ -28,7 +28,7 @@ export default function SegundoFactor() {
       if (error.code === "INVALID_TWO_FACTOR_COOKIE") return setError("La verificación venció. Vuelve a ingresar con tu correo y contraseña.");
       return setError("Código incorrecto.");
     }
-    router.push("/");
+    router.push("/inicio");
     router.refresh();
   }
 
@@ -49,9 +49,11 @@ export default function SegundoFactor() {
             pattern={respaldo ? undefined : "[0-9 ]{6,7}"}
             required
             autoFocus
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "error-codigo" : undefined}
           />
         </div>
-        {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
+        {error && <p id="error-codigo" className="text-sm text-destructive" role="alert">{error}</p>}
         <Button type="submit" disabled={enviando}>{enviando ? "Verificando…" : "Verificar"}</Button>
         <Button type="button" variant="link" onClick={() => { setRespaldo(!respaldo); setError(""); }}>
           {respaldo ? "Usar el código de la app" : "Usar un código de respaldo"}

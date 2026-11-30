@@ -1,4 +1,5 @@
 // Página pública de resultados: pide el código del enlace y, validado, muestra informe e imágenes.
+import { ConTecnologia } from "@/components/marca/con-tecnologia";
 import { prisma } from "@dent-view/db";
 import { Download, Eye, ShieldCheck } from "lucide-react";
 import { CompartirDoctor } from "@/components/entrega/compartir-doctor";
@@ -30,6 +31,7 @@ export default async function Resultados({ params }: { params: Promise<{ token: 
           <p className="text-sm text-muted-foreground">Escriba el código de 6 dígitos que recibió para ver sus resultados.</p>
         </div>
         <Card><CardContent><FormCodigo token={token} /></CardContent></Card>
+        <ConTecnologia />
       </main>
     );
   }
@@ -101,6 +103,7 @@ export default async function Resultados({ params }: { params: Promise<{ token: 
         </Card>
       )}
       <p className="text-xs text-muted-foreground">Este acceso vence el {fecha(enlace.venceEn)}. No comparta el enlace ni el código.</p>
+      <ConTecnologia />
     </main>
   );
 }

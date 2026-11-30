@@ -44,7 +44,7 @@ export default async function GuiaPublica({ searchParams }: { searchParams: Prom
         <h2 className="font-medium">Ver la guía para otra consulta</h2>
         <ul className="flex flex-wrap gap-2">
           {CLAVES_PLANTILLA.filter((k) => k !== "PERSONALIZADA").map((k) => (
-            <li key={k}><Link href={`/valoracion/guia?tipo=${k}`} aria-current={k === clave ? "page" : undefined} className="inline-flex min-h-10 items-center rounded-lg border px-3 underline-offset-4 hover:underline aria-[current=page]:bg-muted aria-[current=page]:font-medium">{PLANTILLAS_CAPTURA[k].nombre}</Link></li>
+            <li key={k}><Link href={`/valoracion/guia?tipo=${k}`} aria-current={k === clave ? "page" : undefined} className="inline-flex min-h-11 items-center rounded-lg border px-3 underline-offset-4 hover:underline aria-[current=page]:bg-muted aria-[current=page]:font-medium">{PLANTILLAS_CAPTURA[k].nombre}</Link></li>
           ))}
         </ul>
       </nav>

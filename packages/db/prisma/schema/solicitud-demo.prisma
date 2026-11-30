@@ -1,0 +1,25 @@
+// Solicitudes de demo de la landing: tabla de PLATAFORMA, sin organizationId ni relación con Organization. Solo /plataforma (superadmin).
+enum EstadoSolicitudDemo {
+  NUEVA
+  CONTACTADA
+  DESCARTADA
+}
+
+model SolicitudDemo {
+  id               String              @id @default(cuid())
+  nombre           String              @db.VarChar(80)
+  centro           String              @db.VarChar(120)
+  tipoCentro       TipoCentro
+  ciudad           String              @db.VarChar(80)
+  celular          String              @db.VarChar(10)
+  correo           String              @db.VarChar(254)
+  mensaje          String?             @db.VarChar(1000)
+  consentimientoEn DateTime
+  versionAviso     String              @db.VarChar(20)
+  ipTruncada       String?             @db.VarChar(45)
+  estado           EstadoSolicitudDemo @default(NUEVA)
+  creadoEn         DateTime            @default(now())
+
+  @@index([creadoEn])
+  @@index([ipTruncada, creadoEn])
+}

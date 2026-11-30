@@ -40,7 +40,7 @@ function logoPng(hex: string) {
 }
 
 const MARCAS = [
-  { slug: "radex-demo", nombre: "Radex Imágenes Diagnósticas", color: "#0f766e" },
+  { slug: "radex-demo", nombre: "Radex Imágenes Diagnósticas", color: null },
   { slug: "radex-2-demo", nombre: "Radex 2", color: "#9f1239" },
 ];
 
@@ -50,8 +50,8 @@ for (const m of MARCAS) {
     console.warn(`Falta la organización ${m.slug} (corre npm run seed -w @dent-view/web).`);
     continue;
   }
-  const marca = { colorPrimario: m.color, logo: logoPng(m.color) };
+  const marca = { colorPrimario: m.color, logo: logoPng(m.color ?? "#0d1b26") };
   // El nombre solo se fija al crear: puede venir del membrete de informes.
   await prisma.configCentro.upsert({ where: { organizationId: org.id }, create: { organizationId: org.id, nombre: m.nombre, ...marca }, update: marca });
-  console.log(`Marca de ${m.slug}: ${m.color}`);
+  console.log(`Marca de ${m.slug}: ${m.color ?? "predeterminado de Mesial Hub"}`);
 }

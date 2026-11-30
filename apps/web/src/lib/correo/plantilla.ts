@@ -16,7 +16,7 @@ export type Marca = {
 };
 
 /** Marca por defecto (correos sin centro o usuarios de varios centros). Único lugar donde se define. */
-export const MARCA_PLATAFORMA: Marca = { nombre: "dent-view", color: "#0e6b8a", plataforma: true };
+export const MARCA_PLATAFORMA: Marca = { nombre: "Mesial Hub", color: "#0d1b26", plataforma: true };
 
 export type Vista = {
   titulo?: string;
@@ -112,7 +112,7 @@ ${v.aviso ? `<p class="tx2 bd" style="margin:18px 0 0;padding-top:14px;border-to
 <tr><td class="bg-card bd px" bgcolor="#ffffff" style="background:#ffffff;padding:20px 36px 28px;border-top:1px solid #e4e7eb;border-radius:0 0 12px 12px;font-family:${FUENTE};">
 <p class="tx" style="margin:0 0 4px;font:700 13px/1.5 ${FUENTE};color:#1f2933;">${esc(nombre)}</p>
 ${contacto.length ? `<p class="tx2" style="margin:0 0 10px;font:400 12px/1.6 ${FUENTE};color:#5b6672;">${contacto.map(esc).join(" &middot; ")}</p>` : ""}
-<p class="tx2" style="margin:0;font:400 11px/1.6 ${FUENTE};color:#5b6672;">${esc(PRIVACIDAD)}${marca.plataforma ? "" : " Enviado con dent-view."}</p>
+<p class="tx2" style="margin:0;font:400 11px/1.6 ${FUENTE};color:#5b6672;">${esc(PRIVACIDAD)}${marca.plataforma ? "" : " Enviado con Mesial Hub."}</p>
 </td></tr>
 </table>
 </td></tr></table>

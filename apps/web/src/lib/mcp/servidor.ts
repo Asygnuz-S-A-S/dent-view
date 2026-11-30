@@ -12,8 +12,8 @@ export const registrarLlamada = (ctx: ContextoMcp, herramienta: string) =>
 
 export function crearServidorMcp(ctx: ContextoMcp) {
   const servidor = new McpServer(
-    { name: "dent-view", version: "1.0.0" },
-    { instructions: `Servidor de solo lectura de dent-view. ${AVISO}` },
+    { name: "Mesial Hub", version: "1.0.0" },
+    { instructions: `Servidor de solo lectura de Mesial Hub. ${AVISO}` },
   );
   for (const h of herramientasVisibles(ctx.permisos)) {
     servidor.registerTool(

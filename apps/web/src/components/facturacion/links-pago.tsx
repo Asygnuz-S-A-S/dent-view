@@ -127,7 +127,7 @@ export function LinksPago({ facturaId, puedeGenerar, disponible, pasarelas, link
                           </>
                         )}
                         {activo && (
-                          <ConfirmarAccion titulo="¿Anular el link de pago?" descripcion="El link deja de estar disponible en dent-view. Si el paciente ya lo tiene abierto en la pasarela y paga, el pago igual se registrará." confirmar="Anular" onConfirmar={() => iniciar(async () => aviso(await anularLinkPago(l.id), "Link anulado"))}>
+                          <ConfirmarAccion titulo="¿Anular el link de pago?" descripcion="El link deja de estar disponible en Mesial Hub. Si el paciente ya lo tiene abierto en la pasarela y paga, el pago igual se registrará." confirmar="Anular" onConfirmar={() => iniciar(async () => aviso(await anularLinkPago(l.id), "Link anulado"))}>
                             <Button type="button" variant="outline" size="sm" disabled={pendiente}>Anular</Button>
                           </ConfirmarAccion>
                         )}

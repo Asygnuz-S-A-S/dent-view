@@ -41,7 +41,7 @@ const esquemaMarca = z.object({
   nombre: z.string().trim().max(120, "Nombre muy largo").optional(),
   // undefined = deja el logo actual; null = lo quita.
   logo: esquemaLogo.nullish(),
-  color: z.string().trim().refine((c) => c === "" || normalizarHex(c), "Color inválido: usa un hex como #0e6b8a").optional(),
+  color: z.string().trim().refine((c) => c === "" || normalizarHex(c), "Color inválido: usa un hex como #0d1b26").optional(),
 });
 
 /** Marca del centro (white-label): nombre comercial, logo y color principal. */

@@ -128,7 +128,7 @@ export function CapturaGuiada({ token, medios, onMedios, angulos, pedidos, edita
                 </div>
               </div>
               <details className="mt-2 text-xs">
-                <summary className="cursor-pointer rounded text-muted-foreground underline-offset-2 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">Ver consejos</summary>
+                <summary className="cursor-pointer rounded text-muted-foreground underline-offset-2 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring">Ver consejos</summary>
                 <div className="mt-1.5 grid gap-2 sm:grid-cols-2">
                   <div><p className="font-medium">Así sí</p><ul className="list-disc space-y-0.5 pl-4">{info.bien.map((t) => <li key={t}>{t}</li>)}</ul></div>
                   <div><p className="font-medium">Evita</p><ul className="list-disc space-y-0.5 pl-4">{info.evita.map((t) => <li key={t}>{t}</li>)}</ul></div>
@@ -140,12 +140,12 @@ export function CapturaGuiada({ token, medios, onMedios, angulos, pedidos, edita
                     <input type="file" className="sr-only" aria-label={`${esVideo ? "Grabar video" : "Tomar foto"}: ${info.etiqueta}`}
                       accept={esVideo ? "video/*" : "image/*"} capture={esVideo ? "user" : selfie ? "user" : "environment"} multiple={false}
                       onChange={(e) => { void elegir(a, e.target.files); e.target.value = ""; }} />
-                    <span className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground [input:focus-visible+&]:ring-3 [input:focus-visible+&]:ring-ring/50">{esVideo ? <Video className="size-4" /> : <Camera className="size-4" />}{esVideo ? "Grabar video" : "Tomar foto"}</span>
+                    <span className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground [input:focus-visible+&]:ring-3 [input:focus-visible+&]:ring-ring">{esVideo ? <Video className="size-4" /> : <Camera className="size-4" />}{esVideo ? "Grabar video" : "Tomar foto"}</span>
                   </label>
                   <label className="inline-flex">
                     <input type="file" className="sr-only" aria-label={`Elegir de la galería: ${info.etiqueta}`} accept={esVideo ? "video/mp4,video/quicktime,video/webm" : "image/*"} multiple={multiple}
                       onChange={(e) => { void elegir(a, e.target.files); e.target.value = ""; }} />
-                    <span className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border bg-background px-4 text-sm font-medium [input:focus-visible+&]:ring-3 [input:focus-visible+&]:ring-ring/50"><ImageIcon className="size-4" />Galería</span>
+                    <span className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg border bg-background px-4 text-sm font-medium [input:focus-visible+&]:ring-3 [input:focus-visible+&]:ring-ring"><ImageIcon className="size-4" />Galería</span>
                   </label>
                 </div>
               )}
@@ -168,7 +168,7 @@ export function CapturaGuiada({ token, medios, onMedios, angulos, pedidos, edita
                             <label className="inline-flex">
                               <input type="file" className="sr-only" aria-label={`Repetir foto: ${info.etiqueta}`} accept="image/*" capture={selfie ? "user" : "environment"} multiple={false}
                                 onChange={(e) => { void elegir(a, e.target.files); e.target.value = ""; }} />
-                              <span className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border bg-background px-3 text-xs font-medium text-foreground [input:focus-visible+&]:ring-3 [input:focus-visible+&]:ring-ring/50"><RotateCw className="size-3.5" />Repetir foto</span>
+                              <span className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-lg border bg-background px-3 text-xs font-medium text-foreground [input:focus-visible+&]:ring-3 [input:focus-visible+&]:ring-ring"><RotateCw className="size-3.5" />Repetir foto</span>
                             </label>
                           )}
                         </div>

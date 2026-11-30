@@ -1,6 +1,7 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { authFile, leerEstado } from "./helpers";
-import { sql } from "./qa-usuarios";
+import { enlaceResultadosValido, sesionQa, sql } from "./qa-usuarios";
 
 test.use({ storageState: authFile("admin") });
 
@@ -112,5 +113,92 @@ test.describe("superadmin", () => {
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     expect(await sinScrollHorizontal(page)).toBe(true);
     expect(await page.locator("[data-slot=table-container]").evaluateAll((ts) => ts.every((t) => t.scrollWidth <= t.clientWidth))).toBe(true);
+  });
+});
+
+// L6: visitante sin sesión en las páginas públicas a 390 px; las de token llevan el pie de marca.
+test.describe("visitante", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+  const publicas: [string, boolean][] = [
+    ["/ingresar", false],
+    ["/recuperar", false],
+    ["/resultados/token-invalido", true],
+    ["/valoracion/token-invalido", true],
+    ["/presupuesto/token-invalido", true],
+    ["/baja/token-invalido", true],
+    ["/verificar/codigo-invalido", true],
+  ];
+  // Landing comercial (L3 a L5): debe responder 200 sin redirigir.
+  for (const ruta of ["/", "/demo", "/privacidad"]) {
+    test(`${ruta}: sin scroll horizontal y axe limpio`, async ({ page }) => {
+      const r = await page.request.get(ruta, { maxRedirects: 0 });
+      expect(r.status()).toBe(200);
+      await page.goto(ruta);
+      await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+      expect(await sinScrollHorizontal(page)).toBe(true);
+      const graves = (await new AxeBuilder({ page }).analyze()).violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id);
+      expect(graves).toEqual([]);
+    });
+  }
+  for (const [ruta, conPie] of publicas) {
+    test(`${ruta}: sin scroll horizontal${conPie ? " y con pie de marca" : ""}`, async ({ page }) => {
+      await page.goto(ruta);
+      await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+      expect(await sinScrollHorizontal(page)).toBe(true);
+      if (conPie) await expect(page.getByText("Con tecnología de Mesial Hub")).toBeVisible();
+    });
+  }
+  test("axe: páginas públicas sin violaciones serias ni críticas", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" }); // sin transición de color que axe mida a medias
+    for (const [ruta] of publicas) {
+      await page.goto(ruta);
+      const r = await new AxeBuilder({ page }).analyze();
+      const graves = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${ruta}: ${v.id}`);
+      expect(graves).toEqual([]);
+    }
+  });
+});
+
+const graves = async (page: Page) =>
+  (await new AxeBuilder({ page }).analyze()).violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.nodes[0]?.target}`);
+
+// L6: axe sobre /inicio de cada perfil, a 390 px y en claro/oscuro.
+test.describe("axe en /inicio por perfil", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+  test("admin, recepción, radiólogo, doctor y superadmin", async ({ browser, baseURL }) => {
+    test.setTimeout(180_000);
+    const perfiles: [string, string][] = [
+      ["admin", authFile("admin")], ["recepción", await sesionQa(browser, "recepcion", baseURL!)], ["radiólogo", await sesionQa(browser, "especialista", baseURL!)],
+      ["doctor", authFile("doctor")], ["superadmin", authFile("superadmin")],
+    ];
+    for (const [nombre, estado] of perfiles) {
+      for (const esquema of ["light", "dark"] as const) {
+        const ctx = await browser.newContext({ storageState: estado, baseURL, viewport: { width: 390, height: 844 }, colorScheme: esquema });
+        const page = await ctx.newPage();
+        await page.goto("/inicio");
+        await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+        expect(await graves(page), `${nombre} ${esquema}`).toEqual([]);
+        await ctx.close();
+      }
+    }
+  });
+});
+
+test.describe("página pública con token válido", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+  test("resultados con token válido: axe limpio, sin scroll y con pie de marca", async ({ page }) => {
+    const { ruta, limpiar } = enlaceResultadosValido(leerEstado().informeId!);
+    try {
+      for (const esquema of ["light", "dark"] as const) {
+        await page.emulateMedia({ colorScheme: esquema });
+        await page.goto(ruta);
+        await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+        await expect(page.getByText("Con tecnología de Mesial Hub")).toBeVisible();
+        expect(await sinScrollHorizontal(page)).toBe(true);
+        expect(await graves(page), esquema).toEqual([]);
+      }
+    } finally {
+      limpiar();
+    }
   });
 });

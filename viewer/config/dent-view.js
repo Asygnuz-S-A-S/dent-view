@@ -19,7 +19,7 @@ const volverA = (() => {
 const style = document.createElement('style');
 style.textContent =
   '@media (max-width: 1023px) { .dv-solo-escritorio { display: none !important; } ' +
-  '.dv-logo { min-width: 40px; min-height: 40px; justify-content: center; } .dv-flecha { font-size: 1.5rem !important; opacity: 1 !important; } }';
+  '.dv-logo { min-width: 44px; min-height: 44px; justify-content: center; } .dv-flecha { font-size: 1.5rem !important; opacity: 1 !important; } }';
 document.head.appendChild(style);
 try {
   if (window.matchMedia('(max-width: 1023px)').matches) {
@@ -49,11 +49,11 @@ window.config = {
         {
           href: volverA,
           target: '_self',
-          title: 'Volver a dent-view',
-          'aria-label': 'Volver a dent-view',
+          title: 'Volver a Mesial Hub',
+          'aria-label': 'Volver a Mesial Hub',
           className: 'dv-logo flex items-center gap-2 text-white',
         },
-        React.createElement('span', { className: 'dv-solo-escritorio text-lg font-semibold' }, 'dent-view'),
+        React.createElement('span', { className: 'dv-solo-escritorio text-lg font-semibold' }, 'Mesial Hub'),
         React.createElement('span', { className: 'dv-flecha text-sm opacity-70' }, '←'),
         React.createElement('span', { className: 'dv-solo-escritorio text-sm opacity-70' }, 'Volver')
       );
