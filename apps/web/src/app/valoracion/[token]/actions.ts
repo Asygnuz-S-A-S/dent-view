@@ -1,5 +1,6 @@
 "use server";
 
+import { centroSuspendido, MENSAJE_NO_DISPONIBLE } from "@/lib/suspension";
 import { prisma } from "@dent-view/db";
 import { revalidatePath } from "next/cache";
 import { PREFIJO_ACCESO } from "@/lib/bitacora";
@@ -25,6 +26,7 @@ export async function verificarCodigoValoracion(token: string, codigo: string): 
   const tokenHash = hashToken(token);
   const v = await prisma.valoracion.findUnique({ where: { tokenHash } });
   if (!v?.codigoHash || estadoCodigo(v) !== "ACTIVO") return { error: MENSAJE_INVALIDO };
+  if (await centroSuspendido(v.organizationId)) return { error: MENSAJE_NO_DISPONIBLE };
   const traza = (accion: string) => registrarEvento({ organizationId: v.organizationId, pacienteId: v.pacienteId, tipo: `${PREFIJO_ACCESO}valoracion`, detalle: { accion, valoracionId: v.id, ip: truncarIp(ip) } });
   // Reserva atómica de un intento: nunca se comparan más de MAX_INTENTOS_CODIGO códigos, ni con peticiones en paralelo.
   const { count } = await prisma.valoracion.updateMany({ where: { id: v.id, intentosCodigo: { lt: MAX_INTENTOS_CODIGO } }, data: { intentosCodigo: { increment: 1 } } });

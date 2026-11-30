@@ -21,7 +21,7 @@ const CASOS = [
 const sql = (q: string) => execFileSync("docker", ["exec", "-i", "dent-view-postgres-1", "psql", "-U", "dentview", "-d", "dentview", "-tA"], { input: q }).toString().trim();
 
 async function crearCentro(page: Page, c: (typeof CASOS)[number]) {
-  await page.goto("/plataforma");
+  await page.goto("/plataforma/centros");
   await page.getByRole("button", { name: "Nuevo centro" }).click();
   await page.getByLabel("Nombre del centro").fill(c.nombre);
   await page.getByLabel("Tipo de centro").click();
@@ -40,7 +40,7 @@ const VISTAS: Vista[] = [{ ancho: 1440, oscuro: false }, { ancho: 390, oscuro: f
 async function entrar(browser: Browser, nombre: string, v: Vista) {
   const ctx = await browser.newContext({ storageState: authFile("superadmin"), viewport: { width: v.ancho, height: v.ancho < 600 ? 844 : 900 }, colorScheme: v.oscuro ? "dark" : "light" });
   const page = await ctx.newPage();
-  await page.goto("/plataforma");
+  await page.goto("/plataforma/centros");
   await page.getByRole("button", { name: `Entrar a ${nombre}` }).click();
   await page.waitForURL((u) => !u.pathname.startsWith("/plataforma"));
   return { ctx, page };
@@ -91,7 +91,7 @@ test.describe("centros por tipo", () => {
     test.setTimeout(240_000);
     for (const c of CASOS) await crearCentro(page, c);
     expect(sql(`SELECT count(*) FROM "Organization" WHERE name LIKE 'QA integraciones % ${SUF}'`)).toBe("4");
-    // La clave temporal obliga a pasar por /perfil: se quita para recorrer el resto de pantallas del centro.
+    // La clave temporal obliga a pasar por /bienvenida: se quita para recorrer el resto de pantallas del centro.
     sql(`UPDATE "User" SET "debeCambiarClave"=false WHERE email LIKE 'qa-integraciones-%-${SUF}@dentview.demo'`);
   });
 });

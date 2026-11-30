@@ -114,7 +114,7 @@ test.describe("visitante", () => {
     p.on("dialog", (d) => { dialogo = true; void d.dismiss(); });
     // La capturamos para el negativo de roles.
     p.on("request", (req) => { const id = req.headers()["next-action"]; if (req.method() === "POST" && id && req.postData()?.includes("CONTACTADA")) accion = { id, tipo: req.headers()["content-type"] ?? "", cuerpo: req.postData()! }; });
-    await p.goto("/plataforma");
+    await p.goto("/plataforma/solicitudes");
     const fila = p.getByRole("row").filter({ hasText: "<img src=x onerror=alert(1)>" }).first();
     await expect(fila.getByText("<img src=x onerror=alert(1)>")).toBeVisible();
     await expect(p.locator('img[src="x"]')).toHaveCount(0);
@@ -232,7 +232,7 @@ test.describe("plataforma: mensaje largo sin espacios", () => {
     sql(`insert into "SolicitudDemo"(id,nombre,centro,"tipoCentro",ciudad,celular,correo,mensaje,"consentimientoEn","versionAviso") values ('e2e-demo-largo','QA','Centro Largo QA','CENTRO_RADIOLOGICO','X','3001234567','qa+largo${DOM}','${"x".repeat(200)}',now(),'2026-12-01');`);
     const ctx = await browser.newContext({ storageState: authFile("superadmin"), baseURL, viewport: { width: 1280, height: 900 } });
     const p = await ctx.newPage();
-    await p.goto("/plataforma");
+    await p.goto("/plataforma/solicitudes");
     const guardar = p.getByRole("row").filter({ hasText: "Centro Largo QA" }).getByRole("button", { name: "Guardar" });
     await expect(guardar).toBeInViewport();
     expect(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -243,7 +243,7 @@ test.describe("plataforma: mensaje largo sin espacios", () => {
     test(`a ${ancho} px Centro y Contacto no se aplastan`, async ({ browser, baseURL }) => {
       const ctx = await browser.newContext({ storageState: authFile("superadmin"), baseURL, viewport: { width: ancho, height: 900 } });
       const p = await ctx.newPage();
-      await p.goto("/plataforma");
+      await p.goto("/plataforma/solicitudes");
       const fila = p.getByRole("row").filter({ hasText: "Centro Largo QA" });
       const celdas = fila.getByRole("cell");
       expect((await celdas.first().boundingBox())!.width).toBeGreaterThanOrEqual(100); // Centro
@@ -257,7 +257,7 @@ test.describe("plataforma: mensaje largo sin espacios", () => {
   test("a 390 px el select de estado queda dentro de su celda", async ({ browser, baseURL }) => {
     const ctx = await browser.newContext({ storageState: authFile("superadmin"), baseURL, viewport: { width: 390, height: 844 } });
     const p = await ctx.newPage();
-    await p.goto("/plataforma");
+    await p.goto("/plataforma/solicitudes");
     const fila = p.getByRole("row").filter({ hasText: "Centro Largo QA" });
     const sel = (await fila.getByLabel(/Estado de la solicitud/).boundingBox())!;
     const celda = (await fila.getByRole("cell").last().boundingBox())!;

@@ -12,7 +12,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { auth } from "@/lib/auth";
 import { ETIQUETA_ROL } from "@/lib/invitaciones";
 import { cssMarca } from "@/lib/marca";
-import { contextoActivo, obtenerSesion } from "@/lib/sesion";
+import { contextoActivo, obtenerSesion, sesionDeCentroSuspendido } from "@/lib/sesion";
 import { versionApp } from "@/lib/version";
 import { rutaBloqueada } from "@/lib/tipo-centro";
 import { tipoDeCentro } from "@/lib/tipo-centro-servidor";
@@ -22,7 +22,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const sesion = await obtenerSesion();
   const superadmin = sesion?.user.role === "admin";
   // Un superadmin sin centro activo entra igual (a /plataforma); cualquier otro sin contexto, a ingresar.
-  if (!ctx && !superadmin) redirect("/ingresar");
+  if (!ctx && !superadmin) redirect((await sesionDeCentroSuspendido()) ? "/suspendido" : "/ingresar");
   // Guard por tipo de centro (404 si la ruta es de un módulo deshabilitado); x-pathname lo pone proxy.ts.
   const tipo = ctx ? await tipoDeCentro(ctx.organizationId) : null;
   if (tipo && rutaBloqueada(tipo, (await headers()).get("x-pathname") ?? "/")) notFound();

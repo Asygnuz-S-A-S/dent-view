@@ -8,6 +8,7 @@ import {
   COOKIE_RESULTADOS, DIAS_VENCIMIENTO, estadoEnlace, firmarCookie, hashCodigo, hashToken, igualesSeguro, limitarIp, MAX_INTENTOS, MENSAJE_INVALIDO, venceSesion,
 } from "@/lib/entrega";
 import { registrarEvento } from "@/lib/eventos";
+import { centroSuspendido, MENSAJE_NO_DISPONIBLE } from "@/lib/suspension";
 import { crearEnlace, enlaceDeCookie, encolarEntrega, secreto } from "@/lib/resultados";
 
 const porIp = new Map<string, number[]>(); // shortcut: en memoria del proceso (ver limitarIp)
@@ -30,6 +31,7 @@ export async function verificarCodigo(token: string, codigo: string): Promise<{ 
   const tokenHash = hashToken(token);
   const enlace = await prisma.enlaceEntrega.findUnique({ where: { tokenHash } });
   if (!enlace || estadoEnlace({ ...enlace, intentosFallidos: 0 }) !== "ACTIVO") return { error: MENSAJE_INVALIDO };
+  if (await centroSuspendido(enlace.organizationId)) return { error: MENSAJE_NO_DISPONIBLE };
   // Reserva atómica de un intento: nunca se comparan más de MAX_INTENTOS códigos, ni con peticiones en paralelo.
   const { count } = await prisma.enlaceEntrega.updateMany({ where: { id: enlace.id, intentosFallidos: { lt: MAX_INTENTOS } }, data: { intentosFallidos: { increment: 1 } } });
   if (count !== 1) {

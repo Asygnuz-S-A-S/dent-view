@@ -322,8 +322,9 @@ model CondicionDental {
 // Hoja de vida del paciente y auditoría: solo se inserta, nunca se edita ni borra.
 model Evento {
   id             String          @id @default(cuid())
-  organizationId String
-  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  // null = evento de plataforma sin centro (altas/bajas de superadmins).
+  organizationId String?
+  organization   Organization?   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   pacienteId     String?
   paciente       PacienteTenant? @relation(fields: [pacienteId], references: [id])
   actorId        String?
@@ -333,6 +334,7 @@ model Evento {
 
   @@index([organizationId, creadoEn])
   @@index([pacienteId, creadoEn])
+  @@index([tipo, creadoEn])
 }
 
 // --- Módulos adaptados de OpenDentist (MIT) ---

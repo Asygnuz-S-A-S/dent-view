@@ -28,7 +28,7 @@ const CASOS = [
 ].map((c) => ({ ...c, nombre: `QA tipos ${c.slug} ${SUFIJO}`, correo: `qa-tipos-${c.slug}-${SUFIJO}@dentview.demo` }));
 
 async function crear(page: Page, c: (typeof CASOS)[number]) {
-  await page.goto("/plataforma");
+  await page.goto("/plataforma/centros");
   await page.getByRole("button", { name: "Nuevo centro" }).click();
   await page.getByLabel("Nombre del centro").fill(c.nombre);
   await page.getByLabel("Tipo de centro").click();
@@ -51,7 +51,7 @@ for (const c of CASOS) {
     const ctx = await browser.newContext({ storageState: authFile("superadmin") });
     try {
       const p = await ctx.newPage();
-      await p.goto("/plataforma");
+      await p.goto("/plataforma/centros");
       await p.getByRole("button", { name: `Entrar a ${c.nombre}` }).click();
       await p.waitForURL((u) => !u.pathname.startsWith("/plataforma"));
       await p.goto("/perfil");

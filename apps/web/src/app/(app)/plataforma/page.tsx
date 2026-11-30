@@ -1,139 +1,80 @@
 import { prisma } from "@dent-view/db";
-import { Building2 } from "lucide-react";
-import { EntrarCentro } from "@/components/plataforma/entrar-centro";
-import { NuevoCentro } from "@/components/plataforma/nuevo-centro";
-import { CambiarTipo } from "@/components/plataforma/cambiar-tipo";
+import { Building2, ClipboardList, FileSearch, PauseCircle, ShieldCheck, Users } from "lucide-react";
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Kpi } from "@/components/comunes/kpi";
+import { fechaCorta } from "@/lib/fechas";
 import { diaBogota, inicioDiaBogota } from "@/lib/inicio";
 import { exigirSuperadmin } from "@/lib/sesion";
-import { ETIQUETA_TIPO, esTipoCentro, TIPO_POR_DEFECTO } from "@/lib/tipo-centro";
-import { fechaCorta } from "@/lib/fechas";
-import { Paginacion } from "@/components/comunes/paginacion";
-import { EstadoSolicitud } from "@/components/plataforma/estado-solicitud";
-import { calcularPagina } from "@/lib/paginacion";
-import { EncabezadoPagina } from "@/components/comunes/encabezado-pagina";
+import { ETIQUETA_TIPO } from "@/lib/tipo-centro";
 
 export const dynamic = "force-dynamic";
 
-export default async function Plataforma({ searchParams }: { searchParams: Promise<{ pagina?: string }> }) {
+export default async function Resumen() {
   await exigirSuperadmin();
-  const { pagina: paginaParam } = await searchParams;
   const inicioMes = inicioDiaBogota(`${diaBogota(new Date()).slice(0, 7)}-01`);
-  const totalSolicitudes = await prisma.solicitudDemo.count();
-  const pg = calcularPagina(paginaParam, totalSolicitudes);
-  const [centros, delMes, configs, solicitudes] = await Promise.all([
-    prisma.organization.findMany({
-      orderBy: { createdAt: "desc" },
-      include: { _count: { select: { members: true, pacientes: true } } },
-    }),
-    prisma.estudio.groupBy({ by: ["organizationId"], where: { creadoEn: { gte: inicioMes } }, _count: true }),
-    prisma.configCentro.findMany({ select: { organizationId: true, tipoCentro: true } }),
-    prisma.solicitudDemo.findMany({ orderBy: { creadoEn: "desc" }, skip: pg.skip, take: pg.take }),
+  const [activos, suspendidos, usuarios, superadmins, estudiosMes, ordenesMes, nuevas, centros, solicitudes] = await Promise.all([
+    prisma.organization.count({ where: { suspendidoEn: null } }),
+    prisma.organization.count({ where: { suspendidoEn: { not: null } } }),
+    prisma.user.count(),
+    prisma.user.count({ where: { role: "admin" } }),
+    prisma.estudio.count({ where: { creadoEn: { gte: inicioMes } } }),
+    prisma.orden.count({ where: { creadoEn: { gte: inicioMes } } }),
+    prisma.solicitudDemo.count({ where: { estado: "NUEVA" } }),
+    prisma.organization.findMany({ orderBy: { createdAt: "desc" }, take: 5, select: { id: true, name: true, slug: true, createdAt: true, suspendidoEn: true } }),
+    prisma.solicitudDemo.findMany({ orderBy: { creadoEn: "desc" }, take: 5, select: { id: true, centro: true, ciudad: true, tipoCentro: true, estado: true, creadoEn: true } }),
   ]);
-  const tipos = new Map(configs.map((c) => [c.organizationId, c.tipoCentro]));
-  const estudiosMes = new Map(delMes.map((g) => [g.organizationId, g._count]));
 
   return (
     <div className="space-y-6">
-      <EncabezadoPagina
-        titulo="Plataforma"
-        descripcion="Centros de imágenes registrados en Mesial Hub."
-        acciones={<NuevoCentro />}
-      />
-
-      <Card className="py-0">
-        <CardContent className="px-0">
-          {centros.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 p-10 text-center text-sm text-muted-foreground">
-              <Building2 className="size-6" />
-              Aún no hay centros. Crea el primero con “Nuevo centro”.
-            </div>
-          ) : (
-            <Table className="max-md:table-fixed">
-              <TableHeader className="max-md:sr-only">
-                <TableRow>
-                  <TableHead className="pl-4 md:pl-6">Centro</TableHead>
-                  <TableHead className="hidden md:table-cell">Tipo</TableHead>
-                  <TableHead className="hidden text-right md:table-cell">Miembros</TableHead>
-                  <TableHead className="hidden text-right lg:table-cell">Pacientes</TableHead>
-                  <TableHead className="hidden whitespace-normal text-right lg:table-cell">Estudios del mes</TableHead>
-                  <TableHead className="hidden lg:table-cell">Creado</TableHead>
-                  <TableHead className="pr-4 md:pr-6 text-right">Acciones</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {centros.map((c) => (
-                  <TableRow key={c.id}>
-                    <TableCell className="pl-4 md:pl-6">
-                      <div className="whitespace-normal break-words font-medium">{c.name}</div>
-                      <div className="text-xs text-muted-foreground">{c.slug}</div>
-                      <Badge className="mt-1 md:hidden" variant="info">{ETIQUETA_TIPO[esTipoCentro(tipos.get(c.id)) ? tipos.get(c.id)! : TIPO_POR_DEFECTO]}</Badge>
-                    </TableCell>
-                    <TableCell className="hidden md:table-cell">
-                      <Badge variant="info">{ETIQUETA_TIPO[esTipoCentro(tipos.get(c.id)) ? tipos.get(c.id)! : TIPO_POR_DEFECTO]}</Badge>
-                    </TableCell>
-                    <TableCell className="hidden text-right tabular-nums md:table-cell">{c._count.members}</TableCell>
-                    <TableCell className="hidden text-right tabular-nums lg:table-cell">{c._count.pacientes}</TableCell>
-                    <TableCell className="hidden text-right tabular-nums lg:table-cell">{estudiosMes.get(c.id) ?? 0}</TableCell>
-                    <TableCell className="hidden lg:table-cell">{fechaCorta(c.createdAt)}</TableCell>
-                    <TableCell className="pr-4 md:pr-6 text-right"><div className="flex justify-end gap-1">
-                        <CambiarTipo organizationId={c.id} nombre={c.name} actual={tipos.get(c.id) ?? TIPO_POR_DEFECTO} />
-                        <EntrarCentro organizationId={c.id} nombre={c.name} />
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
-
-      <section aria-labelledby="titulo-solicitudes" className="space-y-3">
-        <h2 id="titulo-solicitudes" className="text-lg font-semibold">Solicitudes de demo</h2>
-        <Card className="py-0">
-          <CardContent className="px-0">
-            {solicitudes.length === 0 ? (
-              <p className="p-10 text-center text-sm text-muted-foreground">Aún no hay solicitudes de demo.</p>
-            ) : (
-              <Table className="table-fixed" aria-labelledby="titulo-solicitudes">
-                <TableHeader className="max-xl:sr-only">
-                  <TableRow>
-                    <TableHead className="pl-4 xl:pl-6">Centro</TableHead>
-                    <TableHead className="hidden xl:table-cell xl:w-40">Tipo</TableHead>
-                    <TableHead className="hidden xl:table-cell xl:w-28">Ciudad</TableHead>
-                    <TableHead>Contacto</TableHead>
-                    <TableHead className="hidden xl:table-cell xl:w-28">Fecha</TableHead>
-                    <TableHead className="w-36 pr-4 xl:w-56 xl:pr-6">Estado</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {solicitudes.map((s) => (
-                    <TableRow key={s.id}>
-                      <TableCell className="pl-4 xl:pl-6">
-                        <div className="whitespace-normal font-medium [overflow-wrap:anywhere]">{s.centro}</div>
-                        <div className="whitespace-normal text-xs text-muted-foreground [overflow-wrap:anywhere]"><span className="xl:hidden">{ETIQUETA_TIPO[s.tipoCentro]} · </span>{s.nombre} · {s.ciudad} · {fechaCorta(s.creadoEn)}</div>
-                        {s.mensaje && <div title={s.mensaje} className="mt-1 line-clamp-3 whitespace-normal text-xs text-muted-foreground [overflow-wrap:anywhere]">{s.mensaje}</div>}
-                      </TableCell>
-                      <TableCell className="hidden xl:table-cell"><Badge variant="info">{ETIQUETA_TIPO[s.tipoCentro]}</Badge></TableCell>
-                      <TableCell className="hidden xl:table-cell">{s.ciudad}</TableCell>
-                      <TableCell className="whitespace-normal break-all text-sm">
-                        <a className="underline underline-offset-4" href={`mailto:${s.correo}`}>{s.correo}</a><br />
-                        <a className="underline underline-offset-4" href={`tel:+57${s.celular}`}>{s.celular}</a>
-                      </TableCell>
-                      <TableCell className="hidden xl:table-cell">{fechaCorta(s.creadoEn)}</TableCell>
-                      <TableCell className="pr-4 xl:pr-6"><EstadoSolicitud id={s.id} centro={s.centro} actual={s.estado} /></TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </CardContent>
-        </Card>
-        <Paginacion ruta="/plataforma" params={{}} pagina={pg.pagina} paginas={pg.paginas} total={totalSolicitudes} desde={pg.desde} hasta={pg.hasta} />
+      <section aria-label="Indicadores" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Kpi titulo="Centros activos" valor={activos} icono={Building2} href="/plataforma/centros" />
+        <Kpi titulo="Centros suspendidos" valor={suspendidos} icono={PauseCircle} tono={suspendidos ? "warning" : "primary"} href="/plataforma/centros" />
+        <Kpi titulo="Usuarios totales" valor={usuarios} icono={Users} />
+        <Kpi titulo="Superadmins" valor={superadmins} icono={ShieldCheck} href="/plataforma/superadmins" />
+        <Kpi titulo="Estudios del mes" valor={estudiosMes} icono={FileSearch} />
+        <Kpi titulo="Órdenes del mes" valor={ordenesMes} icono={ClipboardList} />
+        <Kpi titulo="Solicitudes de demo nuevas" valor={nuevas} icono={ClipboardList} tono={nuevas ? "warning" : "primary"} href="/plataforma/solicitudes" className="col-span-2" />
       </section>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section aria-labelledby="ult-centros" className="space-y-3">
+          <h2 id="ult-centros" className="text-lg font-semibold">Últimos centros</h2>
+          <Card className="py-0"><CardContent className="px-0">
+            {centros.length === 0 ? <p className="p-6 text-sm text-muted-foreground">Aún no hay centros.</p> : (
+              <ul className="divide-y">
+                {centros.map((c) => (
+                  <li key={c.id}>
+                    <Link href={`/plataforma/centros/${c.id}`} className="flex min-h-11 flex-wrap items-center justify-between gap-2 px-4 py-3 outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring">
+                      <span className="min-w-0"><span className="block break-words font-medium">{c.name}</span><span className="block text-xs text-muted-foreground">{c.slug} · {fechaCorta(c.createdAt)}</span></span>
+                      {c.suspendidoEn && <Badge variant="warning">Suspendido</Badge>}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent></Card>
+        </section>
+
+        <section aria-labelledby="ult-solicitudes" className="space-y-3">
+          <h2 id="ult-solicitudes" className="text-lg font-semibold">Últimas solicitudes de demo</h2>
+          <Card className="py-0"><CardContent className="px-0">
+            {solicitudes.length === 0 ? <p className="p-6 text-sm text-muted-foreground">Aún no hay solicitudes de demo.</p> : (
+              <ul className="divide-y">
+                {solicitudes.map((s) => (
+                  <li key={s.id}>
+                    <Link href="/plataforma/solicitudes" className="flex min-h-11 flex-wrap items-center justify-between gap-2 px-4 py-3 outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring">
+                      <span className="min-w-0"><span className="block break-words font-medium">{s.centro}</span><span className="block text-xs text-muted-foreground">{ETIQUETA_TIPO[s.tipoCentro]} · {s.ciudad} · {fechaCorta(s.creadoEn)}</span></span>
+                      <Badge variant={s.estado === "NUEVA" ? "info" : "secondary"}>{s.estado === "NUEVA" ? "Nueva" : s.estado === "CONTACTADA" ? "Contactada" : "Descartada"}</Badge>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent></Card>
+        </section>
+      </div>
     </div>
   );
 }

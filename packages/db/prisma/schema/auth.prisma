@@ -84,6 +84,9 @@ model Organization {
   logo                    String?
   createdAt               DateTime                 @default(now())
   metadata                String?
+  // Suspensión de la plataforma: con fecha puesta, ningún miembro entra al centro (el superadmin sí).
+  suspendidoEn            DateTime?
+  suspendidoMotivo        String?
   members                 Member[]
   vinculosSolicitados     VinculoCentro[]          @relation("VinculoSolicitante")
   vinculosRecibidos       VinculoCentro[]          @relation("VinculoReceptor")

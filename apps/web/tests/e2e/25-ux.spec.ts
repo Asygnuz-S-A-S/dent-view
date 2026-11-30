@@ -21,7 +21,7 @@ async function entrarACentroQa(browser: Browser, slug: string, tipo: string, opc
   const nombre = `${PREFIJO} ${slug}`;
   const ctx = await browser.newContext({ storageState: authFile("superadmin"), ...opciones });
   const p = await ctx.newPage();
-  await p.goto("/plataforma");
+  await p.goto("/plataforma/centros");
   await p.getByRole("button", { name: "Nuevo centro" }).click();
   await p.getByLabel("Nombre del centro").fill(nombre);
   await p.getByLabel("Tipo de centro").click();

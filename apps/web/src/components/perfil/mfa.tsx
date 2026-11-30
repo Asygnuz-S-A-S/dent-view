@@ -14,7 +14,14 @@ import { authClient } from "@/lib/auth-client";
 type Alta = { qr: string; secreto: string; respaldo: string[] };
 
 /** Verificación en dos pasos (TOTP): activar con QR + primer código, mostrar los códigos de respaldo una vez, desactivar con contraseña. */
-export function FormMfa({ activo }: { activo: boolean }) {
+export function FormMfa({ activo, alVerificar, claveConocida, plano }: {
+  activo: boolean;
+  /** Onboarding: tras el primer código válido entrega los códigos de respaldo en vez de mostrarlos aquí. */
+  alVerificar?: (respaldo: string[]) => void;
+  /** Onboarding: clave que la persona acaba de fijar, para no pedírsela otra vez. */
+  claveConocida?: string;
+  plano?: boolean;
+}) {
   const router = useRouter();
   const [pendiente, iniciar] = useTransition();
   const [alta, setAlta] = useState<Alta | null>(null);
@@ -23,7 +30,7 @@ export function FormMfa({ activo }: { activo: boolean }) {
 
   function empezar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const password = String(new FormData(e.currentTarget).get("clave-mfa"));
+    const password = claveConocida ?? String(new FormData(e.currentTarget).get("clave-mfa"));
     iniciar(async () => {
       const { data, error } = await authClient.twoFactor.enable({ password });
       if (error || !data || !("totpURI" in data) || !data.totpURI) return setError("No se pudo iniciar: revisa tu contraseña");
@@ -40,6 +47,7 @@ export function FormMfa({ activo }: { activo: boolean }) {
       const { error } = await authClient.twoFactor.verifyTotp({ code });
       if (error) return setError(error.status === 429 ? "Demasiados intentos; espera un momento" : "Código incorrecto");
       setError(null);
+      if (alVerificar) return alVerificar(alta!.respaldo);
       setCodigos(alta!.respaldo);
       setAlta(null);
     });
@@ -63,16 +71,8 @@ export function FormMfa({ activo }: { activo: boolean }) {
     router.refresh();
   }
 
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          Verificación en dos pasos
-          <Badge variant={activo || codigos ? "default" : "secondary"}>{activo || codigos ? "Activa" : "Inactiva"}</Badge>
-        </CardTitle>
-        <CardDescription>Además de tu contraseña, al ingresar te pediremos un código de tu app de autenticación (Google Authenticator, Microsoft Authenticator, 1Password…).</CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-4">
+  const cuerpoMfa = (
+    <>
         {codigos ? (
           <>
             <p className="text-sm">
@@ -118,14 +118,31 @@ export function FormMfa({ activo }: { activo: boolean }) {
           </form>
         ) : (
           <form onSubmit={empezar} className="grid gap-4">
-            <div className="grid gap-2">
-              <Label htmlFor="clave-mfa">Contraseña actual</Label>
-              <Input id="clave-mfa" name="clave-mfa" type="password" autoComplete="current-password" required />
-            </div>
+            {!claveConocida && (
+              <div className="grid gap-2">
+                <Label htmlFor="clave-mfa">Contraseña actual</Label>
+                <Input id="clave-mfa" name="clave-mfa" type="password" autoComplete="current-password" required />
+              </div>
+            )}
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-            <div><Button type="submit" disabled={pendiente}>{pendiente ? "Preparando…" : "Configurar"}</Button></div>
+            <div><Button type="submit" disabled={pendiente}>{pendiente ? "Preparando…" : claveConocida ? "Generar código QR" : "Configurar"}</Button></div>
           </form>
         )}
+    </>
+  );
+
+  if (plano) return <div className="grid gap-4">{cuerpoMfa}</div>;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          Verificación en dos pasos
+          <Badge variant={activo || codigos ? "default" : "secondary"}>{activo || codigos ? "Activa" : "Inactiva"}</Badge>
+        </CardTitle>
+        <CardDescription>Además de tu contraseña, al ingresar te pediremos un código de tu app de autenticación (Google Authenticator, Microsoft Authenticator, 1Password…).</CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        {cuerpoMfa}
       </CardContent>
     </Card>
   );

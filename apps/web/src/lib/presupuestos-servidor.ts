@@ -9,6 +9,7 @@ import {
 import { convenioVigente, hoyBogota, resolverPrecio } from "./precios";
 import { cargarConvenios } from "./precios-datos";
 import { secreto, urlBase } from "./resultados";
+import { centroSuspendido } from "./suspension";
 import { exigirContexto, exigirModulo, modulosHabilitadoEnCentro } from "./sesion";
 import { nombreCentro } from "./valoraciones-servidor";
 
@@ -86,6 +87,7 @@ export async function presupuestoDelPaciente(token: string) {
   const p = await prisma.presupuesto.findUnique({ where: { tokenHash: hashToken(token) } });
   if (!p || sujeto({ id: p.id, tokenHash: p.tokenHash! }) !== dueno || !p.validoHasta || estadoCodigo({ estado: p.estado as EstadoPres, validoHasta: p.validoHasta, intentosCodigo: 0 }) === "CERRADO") return null;
   if (!(await modulosHabilitadoEnCentro(p.organizationId, "presupuestos"))) return null;
+  if (await centroSuspendido(p.organizationId)) return null;
   return p;
 }
 

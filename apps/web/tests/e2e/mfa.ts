@@ -8,7 +8,7 @@ import { PASSWORD, type Rol } from "./helpers";
 // El secreto TOTP lo crea la primera corrida al activar el MFA desde /perfil y se guarda SOLO en tests/e2e/.auth/
 // (gitignored, permisos 0600). Si se pierde, desactiva el MFA de ese usuario en la base de pruebas (ver README).
 const archivo = (rol: Rol) => `tests/e2e/.auth/totp-${rol}.txt`;
-// La clave que muestra /perfil (y la URI otpauth) viene en base32; createOTP espera el secreto ya decodificado.
+// La clave que muestra /bienvenida (y la URI otpauth) viene en base32; createOTP espera el secreto ya decodificado.
 const totp = (rol: Rol) => createOTP(base32.decode(fs.readFileSync(archivo(rol), "utf8").trim().toUpperCase())).totp();
 
 /** Envía un formulario de código y reintenta si el límite de /two-factor/* (3 cada 10 s) responde 429. */
@@ -24,7 +24,7 @@ async function enviarCodigo(page: Page, campo: string, rol: Rol, boton: string) 
   throw new Error(`MFA ${rol}: 429 persistente`);
 }
 
-/** Después de correo + contraseña: resuelve el paso de código o, si el rol lo exige y aún no está activo, lo activa en /perfil. */
+/** Después de correo + contraseña: resuelve el paso de código o, si el rol lo exige y aún no está activo, lo activa en /bienvenida. */
 export async function completarMfa(page: Page, rol: Rol) {
   await page.waitForURL((u) => !u.pathname.startsWith("/ingresar") || u.pathname === "/ingresar/2fa");
   if (new URL(page.url()).pathname === "/ingresar/2fa") {
@@ -34,13 +34,35 @@ export async function completarMfa(page: Page, rol: Rol) {
     return;
   }
   await page.goto("/inicio");
-  if (new URL(page.url()).pathname !== "/perfil" || !(await page.getByText("exige la verificación en dos pasos").isVisible())) return;
-  await page.locator("#clave-mfa").fill(PASSWORD);
-  await page.getByRole("button", { name: "Configurar" }).click();
+  if (new URL(page.url()).pathname !== "/bienvenida") return;
+  await recorrerBienvenida(page, rol, { guardarSecreto: true });
+}
+
+/** Recorre el asistente /bienvenida desde el paso de MFA (la clave, si hace falta, la cambia el llamador antes). Devuelve el secreto TOTP. */
+export async function recorrerBienvenida(page: Page, rol: Rol | null, o: { guardarSecreto?: boolean; clave?: string } = {}) {
+  await page.getByRole("button", { name: "Empezar" }).click();
+  if (o.clave && (await page.getByRole("heading", { name: /Cambia tu contraseña temporal/ }).isVisible())) {
+    await page.locator("#actual").fill(o.clave);
+    await page.locator("#nueva").fill(`${PASSWORD}-nueva`);
+    await page.locator("#confirmacion").fill(`${PASSWORD}-nueva`);
+    await page.getByRole("button", { name: "Cambiar contraseña" }).click();
+  }
+  await expect(page.getByRole("heading", { name: /Activa la verificación en dos pasos/ })).toBeVisible();
+  if (await page.locator("#clave-mfa").isVisible()) await page.locator("#clave-mfa").fill(o.clave ? `${PASSWORD}-nueva` : PASSWORD);
+  await page.getByRole("button", { name: /Configurar|Generar código QR/ }).click();
   const secreto = (await page.getByText("¿No puedes escanearlo?").locator("code").textContent())!.trim();
-  fs.writeFileSync(archivo(rol), secreto, { mode: 0o600 });
-  await enviarCodigo(page, "#codigo-mfa", rol, "Activar");
-  await page.getByRole("button", { name: "Ya los guardé" }).click();
-  await page.goto("/inicio");
-  await expect(page).not.toHaveURL(/\/perfil/);
+  if (rol && o.guardarSecreto) fs.writeFileSync(archivo(rol), secreto, { mode: 0o600 });
+  if (rol) await enviarCodigo(page, "#codigo-mfa", rol, "Activar");
+  else {
+    const { createOTP } = await import("@better-auth/utils/otp");
+    const { base32 } = await import("@better-auth/utils/base32");
+    await page.locator("#codigo-mfa").fill(await createOTP(base32.decode(secreto.toUpperCase())).totp());
+    await page.getByRole("button", { name: "Activar", exact: true }).click();
+  }
+  await expect(page.getByRole("heading", { name: /Guarda tus códigos de respaldo/ })).toBeVisible();
+  await page.getByLabel("Ya los guardé").check();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("button", { name: /Ir a la plataforma|Ir a mi centro/ }).click();
+  await page.waitForURL((u) => u.pathname !== "/bienvenida");
+  return secreto;
 }

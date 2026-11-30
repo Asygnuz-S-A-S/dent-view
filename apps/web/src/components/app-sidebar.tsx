@@ -160,13 +160,13 @@ export function AppSidebar({ orgs, activa, rol, superadmin, tipo, usuario, marca
         )}
         {superadmin && (
           <SidebarGroup>
-            <SidebarGroupLabel>Plataforma</SidebarGroupLabel>
+            <SidebarGroupLabel>Superadmin</SidebarGroupLabel>
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton asChild tooltip="Centros" isActive={activo("/plataforma")} className={ACTIVO}>
+                <SidebarMenuButton asChild tooltip="Plataforma" isActive={activo("/plataforma")} className={ACTIVO}>
                   <Link href="/plataforma">
                     <ShieldCheck />
-                    <span>Centros (superadmin)</span>
+                    <span>Plataforma</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>

@@ -11,15 +11,15 @@ type Cliente = Pick<typeof prisma, "evento" | "webhook" | "webhookEntrega" | "or
  * Si el tipo es público, encola una entrega por cada webhook suscrito del centro (misma transacción si se recibe `tx`).
  */
 export async function registrarEvento(
-  e: { organizationId: string; tipo: string; pacienteId?: string | null; actorId?: string | null; detalle?: object },
+  e: { organizationId: string | null; tipo: string; pacienteId?: string | null; actorId?: string | null; detalle?: object },
   db: Cliente = prisma,
 ) {
   const suplantadoPor = await obtenerSesion().then((s) => s?.session.impersonatedBy ?? null, () => null);
   const detalle = suplantadoPor ? { ...(e.detalle ?? {}), suplantadoPor } : e.detalle;
   const evento = await db.evento.create({ data: { ...e, detalle: detalle ?? undefined } });
-  const publico = aEventoPublico(e.tipo, e.detalle);
-  if (publico) {
-    const encolar = () => encolarWebhooks(db, { organizationId: e.organizationId, ...publico, pacienteId: e.pacienteId });
+  const publico = e.organizationId ? aEventoPublico(e.tipo, e.detalle) : null;
+  if (publico && e.organizationId) {
+    const encolar = () => encolarWebhooks(db, { organizationId: e.organizationId!, ...publico, pacienteId: e.pacienteId });
     // Sin transacción un fallo al encolar no debe romper la operación de negocio; con ella, un error aborta igual la transacción.
     if (db === prisma) await encolar().catch((err) => console.error("No se pudo encolar el webhook", e.tipo, err));
     else await encolar();

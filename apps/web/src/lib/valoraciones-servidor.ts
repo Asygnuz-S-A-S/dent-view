@@ -7,6 +7,7 @@ import { registrarEvento } from "./eventos";
 import { despachar, encolarMensaje } from "./notificar";
 import { secreto, urlBase } from "./resultados";
 import { s3 } from "./s3";
+import { centroSuspendido } from "./suspension";
 import { contextoActivo, modulosHabilitadoEnCentro } from "./sesion";
 import {
   COOKIE_VALORACION, DIAS_VENCIMIENTO, MAX_RECORDATORIOS, debeRecordar, filtroValoraciones, puedeAsignarValoracion, puedeCrearValoracion, puedeValorar, puedeVerValoraciones, truncarIp, vencimiento, IP_DESCONOCIDA, type EstadoVal,
@@ -153,6 +154,7 @@ export async function valoracionDelPaciente(token: string) {
   const v = await prisma.valoracion.findUnique({ where: { tokenHash: hashToken(token) } });
   if (!v || sujeto(v) !== dueno || v.estado === "CANCELADA" || v.estado === "BORRADOR" || v.expiraEn <= new Date()) return null;
   if (!(await modulosHabilitadoEnCentro(v.organizationId, "valoraciones"))) return null; // centro sin el módulo: el enlace no sirve
+  if (await centroSuspendido(v.organizationId)) return null;
   return v;
 }
 

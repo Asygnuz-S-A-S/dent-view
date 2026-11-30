@@ -5,6 +5,7 @@ import { prisma } from "@dent-view/db";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { registrarEvento } from "@/lib/eventos";
+import { enmascararCorreo } from "@/lib/plataforma";
 import { exigirSuperadmin } from "@/lib/sesion";
 import { TIPOS_CENTRO } from "@/lib/tipo-centro";
 import { asegurarMembresia, crearOBuscarUsuario } from "@/lib/usuarios";
@@ -20,7 +21,7 @@ const nuevoCentro = z.object({
 type Resultado = { ok: true; claveTemporal: string | null; correo: string } | { ok: false; error: string };
 
 export async function crearCentro(entrada: z.input<typeof nuevoCentro>): Promise<Resultado> {
-  await exigirSuperadmin();
+  const su = await exigirSuperadmin();
   const p = nuevoCentro.safeParse(entrada);
   if (!p.success) return { ok: false, error: p.error.issues[0]!.message };
   const { nombre, slug, adminNombre, adminCorreo, tipoCentro } = p.data;
@@ -30,7 +31,8 @@ export async function crearCentro(entrada: z.input<typeof nuevoCentro>): Promise
   const org = await prisma.organization.create({ data: { id: randomUUID(), name: nombre, slug } });
   await asegurarMembresia(org.id, usuario.id, "admin_tenant");
   await prisma.configCentro.upsert({ where: { organizationId: org.id }, create: { organizationId: org.id, tipoCentro }, update: { tipoCentro } });
-  revalidatePath("/plataforma");
+  await registrarEvento({ organizationId: org.id, tipo: "plataforma.centro_creado", actorId: su.id, detalle: { tipo: tipoCentro, adminId: usuario.id, adminCorreo: enmascararCorreo(usuario.email) } });
+  revalidatePath("/plataforma", "layout");
   return { ok: true, claveTemporal, correo: usuario.email };
 }
 
@@ -65,7 +67,7 @@ export async function cambiarTipoCentro(organizationId: string, tipo: unknown): 
     organizationId, tipo: "centro.tipo_cambiado", actorId: superadmin.id,
     detalle: { de: antes?.tipoCentro ?? "CENTRO_RADIOLOGICO", a: nuevo.data },
   });
-  revalidatePath("/plataforma");
+  revalidatePath("/plataforma", "layout");
   return { ok: true };
 }
 
@@ -77,6 +79,6 @@ export async function cambiarEstadoSolicitud(id: string, estado: unknown): Promi
   const e = estadosSolicitud.safeParse(estado);
   if (!e.success || typeof id !== "string") return { ok: false, error: "Estado no válido" };
   await prisma.solicitudDemo.updateMany({ where: { id }, data: { estado: e.data } });
-  revalidatePath("/plataforma");
+  revalidatePath("/plataforma", "layout");
   return { ok: true };
 }

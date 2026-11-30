@@ -3,6 +3,7 @@ import { prisma } from "@dent-view/db";
 import { cookies } from "next/headers";
 import { COOKIE_RESULTADOS, estadoEnlace, generarCodigoAcceso, generarToken, hashCodigo, hashToken, verificarCookie } from "./entrega";
 import { encolarMensaje } from "./notificar";
+import { centroSuspendido } from "./suspension";
 
 export const secreto = () => {
   const s = process.env.BETTER_AUTH_SECRET;
@@ -16,7 +17,7 @@ export async function enlaceDeCookie() {
   const id = verificarCookie((await cookies()).get(COOKIE_RESULTADOS)?.value, secreto());
   if (!id) return null;
   const e = await prisma.enlaceEntrega.findUnique({ where: { id } });
-  return e && estadoEnlace({ ...e, intentosFallidos: 0 }) === "ACTIVO" ? e : null;
+  return e && estadoEnlace({ ...e, intentosFallidos: 0 }) === "ACTIVO" && !(await centroSuspendido(e.organizationId)) ? e : null;
 }
 
 type NuevoEnlace = {

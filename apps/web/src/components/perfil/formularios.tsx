@@ -47,7 +47,8 @@ export function FormDatos({ nombre, correo }: { nombre: string; correo: string }
   );
 }
 
-export function FormClave() {
+/** `alTerminar` (onboarding): recibe la clave nueva en vez de redirigir a /inicio; `plano` quita la tarjeta. */
+export function FormClave({ alTerminar, plano }: { alTerminar?: (nueva: string) => void; plano?: boolean } = {}) {
   const router = useRouter();
   const [pendiente, iniciar] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -65,19 +66,15 @@ export function FormClave() {
       if (error) return setError("No se pudo cambiar la contraseña: revisa la clave actual");
       form.reset();
       toast.success("Contraseña actualizada");
+      if (alTerminar) return alTerminar(nueva);
       router.push("/inicio");
       router.refresh();
     });
   }
 
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Cambiar contraseña</CardTitle>
-        <CardDescription>Mínimo {MIN_CLAVE} caracteres. Se cerrarán tus otras sesiones.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={enviar} className="grid gap-4">
+
+  const camposClave = (
+    <>
           <div className="grid gap-2">
             <Label htmlFor="actual">Contraseña actual</Label>
             <Input id="actual" name="actual" type="password" autoComplete="current-password" required />
@@ -92,7 +89,18 @@ export function FormClave() {
           </div>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <div><Button type="submit" disabled={pendiente}>{pendiente ? "Cambiando…" : "Cambiar contraseña"}</Button></div>
-        </form>
+    </>
+  );
+
+  if (plano) return <form onSubmit={enviar} className="grid gap-4">{camposClave}</form>;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Cambiar contraseña</CardTitle>
+        <CardDescription>Mínimo {MIN_CLAVE} caracteres. Se cerrarán tus otras sesiones.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={enviar} className="grid gap-4">{camposClave}        </form>
       </CardContent>
     </Card>
   );

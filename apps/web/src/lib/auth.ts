@@ -7,6 +7,7 @@ import { conectores } from "./conectores";
 import { marcaDeUsuario } from "./correo/marca";
 import { correoEnlaceClave } from "./correo/vistas";
 import { ac, roles } from "./permisos";
+import { enmascararCorreo } from "./plataforma";
 
 // Endpoints del plugin organization que la app NO usa (tiene sus propias server actions con reglas):
 // bloquearlos evita crear centros por autoservicio, saltarse las reglas de miembros y listar el directorio.
@@ -86,7 +87,7 @@ export const auth = betterAuth({
           organizationId: objetivo.organizationId,
           tipo: "plataforma.entrada",
           actorId: sesion.user.id,
-          detalle: { superadmin: sesion.user.email, suplantado: userId },
+          detalle: { superadmin: enmascararCorreo(sesion.user.email), suplantado: userId },
         },
       });
     }),
