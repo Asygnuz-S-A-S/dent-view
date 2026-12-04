@@ -1,1 +1,1 @@
-{ "operacion": "diagnostico", "confirmar": "", "parametros": {} }
+{ "operacion": "diagnostico", "confirmar": "", "parametros": {}, "nota": "diagnostico sin ssh" }

@@ -113,6 +113,19 @@ jobs:
 
       - uses: google-github-actions/setup-gcloud@v2
 
+      # Sin SSH: consola serial, disco y perfil OS Login (sirve aunque la VM rechace conexiones).
+      - name: Diagnóstico sin SSH
+        if: steps.pedido.outputs.op == 'diagnostico'
+        run: |
+          set -uo pipefail
+          echo "== Perfil OS Login =="; gcloud compute os-login describe-profile --format='value(name,posixAccounts[0].username)' 2>&1 | tail -3
+          echo "== Llaves =="; gcloud compute os-login ssh-keys list 2>&1 | tail -5
+          echo "== VM =="; gcloud compute instances describe "$VM" --project="$PROYECTO" --zone="$ZONA" --format='value(status,metadata.items.enable-oslogin)' 2>&1
+          echo "== Disco de arranque =="; gcloud compute disks list --project="$PROYECTO" --format='table(name,sizeGb,status)' 2>&1
+          echo "== Consola serial (filtrada) =="
+          gcloud compute instances get-serial-port-output "$VM" --project="$PROYECTO" --zone="$ZONA" 2>/dev/null \
+            | grep -i -E "no space|disk full|oom|out of memory|sshd|google_oslogin|guest-agent|error" | tail -n 40 | infra/operaciones/filtrar-secretos.sh
+
       # ---------------------------------------------------------------- diagnostico
       # Cada corrida crea una llave nueva en el perfil OS Login de la cuenta de servicio; si se acumulan, la VM rechaza las nuevas (publickey).
       - name: Limpiar llaves SSH viejas de OS Login
