@@ -31,4 +31,8 @@ for p in "$PARCHES"/*.patch; do
   fi
 done
 
+# Producción no corre los E2E de OHIF: sin el binario de Cypress el pnpm install del visor no se pasa del tiempo del despliegue.
+grep -q CYPRESS_INSTALL_BINARY "$OHIF/Dockerfile" || sed -i.bak 's/^RUN pnpm install /ENV CYPRESS_INSTALL_BINARY=0\nRUN pnpm install /' "$OHIF/Dockerfile" && rm -f "$OHIF/Dockerfile.bak"
+grep -q CYPRESS_INSTALL_BINARY "$OHIF/Dockerfile" || { echo "ERROR: no se pudo desactivar Cypress en el Dockerfile del visor" >&2; exit 1; }
+
 node "$VIEWER/scripts/claves-faltantes.mjs" es
