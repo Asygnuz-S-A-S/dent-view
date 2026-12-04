@@ -1,6 +1,6 @@
 import {
   CalendarDays, ClipboardList, House, ScanLine, Settings2, HardDriveUpload, Plug,
-  Stethoscope, Tags, Upload, Handshake, Users, UserRound, Receipt, Wallet, FlaskConical, ChartColumn, FileText, PhoneCall, Bell, Lock, Video, Target, UserRoundSearch, Calculator, Send, ListChecks, Scale,
+  Stethoscope, Tags, Upload, Handshake, Users, UserRound, Receipt, Wallet, FlaskConical, ChartColumn, FileText, PhoneCall, Bell, Lock, Video, Target, UserRoundSearch, Calculator, Send, ListChecks, Scale, BadgePercent,
   type LucideIcon,
 } from "lucide-react";
 import { CLINICOS, GESTION } from "./roles";
@@ -45,6 +45,7 @@ export const NAV: { grupo: string; items: ItemMenu[] }[] = [
     items: [
       { href: "/catalogo", label: "Catálogo y precios", icon: Tags, roles: ["admin_tenant"] },
       { href: "/convenios", label: "Convenios y tarifas", icon: Handshake, roles: ["admin_tenant"] },
+      { href: "/convenios/beneficios", label: "Beneficios por volumen", icon: BadgePercent, roles: ["admin_tenant"] },
       { href: "/usuarios", label: "Usuarios del centro", icon: Users, roles: ["admin_tenant"] },
       { href: "/ajustes", label: "Salas y ajustes", icon: Settings2, roles: ["admin_tenant"] },
       { href: "/ingesta", label: "Estaciones de ingesta", icon: HardDriveUpload, roles: ["admin_tenant"] },

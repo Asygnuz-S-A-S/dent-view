@@ -5,7 +5,7 @@ export const TIPO_DOCUMENTO_DIAN: Record<string, TipoDocumentoDian> = { CC: "13"
 export const tipoDocumentoDian = (t: string): TipoDocumentoDian | null => TIPO_DOCUMENTO_DIAN[t.trim().toUpperCase()] ?? null;
 
 /** Medios de pago DIAN (tabla del anexo técnico). TODO: validar con el contador; ANTICIPO/OTRO usan 1 "instrumento no definido". */
-export const MEDIO_PAGO_DIAN: Record<string, string> = { EFECTIVO: "10", TRANSFERENCIA: "31", TARJETA: "48", PASARELA: "48", ANTICIPO: "1", OTRO: "1" };
+export const MEDIO_PAGO_DIAN: Record<string, string> = { EFECTIVO: "10", TRANSFERENCIA: "31", TARJETA: "48", PASARELA: "48", ANTICIPO: "1", SALDO_CONVENIO: "1", OTRO: "1" };
 
 const PESOS = [3, 7, 13, 17, 19, 23, 29, 37, 41, 43, 47, 53, 59, 67, 71];
 /** Dígito de verificación del NIT (módulo 11 con los pesos de la DIAN). null si no son solo dígitos (1 a 15). */

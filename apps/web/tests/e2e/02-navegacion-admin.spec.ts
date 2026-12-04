@@ -10,7 +10,7 @@ const RUTAS: [string, string][] = [
   ["/doctores", "Doctores"], ["/seguimiento-doctores", "Seguimiento"], ["/facturacion", "Facturación"],
   ["/cartera", "Cartera"], ["/reportes", "Reportes"], ["/catalogo", "Catálogo"], ["/usuarios", "Usuarios"],
   ["/ajustes", "Salas"], ["/notificaciones", "Notificaciones"], ["/proteccion-datos", "Protección"], ["/cumplimiento", "Cumplimiento"],
-  ["/convenios", "Convenios"], ["/ingesta", "ingesta"], ["/integraciones", "Integraciones"], ["/integraciones/api", "Integraciones"], ["/integraciones/webhooks", "Integraciones"], ["/integraciones/conectores", "Integraciones"], ["/integraciones/pasarelas", "Integraciones"], ["/integraciones/facturacion", "Integraciones"], ["/perfil", "perfil"], ["/ordenes/nueva", "Nueva orden"], ["/facturacion/nueva", "cobro"],
+  ["/convenios", "Convenios"], ["/convenios/beneficios", "Beneficios"], ["/ingesta", "ingesta"], ["/integraciones", "Integraciones"], ["/integraciones/api", "Integraciones"], ["/integraciones/webhooks", "Integraciones"], ["/integraciones/conectores", "Integraciones"], ["/integraciones/pasarelas", "Integraciones"], ["/integraciones/facturacion", "Integraciones"], ["/perfil", "perfil"], ["/ordenes/nueva", "Nueva orden"], ["/facturacion/nueva", "cobro"],
 ];
 
 for (const [ruta, titulo] of RUTAS) {

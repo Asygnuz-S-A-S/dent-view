@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+// El libro de beneficios por volumen se prueba aparte (convenio-beneficio-servidor.test.ts).
+vi.mock("@/lib/convenio-beneficio-servidor", () => ({ sincronizarBeneficiosFactura: vi.fn(async () => undefined), descuentoParaFactura: vi.fn(async () => null), registrarDescuentoAplicado: vi.fn(async () => undefined), revertirAplicaciones: vi.fn(async () => undefined), aplicarSaldoComoPago: vi.fn(async () => null) }));
+
 const ROLES: { actual: string } = { actual: "admin_tenant" };
 const exigir = vi.fn(async (roles?: readonly string[]) => {
   if (roles && !roles.includes(ROLES.actual)) throw new Error("NO_AUTORIZADO");

@@ -292,6 +292,31 @@ for (const o of orgs.filter((x) => ["lumia", "radia"].includes(x.slug))) {
   ok(`${o.slug}: semáforo variado (ACTIVO, EN_RIESGO, INACTIVO, CRITICO, NUEVO)`, ["ACTIVO", "EN_RIESGO", "INACTIVO", "NUEVO"].every((s) => (cuenta[s] ?? 0) > 0) && (o.slug !== "lumia" || (cuenta.CRITICO ?? 0) > 0));
 }
 
+// ---------- Convenios por volumen (Lumia) ----------
+console.log("\nConvenios por volumen:");
+{
+  const lumia = idDe("lumia");
+  const cfgs = lumia ? await prisma.convenioBeneficio.findMany({ where: { organizationId: lumia }, include: { convenio: { select: { nombre: true } }, reglasServicio: true } }) : [];
+  ok("Lumia tiene 3 convenios con beneficio (porcentaje con tramos, valor fijo y saldo a favor)", cfgs.length === 3 && cfgs.some((c) => c.tipo === "PORCENTAJE" && Array.isArray(c.tramos) && c.tramos.length > 0) && cfgs.some((c) => c.tipo === "VALOR_FIJO") && cfgs.some((c) => c.entrega === "SALDO_A_FAVOR"), `${cfgs.length}`);
+  for (const c of cfgs) {
+    const [movs, liqs, apls] = await Promise.all([
+      prisma.movimientoBeneficio.findMany({ where: { organizationId: lumia!, convenioId: c.convenioId }, include: { liquidacion: { select: { estado: true } } } }),
+      prisma.liquidacionBeneficio.findMany({ where: { organizationId: lumia!, convenioId: c.convenioId } }),
+      prisma.aplicacionBeneficio.findMany({ where: { organizationId: lumia!, convenioId: c.convenioId, revertidaEn: null } }),
+    ]);
+    const meses = new Set(movs.map((m) => m.mes));
+    ok(`${c.convenio.nombre}: movimientos en 4 o más meses y liquidaciones cerradas`, meses.size >= 4 && liqs.filter((l) => l.estado === "CERRADA").length >= 4, `${meses.size} meses, ${liqs.filter((l) => l.estado === "CERRADA").length} cerradas`);
+    const cerrado = movs.filter((m) => m.liquidacion.estado === "CERRADA").reduce((t, m) => t + m.beneficio, 0);
+    ok(`${c.convenio.nombre}: lo liquidado coincide con el total de sus liquidaciones cerradas`, cerrado === liqs.reduce((t, l) => t + (l.total ?? 0), 0), `${cerrado}`);
+    const aplicado = apls.reduce((t, a) => t + a.valor, 0);
+    ok(`${c.convenio.nombre}: saldo aplicado en parte (aplicado > 0 y menor a lo liquidado)`, aplicado > 0 && aplicado < cerrado, `${aplicado} de ${cerrado}`);
+    ok(`${c.convenio.nombre}: cada movimiento guarda la regla congelada y su estado es válido`, movs.every((m) => m.regla !== null && typeof m.regla === "object" && ["GENERADO", "LIQUIDADO", "APLICADO", "REVERSADO"].includes(m.estado)));
+  }
+  await cero("convenios por volumen: ningún movimiento sobre cuentas que paga el paciente ni sin pagar", `SELECT 1 FROM "MovimientoBeneficio" m JOIN "Factura" f ON f.id = m."facturaId" WHERE m.tipo = 'BENEFICIO' AND m.estado <> 'REVERSADO' AND (f.responsable = 'PACIENTE' OR f.estado <> 'PAGADA')`);
+  await cero("convenios por volumen: un solo beneficio vigente por ítem de factura (idempotencia)", `SELECT "facturaItemId" FROM "MovimientoBeneficio" WHERE tipo = 'BENEFICIO' AND estado <> 'REVERSADO' GROUP BY "facturaItemId" HAVING count(*) > 1`);
+  await cero("convenios por volumen: ninguna liquidación cerrada sin total ni movimiento abierto en ella", `SELECT 1 FROM "LiquidacionBeneficio" l WHERE l.estado = 'CERRADA' AND (l.total IS NULL OR EXISTS (SELECT 1 FROM "MovimientoBeneficio" m WHERE m."liquidacionId" = l.id AND m.estado = 'GENERADO'))`);
+}
+
 // ---------- Archivos reales ----------
 console.log("\nArchivos:");
 if (ORTHANC) {

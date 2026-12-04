@@ -1,8 +1,8 @@
 // Convenios del centro y tarifas especiales (por convenio o por doctor remitente). Valores en COP.
 model Convenio {
-  id               String           @id @default(cuid())
+  id               String             @id @default(cuid())
   organizationId   String
-  organization     Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization     Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   nombre           String
   nit              String?
   contacto         String?
@@ -11,13 +11,14 @@ model Convenio {
   coberturaPlan    String?
   nitPagador       String?
   descuentoGeneral Int? // porcentaje 0-100 sobre el precio final del catálogo
-  activo           Boolean          @default(true)
-  vigenteDesde     DateTime?        @db.Date
-  vigenteHasta     DateTime?        @db.Date
-  creadoEn         DateTime         @default(now())
+  activo           Boolean            @default(true)
+  vigenteDesde     DateTime?          @db.Date
+  vigenteHasta     DateTime?          @db.Date
+  creadoEn         DateTime           @default(now())
   tarifas          TarifaEspecial[]
   ordenes          Orden[]
   facturas         Factura[]
+  beneficio        ConvenioBeneficio?
 
   @@index([organizationId])
 }

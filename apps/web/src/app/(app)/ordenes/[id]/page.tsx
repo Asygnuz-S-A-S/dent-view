@@ -3,6 +3,7 @@ import { CalendarDays, CalendarPlus, Eye, Receipt, TriangleAlert, Upload } from 
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BadgeCita, BadgeOrden } from "@/components/comunes/estado-badge";
+import { beneficioDePagador } from "@/lib/convenio-beneficio-datos";
 import { EncabezadoPagina } from "@/components/comunes/encabezado-pagina";
 import { EstadoVacio } from "@/components/comunes/estado-vacio";
 import { AlertasClinicas } from "@/components/pacientes/alertas-clinicas";
@@ -79,6 +80,7 @@ export default async function DetalleOrden({ params, searchParams }: { params: P
     ? calcularAlertas(contexto, alergias, enfermedades)
     : puedeGestionar && orden.paciente.alertas ? [{ gravedad: "MEDIA" as const, texto: orden.paciente.alertas }] : []; // recepción: nota libre de la ficha
 
+  const conBeneficio = gestion ? await beneficioDePagador(ctx.organizationId, { convenioId: orden.convenioId, doctorId: orden.doctorRemitenteId }) : null;
   const facturada = orden.facturas.some((f) => f.estado !== "ANULADA");
   const fecha = hoyBogota(orden.creadoEn);
   const [servicios, convenios, tarifasDoctor, config, conEvolucion] = puedeGestionar
@@ -230,6 +232,7 @@ export default async function DetalleOrden({ params, searchParams }: { params: P
         titulo={`Orden ${numeroOrden(orden.numero)}`}
         insignia={<>
           <BadgeOrden estado={orden.estado} />
+          {conBeneficio && <Badge variant="info">Convenio con beneficio por volumen</Badge>}
           {remision && <Link href={`/remisiones/${remision.id}`}><Badge variant="info">Remisión de {remision.origen.name}</Badge></Link>}
         </>}
         acciones={<>

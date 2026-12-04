@@ -11,6 +11,7 @@ import { calcularEdad } from "../../src/lib/pacientes";
 import { cupsDe, DX_POR_ESTUDIO, HALLAZGOS, OBSERVACIONES, tipoRipsDe, type SrvDef } from "./catalogos";
 import { digitoVerificacionNit } from "../../src/lib/fe/dian";
 import { generarYGuardarRips } from "../../src/lib/rips/servicio";
+import { construirConveniosBeneficio } from "./convenios-beneficio";
 import { Acum, asegurarMiembro, caja, consentimientos, crearCentro, crearUsuarios, egresosMensuales, facturar, mensajesHistoricos, type DefCentro, type DefUsuario, type DocFactura } from "./nucleo";
 import { crearPacientes, historiaClinica, registrarPacientes, type Pac } from "./pacientes";
 import { fechaDicom, nombreDicom, planEstudio, uidEstudio, type PlanEstudio, type TipoDicom } from "./estudios";
@@ -503,6 +504,7 @@ export async function construirRadiologico(env: Entorno, hash: string, P: Params
       if ((await generarYGuardarRips({ organizationId: orgId, actorId: admin, ordenId: o.id })).estado === "ok") n++;
     }
     log(`  ${slug}: ${n} RIPS generados (JSON en S3).`);
+    if (slug === "lumia") await construirConveniosBeneficio({ orgId, slug, adminId: admin }); // convenios por volumen (beneficio comercial a clientes que compran)
   };
   const doctoresResumen = doctores.map((d) => ({ nombre: d.nombre, semaforo: d.semaforo, ordenes: ordenes.filter((o) => o.doctor?.id === d.id && o.estado !== "CANCELADA").length }));
   return { A, org, planes, despues, doctoresResumen, resumen: { ordenes: ordenes.length, informes: informes.length + corregidos.size, estudiosDicom: planes.length, facturas: docs.length, notasCredito: fac.ncs, citas: citaRows.length } };

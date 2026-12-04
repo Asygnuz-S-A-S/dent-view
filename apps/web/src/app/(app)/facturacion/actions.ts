@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { registrarEvento } from "@/lib/eventos";
 import { aplicarAnticipo } from "@/lib/anticipos";
+import { aplicarSaldoComoPago, descuentoParaFactura, registrarDescuentoAplicado, revertirAplicaciones, sincronizarBeneficiosFactura } from "@/lib/convenio-beneficio-servidor";
 import { estadoTrasPago, MEDIOS_PAGO, MOTIVO_MIN, motivoValido, numeroFactura, saldo, totalItems, totalPagado, validarAbono, validarNotaCredito } from "@/lib/facturacion";
 import { prepararNotaFe, procesarDocumento } from "@/lib/fe/servicio";
 import { conReintentoNumero } from "@/lib/ordenes";
@@ -78,6 +79,10 @@ export async function crearFactura(entrada: z.input<typeof esquemaFactura>): Pro
         if (d.ordenId && (await tx.factura.count({ where: { organizationId: org, ordenId: d.ordenId, estado: { not: "ANULADA" } } })) > 0) {
           throw new Error("ORDEN_FACTURADA");
         }
+        // Convenio por volumen con entrega "descuento en la factura": el saldo disponible del pagador baja el total (descuento por ítem, visible en la cuenta).
+        const dsc = await descuentoParaFactura(tx, { organizationId: org, convenioId, doctorId: d.responsable === "DOCTOR" ? d.responsableId : null, subtotales: items.map((i) => i.cantidad * i.valorUnitario) });
+        const itemsCuenta = items.map((i, k) => ({ ...i, descuento: dsc?.descuentos[k] ?? 0 }));
+        const descuentoTotal = itemsCuenta.reduce((t, i) => t + i.descuento, 0);
         const max = await tx.factura.aggregate({ where: { organizationId: org }, _max: { numero: true } });
         const creada = await tx.factura.create({
           data: {
@@ -89,12 +94,13 @@ export async function crearFactura(entrada: z.input<typeof esquemaFactura>): Pro
             responsableId: d.responsable === "DOCTOR" ? d.responsableId : null,
             convenio: d.responsable === "CONVENIO" ? d.convenio : null,
             convenioId,
-            total,
+            total: total - descuentoTotal,
             vence: d.vence ? new Date(`${d.vence}T23:59:59-05:00`) : null,
             notas: d.notas || null,
-            items: { create: items },
+            items: { create: itemsCuenta },
           },
         });
+        if (dsc && descuentoTotal > 0) await registrarDescuentoAplicado(tx, { organizationId: org, convenioId: dsc.convenioId, facturaId: creada.id, valor: descuentoTotal, actorId: ctx.usuario.id, pacienteId, numero: creada.numero });
         await registrarEvento(
           { organizationId: org, pacienteId, actorId: ctx.usuario.id, tipo: "factura.creada", detalle: { facturaId: creada.id, factura: numeroFactura(creada.numero), total } },
           tx,
@@ -137,6 +143,7 @@ export async function registrarPago(facturaId: string, entrada: z.input<typeof e
       { organizationId: org, pacienteId: f.pacienteId, actorId: ctx.usuario.id, tipo: "factura.pago", detalle: { facturaId, factura: numeroFactura(f.numero), valor: r.data.valor, medio: r.data.medio, estado } },
       tx,
     );
+    await sincronizarBeneficiosFactura(tx, { organizationId: org, facturaId, actorId: ctx.usuario.id });
     return null;
   });
   if (resultado) return { error: resultado };
@@ -171,6 +178,7 @@ export async function anularFactura(facturaId: string, motivo: string): Promise<
       { organizationId: org, pacienteId: f.pacienteId, actorId: ctx.usuario.id, tipo: "factura.anulada", detalle: { facturaId, factura: numeroFactura(f.numero), motivo: m } },
       tx,
     );
+    await revertirAplicaciones(tx, { organizationId: org, facturaId }); // el descuento por volumen de una cuenta anulada vuelve al saldo del convenio
     return null;
   });
   if (resultado) return { error: resultado };
@@ -202,6 +210,8 @@ export async function anularPago(pagoId: string, motivo: string): Promise<{ erro
     const vigentes = f.pagos.filter((x) => x.id !== pagoId);
     const estado = estadoTrasPago(f.total, vigentes);
     if (estado !== f.estado) await tx.factura.update({ where: { id: f.id }, data: { estado } });
+    if (pago.medio === "SALDO_CONVENIO") await revertirAplicaciones(tx, { organizationId: org, pagoId });
+    await sincronizarBeneficiosFactura(tx, { organizationId: org, facturaId: f.id, actorId: ctx.usuario.id }); // si la cuenta deja de estar pagada, reversa el beneficio
     await registrarEvento(
       { organizationId: org, pacienteId: f.pacienteId, actorId: ctx.usuario.id, tipo: "factura.pago_anulado", detalle: { pagoId, facturaId: f.id, factura: numeroFactura(f.numero), valor: pago.valor, medio: pago.medio, motivo: m, estado } },
       tx,
@@ -250,6 +260,16 @@ export async function crearNotaCredito(facturaId: string, entrada: { valor: numb
   // Fuera de la transacción: si el proveedor falla, el documento queda ENVIANDO y el cron lo reintenta.
   if (documentoFeId) await procesarDocumento(documentoFeId).catch((e) => console.error("fe: nota crédito electrónica pendiente", e instanceof Error ? e.message : "error"));
   revalidarCuenta(facturaId);
+  return {};
+}
+
+/** Usa el saldo a favor del convenio por volumen del pagador como medio de pago de la cuenta (solo admin; por lo que alcance). */
+export async function aplicarSaldoConvenioACuenta(facturaId: string): Promise<{ error?: string }> {
+  const ctx = await exigirContexto(ADMIN);
+  const error = await prisma.$transaction((tx) => aplicarSaldoComoPago(tx, { organizationId: ctx.organizationId, facturaId, actorId: ctx.usuario.id }));
+  if (error) return { error };
+  revalidarCuenta(facturaId);
+  revalidatePath("/convenios/beneficios");
   return {};
 }
 

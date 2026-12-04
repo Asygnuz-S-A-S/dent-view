@@ -14,8 +14,8 @@ export const ETIQUETA_RESPONSABLE: Record<Responsable, string> = { PACIENTE: "Pa
 
 export const MEDIOS_PAGO = ["EFECTIVO", "TRANSFERENCIA", "TARJETA", "OTRO"] as const;
 export type MedioPago = (typeof MEDIOS_PAGO)[number];
-// PASARELA lo escribe solo el webhook de pago en línea y ANTICIPO la aplicación de un anticipo: no están en MEDIOS_PAGO (selector manual).
-export const ETIQUETA_MEDIO: Record<MedioPago | "PASARELA" | "ANTICIPO", string> = { EFECTIVO: "Efectivo", TRANSFERENCIA: "Transferencia", TARJETA: "Tarjeta", OTRO: "Otro", PASARELA: "Pasarela de pago", ANTICIPO: "Anticipo" };
+// PASARELA lo escribe solo el webhook de pago en línea, ANTICIPO la aplicación de un anticipo y SALDO_CONVENIO la del saldo de un convenio por volumen: no están en MEDIOS_PAGO (selector manual).
+export const ETIQUETA_MEDIO: Record<MedioPago | "PASARELA" | "ANTICIPO" | "SALDO_CONVENIO", string> = { EFECTIVO: "Efectivo", TRANSFERENCIA: "Transferencia", TARJETA: "Tarjeta", OTRO: "Otro", PASARELA: "Pasarela de pago", ANTICIPO: "Anticipo", SALDO_CONVENIO: "Saldo de convenio" };
 
 export const numeroFactura = (n: number) => `FC-${String(n).padStart(4, "0")}`;
 

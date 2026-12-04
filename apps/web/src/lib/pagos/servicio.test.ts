@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+// El libro de beneficios por volumen se prueba aparte (convenio-beneficio-servidor.test.ts).
+vi.mock("@/lib/convenio-beneficio-servidor", () => ({ sincronizarBeneficiosFactura: vi.fn(async () => undefined), descuentoParaFactura: vi.fn(async () => null), registrarDescuentoAplicado: vi.fn(async () => undefined), revertirAplicaciones: vi.fn(async () => undefined), aplicarSaldoComoPago: vi.fn(async () => null) }));
+
 // Doble en memoria de lo que usa procesarEvento: reproduce la restricción única de EventoPasarela y el bloqueo del link.
 const anticipos: { linkPagoId: string; valor: number; citaId: string | null; pacienteId: string | null; reservaId: string | null; estado?: string }[] = [];
 const estado = { eventos: new Set<string>(), pagos: [] as { valor: number; medio: string }[], link: { id: "L1", facturaId: "F1", monto: 50000, moneda: "COP", estado: "CREADO" }, factura: { id: "F1", pacienteId: null, numero: 1, total: 50000, estado: "ABIERTA" } };

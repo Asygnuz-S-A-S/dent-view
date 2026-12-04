@@ -393,6 +393,7 @@ enum MedioPago {
   OTRO
   PASARELA
   ANTICIPO // se paga con un Anticipo previo (Pago.anticipoId)
+  SALDO_CONVENIO // se paga con el saldo a favor del convenio por volumen (AplicacionBeneficio.pagoId)
 }
 
 // Cuenta de cobro interna (no es factura electrónica DIAN).

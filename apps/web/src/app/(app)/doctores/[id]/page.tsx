@@ -3,6 +3,9 @@ import { prisma } from "@dent-view/db";
 import { Eye } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { TablaMovimientos } from "@/components/convenios/tabla-movimientos";
+import { movimientosBeneficio } from "@/lib/convenio-beneficio-datos";
+import { totalesConvenio } from "@/lib/convenio-beneficio-servidor";
 import { QuitarDoctor } from "@/components/doctores/quitar-doctor";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -35,6 +38,9 @@ export default async function DetalleDoctor({ params }: { params: Promise<{ id: 
     prisma.estudio.findMany({ where: donde, orderBy: [{ fechaEstudio: "desc" }, { creadoEn: "desc" }], include: { paciente: { include: { persona: true } } } }),
   ]);
   const ultima = [ordenes[0]?.creadoEn, ...estudios.map((e) => e.creadoEn)].filter((d): d is Date => !!d).sort((a, b) => b.getTime() - a.getTime())[0] ?? null;
+  // Beneficio por volumen del doctor como cliente que compra: solo admin (saldo y movimientos sin datos clínicos).
+  const bConfig = ctx.rol === "admin_tenant" ? await prisma.convenioBeneficio.findFirst({ where: { organizationId: org, doctorId: id }, select: { convenioId: true, entrega: true } }) : null;
+  const [bTotales, bMovs] = bConfig ? await Promise.all([totalesConvenio(prisma, org, bConfig.convenioId), movimientosBeneficio(org, { convenioId: bConfig.convenioId }, 50)]) : [null, null];
   const { user } = miembro;
   const pf = user.perfilDoctor;
   const kpis = [["Órdenes", ordenes.length], ["Estudios", estudios.length], ["Última remisión", fecha(ultima)]];
@@ -62,6 +68,14 @@ export default async function DetalleDoctor({ params }: { params: Promise<{ id: 
           </dl>
         </CardContent>
       </Card>
+
+      {bTotales && bMovs && (
+        <section className="space-y-2" aria-labelledby="titulo-beneficio-doctor">
+          <h2 id="titulo-beneficio-doctor" className="text-lg font-semibold">Beneficio por volumen</h2>
+          <p className="text-sm text-muted-foreground" data-testid="saldo-doctor">Saldo disponible {cop.format(bTotales.disponible)} · generado {cop.format(bTotales.generado)} · aplicado {cop.format(bTotales.aplicado)} · <Link className="underline-offset-4 hover:underline" href={`/convenios/beneficios/${bConfig!.convenioId}`}>ver liquidaciones</Link></p>
+          <TablaMovimientos filas={bMovs.filas} />
+        </section>
+      )}
 
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">Órdenes</h2>

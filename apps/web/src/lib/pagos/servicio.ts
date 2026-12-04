@@ -1,5 +1,6 @@
 // Servicio de pagos en línea: aplica eventos de pasarela (webhook o conciliación) a LinkPago, Pago y Factura.
 import { prisma } from "@dent-view/db";
+import { sincronizarBeneficiosFactura } from "@/lib/convenio-beneficio-servidor";
 import { registrarEvento } from "@/lib/eventos";
 import { estadoTrasPago, numeroFactura } from "@/lib/facturacion";
 import { decidirEvento, linkActivo } from "./decision";
@@ -60,6 +61,7 @@ export async function procesarEvento(pasarela: Pasarela, ev: EventoMapeado, acto
           await registrarEvento({ organizationId: org, pacienteId: f.pacienteId, actorId, tipo: "factura.pago", detalle: { facturaId: f.id, factura: numeroFactura(f.numero), valor: link.monto, medio: "PASARELA", estado: facturaEstado } }, tx);
           // La cuenta ya no estaba abierta (se pagó o anuló mientras tanto): el dinero llegó igual y queda para revisión.
           if (f.estado !== "ABIERTA") await registrarEvento({ organizationId: org, pacienteId: f.pacienteId, actorId, tipo: "pago.pasarela_discrepancia", detalle: { linkPagoId: link.id, motivo: "factura_no_abierta", facturaEstado: f.estado } }, tx);
+          await sincronizarBeneficiosFactura(tx, { organizationId: org, facturaId: f.id, actorId });
         }
       } else if (link.citaId) {
         // Anticipo de cita (sin cuenta de cobro aún): el dinero entra como Anticipo DISPONIBLE, que luego se aplica a la cuenta. linkPagoId único = idempotente.

@@ -1,5 +1,6 @@
 // Aplicación de anticipos a cuentas de cobro: crea un Pago medio ANTICIPO y descuenta del anticipo, todo en la transacción recibida.
 import type { prisma } from "@dent-view/db";
+import { sincronizarBeneficiosFactura } from "@/lib/convenio-beneficio-servidor";
 import { registrarEvento } from "@/lib/eventos";
 import { estadoTrasPago, montoAplicable, numeroFactura, saldo } from "@/lib/facturacion";
 
@@ -25,5 +26,6 @@ export async function aplicarAnticipo(tx: Tx, e: { organizationId: string; antic
   const estado = estadoTrasPago(f.total, [...f.pagos, { valor: monto }]);
   if (estado !== f.estado) await tx.factura.update({ where: { id: f.id }, data: { estado } });
   await registrarEvento({ organizationId: org, pacienteId: f.pacienteId, actorId: e.actorId, tipo: "anticipo.aplicado", detalle: { anticipoId: a.id, facturaId: f.id, factura: numeroFactura(f.numero), valor: monto, estado } }, tx);
+  await sincronizarBeneficiosFactura(tx, { organizationId: org, facturaId: f.id, actorId: e.actorId });
   return null;
 }

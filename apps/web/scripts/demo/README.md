@@ -73,6 +73,15 @@ Las órdenes y evolutivos nuevos solo aparecen con `--reset` (con `--solo-datos`
 - `EstadoLab` solo tiene 5 valores: en Orion la etapa fina (diseño, proceso, prueba, repetir) va en `notas` y en el estado de la orden.
 - Orion es de tipo `LABORATORIO_DENTAL` (migración `20261126100000_tipo_laboratorio_dental`, módulos en `lib/tipo-centro.ts`): conserva laboratorio, órdenes, convenios por volumen, facturación y cartera y oculta Agenda, Estudios, Informes, CRM y Remisiones; sus convenios de volumen ahora sí se ven. No se siembran bodega, pasarelas ni reservas públicas.
 
+## Convenios por volumen (`convenios-beneficio.ts`)
+- Solo Lumia (se corre desde `despues` de `radiologico.ts`, idempotente por nombre de convenio; con `--solo-datos` un centro ya poblado no se regenera). Beneficio comercial al cliente que COMPRA y paga (no es comisión ni pago por remitir pacientes): tres consultorios clientes con cuentas pagadas en los últimos 4 meses, liquidaciones mensuales cerradas, una abierta (mes en curso) y saldo aplicado en parte. Usa la misma lógica de la app (`sincronizarBeneficiosFactura`, `cerrarLiquidacionBeneficio`, `aplicarSaldoComoPago`, `descuentoParaFactura`), así que los montos son los que produciría la operación.
+  - **Consultorio Ortodoncia Ríos** (Dra. Marcela Ríos): 5 % con tramo del estudio 11 en adelante al 8 %, tope mensual de $ 600.000, descuento en la factura; la mitad de sus cuentas van "a cargo del doctor". Una cuenta abierta del mes en curso ya trae el descuento por volumen.
+  - **Consultorio Implantología Salazar** (Dr. Ricardo Salazar): valor fijo de $ 15.000 por estudio, descuento en la factura.
+  - **Consultorio Endodoncia Pineda** (Dra. Juliana Pineda): 6 % con una excepción de $ 20.000 fijos en un servicio, saldo a favor; una cuenta del mes en curso pagada en parte con "Saldo de convenio".
+- Se ve en `/convenios/beneficios` (admin) con el CSV, en el detalle de cada convenio, en la cuenta de cobro y en la ficha del doctor. `verificar.ts` valida los tres convenios, que lo liquidado coincida con las liquidaciones cerradas, que el saldo aplicado sea parcial, que no haya movimientos sobre cuentas del paciente o sin pagar y que no haya duplicados por ítem.
+- Aviso legal que muestra la app: «Este beneficio es un descuento comercial al cliente que compra los servicios. No es un pago por remitir pacientes. Valida el texto del convenio con tu asesor legal.»
+- No reinicies la demo de producción para ver esto: llega con el siguiente `--reset` planeado.
+
 ## Valoraciones virtuales (`valoraciones.ts`)
 - Reemplaza las 4 valoraciones antiguas de `odontologo.ts`. Cuestionarios validados con el esquema de la app al sembrar y otra vez en `verificar.ts` (≥ 15 valoraciones, una por etapa del tablero, ≥ 2 cotizadas, lead por cada solicitud sin paciente, objetos S3 presentes).
 - Fotos: `fotoValoracionJpeg(angulo, variante)` en `imagenes.ts` (dibujos con la marca «DEMO · imagen sintética»; ninguna foto real). Original, copia web y miniatura en `tenants/<centro>/valoraciones/<id>/<medio>/` con las claves de la app.

@@ -68,7 +68,8 @@ type Props = {
 export function AppSidebar({ orgs, activa, rol, superadmin, tipo, usuario, marca, version }: Props) {
   const router = useRouter();
   const pathname = usePathname();
-  const activo = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  // /convenios/beneficios tiene su propio ítem: no enciende también "Convenios y tarifas".
+  const activo = (href: string) => (pathname === href || pathname.startsWith(`${href}/`)) && !(href === "/convenios" && pathname.startsWith("/convenios/beneficios"));
   const { principales, mas } = menuPerfil(rol, tipo);
   // Estado de "Más" recordado por viewer; el servidor y la hidratación parten de cerrado.
   const guardado = useSyncExternalStore(suscribirMas, leerMas, () => null);

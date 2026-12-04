@@ -1,0 +1,140 @@
+// Convenio comercial por volumen con el CLIENTE QUE COMPRA (doctor o consultorio que paga los estudios de sus pacientes).
+// NO es comisión ni pago por remitir pacientes (Ley 35/1989, Ley 23/1981): es un descuento / saldo a favor sobre lo que el pagador
+// compró y efectivamente pagó. Los movimientos son un libro: solo se insertan (la reversa es un asiento contrario). Montos en COP enteros.
+// Sin FK a Factura/Servicio/Paciente a propósito (ids): el libro sobrevive a cambios de catálogo y no bloquea borrados; todo filtra por organizationId.
+
+enum TipoBeneficio {
+  PORCENTAJE
+  VALOR_FIJO
+}
+
+enum EntregaBeneficio {
+  DESCUENTO_EN_FACTURA
+  SALDO_A_FAVOR
+}
+
+enum EstadoLiquidacionBeneficio {
+  ABIERTA
+  CERRADA
+}
+
+enum EstadoMovimientoBeneficio {
+  GENERADO
+  LIQUIDADO
+  APLICADO
+  REVERSADO
+}
+
+enum TipoMovimientoBeneficio {
+  BENEFICIO
+  REVERSA
+}
+
+enum FormaAplicacionBeneficio {
+  PAGO
+  DESCUENTO
+}
+
+// Una configuración por convenio. Cada cambio sube `version`; los movimientos guardan una copia de la regla usada.
+model ConvenioBeneficio {
+  id             String                   @id @default(cuid())
+  organizationId String
+  organization   Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  convenioId     String                   @unique
+  convenio       Convenio                 @relation(fields: [convenioId], references: [id], onDelete: Cascade)
+  doctorId       String? // userId del doctor remitente que paga (sus cuentas "a cargo del doctor" también cuentan)
+  activo         Boolean                  @default(true)
+  version        Int                      @default(1)
+  tipo           TipoBeneficio
+  valor          Decimal                  @db.Decimal(12, 2) // % o pesos por estudio según tipo
+  entrega        EntregaBeneficio
+  vigenteDesde   DateTime?                @db.Date
+  vigenteHasta   DateTime?                @db.Date
+  topeMensual    Int?
+  tramos         Json? // [{ desde: n, valor: v }]: desde el estudio n del mes se usa v (mismo tipo)
+  reglasServicio ReglaBeneficioServicio[]
+  actualizadoEn  DateTime                 @updatedAt
+
+  @@index([organizationId])
+  @@index([organizationId, doctorId])
+}
+
+// Excepción por servicio del catálogo: reemplaza el valor base y los tramos.
+model ReglaBeneficioServicio {
+  id          String            @id @default(cuid())
+  beneficioId String
+  beneficio   ConvenioBeneficio @relation(fields: [beneficioId], references: [id], onDelete: Cascade)
+  servicioId  String
+  tipo        TipoBeneficio
+  valor       Decimal           @db.Decimal(12, 2)
+
+  @@unique([beneficioId, servicioId])
+}
+
+model LiquidacionBeneficio {
+  id             String                     @id @default(cuid())
+  organizationId String
+  organization   Organization               @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  convenioId     String
+  mes            String // YYYY-MM
+  estado         EstadoLiquidacionBeneficio @default(ABIERTA)
+  total          Int? // neto al cerrar
+  responsableId  String? // userId de quien da seguimiento
+  notas          String?
+  cerradaEn      DateTime?
+  cerradaPorId   String?
+  creadoEn       DateTime                   @default(now())
+  movimientos    MovimientoBeneficio[]
+
+  @@unique([convenioId, mes])
+  @@index([organizationId, mes])
+}
+
+// Solo se inserta (el estado y la liquidación avanzan). La unicidad "un beneficio vigente por ítem de factura" la da un índice parcial en la migración.
+model MovimientoBeneficio {
+  id             String                    @id @default(cuid())
+  organizationId String
+  organization   Organization              @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  convenioId     String
+  liquidacionId  String
+  liquidacion    LiquidacionBeneficio      @relation(fields: [liquidacionId], references: [id], onDelete: Cascade)
+  mes            String // YYYY-MM de la liquidación
+  tipo           TipoMovimientoBeneficio   @default(BENEFICIO)
+  estado         EstadoMovimientoBeneficio @default(GENERADO)
+  facturaId      String
+  facturaItemId  String?
+  pacienteId     String?
+  ordenId        String?
+  servicioId     String?
+  servicioNombre String
+  cantidad       Int                       @default(1)
+  valorServicio  Int // base pagada por el pagador
+  beneficio      Int // negativo en la reversa
+  regla          Json // copia congelada de la regla aplicada
+  reversaDeId    String?
+  fechaPago      DateTime
+  creadoPorId    String?
+  creadoEn       DateTime                  @default(now())
+
+  @@index([organizationId, convenioId, mes])
+  @@index([organizationId, facturaId])
+  @@index([liquidacionId])
+}
+
+// Uso del saldo: como medio de pago (PAGO, pagoId) o como descuento en una factura nueva (DESCUENTO). Se revierte con revertidaEn, no se borra.
+model AplicacionBeneficio {
+  id             String                   @id @default(cuid())
+  organizationId String
+  organization   Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  convenioId     String
+  facturaId      String
+  forma          FormaAplicacionBeneficio
+  pagoId         String?                  @unique
+  valor          Int
+  revertidaEn    DateTime?
+  creadoPorId    String?
+  creadoEn       DateTime                 @default(now())
+
+  @@index([organizationId, convenioId])
+  @@index([facturaId])
+}

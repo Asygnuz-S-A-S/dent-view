@@ -112,7 +112,7 @@ test("admin: indicadores y gestión sin perder ítems del menú", async ({ brows
     for (const t of ["Ingresos del mes", "Informes en borrador", "Cartera"]) await expect(page.locator("main").getByText(t).first()).toBeVisible();
     for (const h of ["/usuarios", "/catalogo", "/ajustes", "/reportes"]) await expect(page.locator(`main a[href="${h}"]`)).toHaveCount(1);
     const esperado = ["inicio", "pacientes", "ordenes", "agenda", "remisiones", "estudios", "cargar", "informes", "seguimiento", "seguimiento-doctores", "doctores",
-      "facturacion", "cartera", "presupuestos", "reportes", "catalogo", "convenios", "usuarios", "ajustes", "ingesta", "integraciones", "notificaciones", "cumplimiento", "proteccion-datos"].map((m) => `/${m}`);
+      "facturacion", "cartera", "presupuestos", "reportes", "catalogo", "convenios", "convenios/beneficios", "usuarios", "ajustes", "ingesta", "integraciones", "notificaciones", "cumplimiento", "proteccion-datos"].map((m) => `/${m}`);
     const hrefs = await page.locator("[data-sidebar=menu] a[href^='/']").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
     expect([...hrefs].sort()).toEqual([...esperado].sort());
   });

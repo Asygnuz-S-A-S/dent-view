@@ -7,6 +7,8 @@ import { cargarTarifasDoctor } from "@/lib/precios-datos";
 import { ADMIN } from "@/lib/roles";
 import { exigirContexto } from "@/lib/sesion";
 import { EncabezadoPagina } from "@/components/comunes/encabezado-pagina";
+import { Button } from "@/components/ui/button";
+import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +28,7 @@ export default async function Convenios({ searchParams }: { searchParams: Promis
 
   return (
     <div className="space-y-6">
-      <EncabezadoPagina titulo="Convenios y tarifas" descripcion="Precios especiales por convenio o por doctor remitente. La tarifa del doctor tiene prioridad sobre la del convenio." />
+      <EncabezadoPagina titulo="Convenios y tarifas" descripcion="Precios especiales por convenio o por doctor remitente. La tarifa del doctor tiene prioridad sobre la del convenio." acciones={<Button variant="outline" asChild><Link href="/convenios/beneficios">Beneficios por volumen</Link></Button>} />
       <Tabs defaultValue={tab === "doctores" ? "doctores" : "convenios"} className="space-y-4">
         <TabsList>
           <TabsTrigger value="convenios">Convenios</TabsTrigger>

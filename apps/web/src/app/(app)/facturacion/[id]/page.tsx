@@ -2,6 +2,7 @@
 import { prisma } from "@dent-view/db";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AplicarSaldoConvenioBoton } from "@/components/facturacion/aplicar-saldo-convenio";
 import { AnularPagoBoton, AplicarAnticipoBoton } from "@/components/facturacion/acciones-pago";
 import { BloqueFev } from "@/components/facturacion/bloque-fev";
 import { AccionesFactura } from "@/components/facturacion/acciones-factura";
@@ -9,6 +10,9 @@ import { LinksPago } from "@/components/facturacion/links-pago";
 import { BadgeCuenta, estadoCuenta } from "@/components/comunes/estado-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { beneficioDePagador } from "@/lib/convenio-beneficio-datos";
+import { totalesConvenio } from "@/lib/convenio-beneficio-servidor";
 import { aCargoDe, nombresDoctores } from "@/lib/facturacion-datos";
 import { ETIQUETA_MEDIO, numeroFactura, saldo, totalPagado } from "@/lib/facturacion";
 import { estadoEfectivoLink, linkActivo } from "@/lib/pagos/decision";
@@ -39,6 +43,10 @@ export default async function DetalleFactura({ params }: { params: Promise<{ id:
     prisma.linkPago.findMany({ where: { facturaId: f.id, organizationId: ctx.organizationId }, include: { pasarela: { select: { proveedor: true } } }, orderBy: { creadoEn: "desc" } }),
     f.pacienteId && f.estado === "ABIERTA" ? prisma.anticipo.findMany({ where: { organizationId: ctx.organizationId, pacienteId: f.pacienteId, estado: "DISPONIBLE" }, orderBy: { creadoEn: "asc" } }) : [],
   ]);
+  // Convenio por volumen: el aviso lo ven recepción y admin; el saldo y su aplicación, solo admin.
+  const beneficio = await beneficioDePagador(ctx.organizationId, { convenioId: f.convenioId, doctorId: f.responsable === "DOCTOR" ? f.responsableId : null });
+  const saldoConvenio = beneficio && ctx.rol === "admin_tenant" ? (await totalesConvenio(prisma, ctx.organizationId, beneficio.convenioId)).disponible : 0;
+  const descuentoVolumen = f.items.reduce((t, i) => t + i.descuento, 0);
   // Lo ya comprometido en links activos no se puede volver a cobrar: evita pagar dos veces la misma deuda.
   const disponible = pendiente - links.filter((l) => linkActivo(l)).reduce((t, l) => t + l.monto, 0);
 
@@ -49,6 +57,7 @@ export default async function DetalleFactura({ params }: { params: Promise<{ id:
           <div className="flex items-center gap-3">
             <h1 className="text-2xl font-semibold tracking-tight">Cuenta de cobro {numeroFactura(f.numero)}</h1>
             <BadgeCuenta estado={estadoCuenta(f)} />
+            {beneficio && <Badge variant="info">Convenio con beneficio por volumen</Badge>}
           </div>
           <p className="text-sm text-muted-foreground">
             A cargo de: <span className="font-medium capitalize text-foreground">{aCargoDe(f, doctores, pacienteNombre)}</span> · {fecha(f.fecha)}
@@ -76,6 +85,7 @@ export default async function DetalleFactura({ params }: { params: Promise<{ id:
                 <TableHead className="pl-6">Descripción</TableHead>
                 <TableHead className="text-right">Cant.</TableHead>
                 <TableHead className="text-right">Valor</TableHead>
+                {descuentoVolumen > 0 && <TableHead className="text-right">Descuento por volumen</TableHead>}
                 <TableHead className="pr-6 text-right">Subtotal</TableHead>
               </TableRow>
             </TableHeader>
@@ -85,21 +95,32 @@ export default async function DetalleFactura({ params }: { params: Promise<{ id:
                   <TableCell className="pl-6">{i.descripcion}</TableCell>
                   <TableCell className="text-right">{i.cantidad}</TableCell>
                   <TableCell className="text-right">{cop(i.valorUnitario)}</TableCell>
-                  <TableCell className="pr-6 text-right">{cop(i.cantidad * i.valorUnitario)}</TableCell>
+                  {descuentoVolumen > 0 && <TableCell className="text-right">{i.descuento > 0 ? `-${cop(i.descuento)}` : "—"}</TableCell>}
+                  <TableCell className="pr-6 text-right">{cop(i.cantidad * i.valorUnitario - i.descuento)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
             <TableFooter>
-              <TableRow><TableCell colSpan={3} className="pl-6">Total</TableCell><TableCell className="pr-6 text-right">{cop(f.total)}</TableCell></TableRow>
-              <TableRow><TableCell colSpan={3} className="pl-6">Abonado</TableCell><TableCell className="pr-6 text-right">{cop(totalPagado(f.pagos))}</TableCell></TableRow>
-              {f.notasCredito.length > 0 && <TableRow><TableCell colSpan={3} className="pl-6">Notas crédito (ya descontadas del total)</TableCell><TableCell className="pr-6 text-right">{cop(f.notasCredito.reduce((t, n) => t + n.valor, 0))}</TableCell></TableRow>}
-              <TableRow><TableCell colSpan={3} className="pl-6">Saldo</TableCell><TableCell className="pr-6 text-right">{f.estado === "ANULADA" ? "—" : pendiente < 0 ? `${cop(-pendiente)} a favor` : cop(pendiente)}</TableCell></TableRow>
+              <TableRow><TableCell colSpan={descuentoVolumen > 0 ? 4 : 3} className="pl-6">Total</TableCell><TableCell className="pr-6 text-right">{cop(f.total)}</TableCell></TableRow>
+              <TableRow><TableCell colSpan={descuentoVolumen > 0 ? 4 : 3} className="pl-6">Abonado</TableCell><TableCell className="pr-6 text-right">{cop(totalPagado(f.pagos))}</TableCell></TableRow>
+              {f.notasCredito.length > 0 && <TableRow><TableCell colSpan={descuentoVolumen > 0 ? 4 : 3} className="pl-6">Notas crédito (ya descontadas del total)</TableCell><TableCell className="pr-6 text-right">{cop(f.notasCredito.reduce((t, n) => t + n.valor, 0))}</TableCell></TableRow>}
+              <TableRow><TableCell colSpan={descuentoVolumen > 0 ? 4 : 3} className="pl-6">Saldo</TableCell><TableCell className="pr-6 text-right">{f.estado === "ANULADA" ? "—" : pendiente < 0 ? `${cop(-pendiente)} a favor` : cop(pendiente)}</TableCell></TableRow>
             </TableFooter>
           </Table>
         </CardContent>
       </Card>
 
       <BloqueFev facturaId={f.id} />
+
+      {beneficio?.entrega === "SALDO_A_FAVOR" && ctx.rol === "admin_tenant" && f.estado === "ABIERTA" && saldoConvenio > 0 && pendiente > 0 && (
+        <Card className="py-0">
+          <CardHeader className="pt-6"><CardTitle>Saldo del convenio por volumen</CardTitle></CardHeader>
+          <CardContent className="flex flex-wrap items-center justify-between gap-4 px-6 pb-6 text-sm">
+            <span>Saldo disponible del pagador: {cop(saldoConvenio)}. Se usa como medio de pago por lo que alcance.</span>
+            <AplicarSaldoConvenioBoton facturaId={f.id} />
+          </CardContent>
+        </Card>
+      )}
 
       {anticipos.length > 0 && (
         <Card className="py-0">
