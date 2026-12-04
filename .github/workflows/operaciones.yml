@@ -114,6 +114,14 @@ jobs:
       - uses: google-github-actions/setup-gcloud@v2
 
       # ---------------------------------------------------------------- diagnostico
+      # Cada corrida crea una llave nueva en el perfil OS Login de la cuenta de servicio; si se acumulan, la VM rechaza las nuevas (publickey).
+      - name: Limpiar llaves SSH viejas de OS Login
+        run: |
+          for fp in $(gcloud compute os-login ssh-keys list --format='value(fingerprint)' 2>/dev/null); do
+            gcloud compute os-login ssh-keys remove --key="$fp" --quiet >/dev/null 2>&1 || true
+          done
+          echo "Llaves restantes: $(gcloud compute os-login ssh-keys list --format='value(fingerprint)' 2>/dev/null | wc -l)"
+
       - name: Diagnóstico
         if: steps.pedido.outputs.op == 'diagnostico'
         run: |
