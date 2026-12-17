@@ -263,9 +263,9 @@ Corre en la PC del centro (Node 24, sin dependencias). Vigila las carpetas donde
 
 - **Hosting:** una VM de GCP, proyecto `dent-view-asygnuz`, zona `us-east1-b`. Nombre de la VM: `dent-view`. Tipo `e2-small` (2 GB de RAM), disco de 30 GB, con swap de 2 GB.
 - **Dominio:** `dentview.asygnuz.com`, apuntando a la IP estática reservada `dent-view-ip`.
-- **Despliegue:** cada push a `main` ejecuta `.github/workflows/desplegar.yml`: pruebas, empaquetado, copia a la VM por `gcloud compute scp`, build y `docker compose up -d`, y verificación de que el sitio sirve el commit esperado. Las credenciales van por Workload Identity Federation; los secretos viven solo en `infra/.env` de la VM.
-- **Operaciones:** `.github/workflows/operaciones.yml` ejecuta pedidos de `infra/operaciones/pedido.json` (diagnóstico, respaldo, reiniciar demo, restablecer 2FA). Ver `infra/operaciones/README.md`.
-- **Salud:** `.github/workflows/salud.yml` revisa producción cada 15 minutos. Si falla, el job falla y avisa por correo; tras dos chequeos seguidos fallidos abre (o actualiza) un issue "Caída de producción", que se cierra solo al recuperarse. Un fallo aislado durante un despliegue es esperado.
+- **Despliegue:** manual (Actions > Desplegar a GCP > Run workflow), con `.github/workflows/desplegar.yml`: pruebas, empaquetado, copia a la VM por `gcloud compute scp`, build y `docker compose up -d`, y verificación de que el sitio sirve el commit esperado. Las credenciales van por Workload Identity Federation; los secretos viven solo en `infra/.env` de la VM.
+- **Operaciones:** `.github/workflows/operaciones.yml` ejecuta a mano pedidos de `infra/operaciones/pedido.json` (diagnóstico, respaldo, reiniciar demo, restablecer 2FA). Ver `infra/operaciones/README.md`.
+- **Salud:** `.github/workflows/salud.yml` revisa producción cuando se lanza a mano. Si falla, el job falla y avisa por correo; tras dos chequeos seguidos fallidos abre (o actualiza) un issue "Caída de producción", que se cierra solo al recuperarse. Un fallo aislado durante un despliegue es esperado.
 - **Respaldos:** `pg_dump` de `dentview` y `orthanc`, guardados en `/opt/backups` (modo 700) y verificados con `pg_restore --list`. Además, snapshots del disco de arranque.
 - **Limpieza:** cron semanal `/etc/cron.d/dent-view-prune` (`docker builder prune -af`). Sin esta limpieza, el caché de build crece con cada despliegue.
 

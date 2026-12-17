@@ -1,10 +1,10 @@
 # Operaciones de producción
 
-Workflows: `.github/workflows/operaciones.yml` (diagnóstico, respaldo, reinicio de demo, restablecer 2FA, respaldo diario) y `.github/workflows/salud.yml` (chequeo cada 15 min). Todo corre en GitHub Actions con la misma autenticación que `desplegar.yml` (Workload Identity Federation, rama `main`) y entra a la VM con `gcloud compute ssh`.
+Workflows: `.github/workflows/operaciones.yml` (diagnóstico, respaldo, reinicio de demo, restablecer 2FA) y `.github/workflows/salud.yml` (chequeo de la web). Ninguno corre solo: se lanzan a mano en Actions > Run workflow. Todo corre en GitHub Actions con la misma autenticación que `desplegar.yml` (Workload Identity Federation, rama `main`) y entra a la VM con `gcloud compute ssh`.
 
 ## Cómo pedir una operación
 
-**A. Por archivo (camino normal).** Edita `infra/operaciones/pedido.json` (formato `{ "operacion", "confirmar", "parametros" }`), commit y push a `main`. Solo un cambio en ese archivo dispara el workflow. Los `pedido.ejemplo-*.json` se ignoran: cópialos sobre `pedido.json`.
+**A. Parámetros por archivo.** Para las operaciones que llevan parámetros, edita `infra/operaciones/pedido.json` (formato `{ "operacion", "confirmar", "parametros" }`), commit y push a `main`, y luego lanza el workflow a mano: el push ya no lo dispara. Los `pedido.ejemplo-*.json` se ignoran: cópialos sobre `pedido.json`.
 
 | Operación | Pedido | Qué hace |
 |---|---|---|
@@ -15,7 +15,7 @@ Workflows: `.github/workflows/operaciones.yml` (diagnóstico, respaldo, reinicio
 
 **B. Desde Actions.** Pestaña Actions > Operaciones > Run workflow: elige `operacion` y, para `reiniciar-demo`, escribe `REINICIAR-DEMO` en `confirmar` (para `restablecer-2fa`, `RESTABLECER-2FA`). Los parámetros (correo, nombre, hash) siempre se leen de `pedido.json` en `main`.
 
-**Respaldo diario:** 06:30 UTC (01:30 Bogotá), operación `respaldo`.
+**Respaldo:** no hay respaldo automático. Lanza la operación `respaldo` a mano.
 
 ## Reiniciar demo
 
@@ -99,11 +99,11 @@ Sin esto el paso de snapshot falla con un mensaje claro y el job termina en rojo
 ## Checklist de la primera ejecución
 
 1. Conceder el rol de snapshots (arriba).
-2. Dejar `pedido.json` en `diagnostico` y hacer push (o Run workflow): revisar que todo salga y que `CRON_SECRET`/`MIGRATE_DATABASE_URL` den `true`.
+2. Dejar `pedido.json` en `diagnostico` y lanzarlo con Run workflow: revisar que todo salga y que `CRON_SECRET`/`MIGRATE_DATABASE_URL` den `true`.
 3. Pedir `respaldo`: revisar tamaños en el resumen, PASO en las dos partes, y que aparezca el snapshot en GCP.
 4. Probar una restauración en local (arriba) con ese dump.
 5. Recién entonces, `reiniciar-demo` (cuando exista `scripts/demo/index.ts` en `main`).
-6. Revisar que el cron `salud.yml` corra (Actions > Salud) y que lleguen los correos de fallas (notificaciones de Actions activas).
+6. Lanzar `salud.yml` a mano (Actions > Salud) y que lleguen los correos de fallas (notificaciones de Actions activas).
 
 ## Notas de seguridad
 
