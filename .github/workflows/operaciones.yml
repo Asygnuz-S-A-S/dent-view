@@ -1,5 +1,5 @@
 # Operaciones puntuales en producción desde el repo: diagnostico | respaldo | reiniciar-demo | restablecer-2fa | crear-superadmin.
-# Disparadores: pestaña Actions (workflow_dispatch), un push a main que cambie infra/operaciones/pedido.json, o el respaldo diario.
+# Solo manual: pestaña Actions (workflow_dispatch). No hay respaldo automático: hay que lanzar `respaldo` a mano.
 # Guía de uso, restauración e IAM: infra/operaciones/README.md.
 #
 # Contrato con el script de demo (apps/web/scripts/demo/index.ts, lo escribe otro agente), ejecutado en el runner con `npx tsx`:
@@ -22,12 +22,6 @@ on:
         description: 'reiniciar-demo: escribe REINICIAR-DEMO; restablecer-2fa: escribe RESTABLECER-2FA; crear-superadmin: escribe CREAR-SUPERADMIN (los parámetros salen de infra/operaciones/pedido.json)'
         type: string
         default: ''
-  push:
-    branches: [main]
-    paths:
-      - infra/operaciones/pedido.json
-  schedule:
-    - cron: '30 6 * * *' # respaldo diario: 06:30 UTC = 01:30 Bogotá
 
 # Mismo grupo que desplegar: nunca corren a la vez. Ojo: GitHub conserva un solo pendiente por grupo.
 concurrency:

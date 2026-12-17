@@ -1,10 +1,8 @@
-# Cada push a main despliega a la VM de GCP (dent-view-asygnuz). Sin claves: Workload Identity Federation,
+# Solo manual (Actions > Run workflow, rama main): despliega a la VM de GCP (dent-view-asygnuz). Sin claves: Workload Identity Federation,
 # restringida a este repo y a la rama main. Los secretos de producción viven solo en la VM (infra/.env).
 name: Desplegar a GCP
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 concurrency:

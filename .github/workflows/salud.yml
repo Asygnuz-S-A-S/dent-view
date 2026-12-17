@@ -1,12 +1,10 @@
-# Chequeo de salud de producción cada 15 min. Si falla, el job falla (GitHub avisa por correo a quien tenga notificaciones de Actions)
+# Chequeo de salud de producción, solo manual (Actions > Run workflow). Si falla, el job falla (GitHub avisa por correo a quien tenga notificaciones de Actions)
 # y tras 2 chequeos seguidos fallidos abre/actualiza UN issue "Caída de producción" (se cierra solo al recuperarse).
 # Sin concurrency compartida con desplegar a propósito: un grupo común podría descartar un despliegue pendiente. Durante un despliegue
 # puede haber 1 falla transitoria; por eso el issue exige 2 seguidas.
 name: Salud
 
 on:
-  schedule:
-    - cron: '*/15 * * * *'
   workflow_dispatch:
 
 concurrency:
