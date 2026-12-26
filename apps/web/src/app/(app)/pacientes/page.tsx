@@ -1,6 +1,7 @@
 import { prisma } from "@dent-view/db";
 import { CalendarPlus, ClipboardPlus, Eye, MoreHorizontal, TriangleAlert, UserRound } from "lucide-react";
 import Link from "next/link";
+import { ViewTransition } from "react";
 import { PacienteDialog } from "@/components/pacientes/paciente-dialog";
 import { FiltrosPacientesForm } from "@/components/pacientes/filtros-pacientes";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -110,7 +111,9 @@ export default async function Pacientes({ searchParams }: { searchParams: Promis
                             <AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">{iniciales(p.nombre)}</AvatarFallback>
                           </Avatar>
                           <div className="min-w-0">
-                            <span className="block md:truncate max-md:whitespace-normal max-md:break-words">{p.nombre}</span>
+                            <ViewTransition name={`paciente-${p.id}`} default="none" share="vt-viaje">
+                              <span className="block w-fit max-w-full capitalize md:truncate max-md:whitespace-normal max-md:break-words">{p.nombre.toLowerCase()}</span>
+                            </ViewTransition>
                             {/* En móvil se pliegan aquí las columnas que se ocultan. */}
                             <span className="block text-xs font-normal text-muted-foreground lg:hidden">{p.persona.tipoDocumento} {p.persona.numeroDocumento}{docs.length ? ` · ${docs.map((d) => d.name).join(", ")}` : ""}</span>
                             {pendiente && <Badge variant="outline" className="mt-1 max-md:h-auto max-md:whitespace-normal">Estudio pendiente</Badge>}

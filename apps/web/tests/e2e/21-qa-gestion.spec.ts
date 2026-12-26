@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { authFile } from "./helpers";
+import { abrirPestana, authFile } from "./helpers";
 import { sesionQa, sql } from "./qa-usuarios";
 
 // QA de gestión diaria: carrera de citas por API, anticipos, anulación de pagos y permisos clínicos de recepción.
@@ -167,7 +167,7 @@ test.describe("recepción en lo clínico del paciente", () => {
     const texto = `QA21 nota ${SUFIJO}`;
     try {
       await page.goto(`/pacientes/${paciente}`);
-      await page.getByRole("tab", { name: /Módulo clínico/ }).click();
+      await abrirPestana(page, /Módulo clínico/);
       await page.getByRole("tab", { name: /Notas clínicas/ }).click();
       await page.getByLabel("Nueva nota clínica").fill(texto);
       await page.getByRole("button", { name: "Agregar nota" }).click();

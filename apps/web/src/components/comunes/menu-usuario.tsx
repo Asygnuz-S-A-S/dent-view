@@ -1,0 +1,56 @@
+"use client";
+
+import { ChevronDown, CircleUser, LogOut } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { SelectorTema } from "@/components/comunes/selector-tema";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { authClient } from "@/lib/auth-client";
+
+const iniciales = (s: string) =>
+  s.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("");
+
+export function MenuUsuario({ nombre, correo }: { nombre: string; correo: string }) {
+  const router = useRouter();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" className="min-h-11 min-w-11 gap-2 px-1 lg:pr-2" aria-label={`Cuenta de ${nombre}`}>
+          <Avatar className="size-8">
+            <AvatarFallback>{iniciales(nombre)}</AvatarFallback>
+          </Avatar>
+          <span className="hidden max-w-40 truncate lg:inline">{nombre}</span>
+          <ChevronDown className="hidden text-muted-foreground lg:block" aria-hidden />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="min-w-56" align="end">
+        <DropdownMenuLabel className="font-normal">{correo}</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/perfil"><CircleUser /> Mi perfil</Link>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <SelectorTema />
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onSelect={async () => {
+            await authClient.signOut();
+            router.push("/ingresar");
+            router.refresh();
+          }}
+        >
+          <LogOut /> Salir
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

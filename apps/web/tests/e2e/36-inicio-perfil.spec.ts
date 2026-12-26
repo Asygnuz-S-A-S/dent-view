@@ -11,6 +11,7 @@ const NOMBRE = { radex: `QA36 Radex ${S}`, odonto: `QA36 Odonto ${S}`, lab: `QA3
 const MARCAS = [`QA-M5-NOTA-${S}`, `QA-M5-OBS-${S}`, `QA-M5-HALL-${S}`, `QA-M5-IMP-${S}`, "Z999"];
 const ids = { radex: `q36r${S}`, odonto: `q36o${S}`, lab: `q36l${S}`, doc2: `q36d${S}` };
 const sesiones: Record<string, string> = {};
+const UID = { propio: `2.25.36${S}1`, ajeno: `2.25.36${S}2` };
 let base = "";
 
 const q = (slug: string) => sql(`SELECT id FROM "Organization" WHERE slug='${slug}';`);
@@ -28,6 +29,7 @@ test.beforeAll(async ({ browser, baseURL }) => {
   const salaOdonto = sql(`SELECT id FROM "Sala" WHERE "organizationId"='${odonto}' LIMIT 1;`);
   const doctor2 = sql(`SELECT id FROM "User" WHERE email='qa-doctor2@radex.demo';`);
   const espOdonto = sql(`SELECT id FROM "User" WHERE email='qa-especialista@odonto.qa';`);
+  const doctor1 = sql(`SELECT id FROM "User" WHERE email='doctor@pepito.demo';`);
   sql(`${paciente("radex", radex)} ${paciente("odonto", odonto)} ${paciente("lab", lab)} ${paciente("doc2", radex)}
     INSERT INTO "Cita"(id,"organizationId","salaId","pacienteId",inicio,fin,estado,notas) VALUES ('c36r${S}','${radex}','${salaRadex}','${ids.radex}',now(),now()+interval '30 min','PROGRAMADA','QA-M5-NOTA-${S}');
     INSERT INTO "Persona"(id,"tipoDocumento","numeroDocumento",nombre) VALUES ('pq36x${S}','CC','36${S}x','${LARGO}');
@@ -41,11 +43,13 @@ test.beforeAll(async ({ browser, baseURL }) => {
     INSERT INTO "Informe"(id,"organizationId","grupoId","pacienteId",estado,hallazgos,impresion,"actualizadoEn") VALUES ('i36${S}','${radex}','g36${S}','${ids.radex}','BORRADOR','QA-M5-HALL-${S}','QA-M5-IMP-${S}',now());
     INSERT INTO "Factura"(id,"organizationId",numero,"pacienteId",total,estado,fecha)
       SELECT 'f36${S}','${radex}',COALESCE(MAX(numero),0)+1,'${ids.radex}',50000,'ABIERTA',now() FROM "Factura" WHERE "organizationId"='${radex}';
+    INSERT INTO "Estudio"(id,"organizationId","pacienteId","doctorRemitenteId","studyInstanceUid","orthancId",estado,"actualizadoEn") VALUES
+      ('e36a${S}','${radex}','${ids.radex}','${doctor1}','${UID.propio}','o36a${S}','PUBLICADO',now()),('e36b${S}','${radex}','${ids.doc2}','${doctor2}','${UID.ajeno}','o36b${S}','PUBLICADO',now());
     INSERT INTO "CasoLaboratorio"(id,"organizationId","pacienteId",laboratorio,tipo,estado) VALUES ('l36a${S}','${lab}','${ids.lab}','QA','Corona','PENDIENTE'),('l36b${S}','${lab}','${ids.lab}','QA','Puente','ENVIADO');`);
 });
 
 test.afterAll(() => {
-  sql(`DELETE FROM "CasoLaboratorio" WHERE id LIKE 'l36_${S}'; DELETE FROM "Factura" WHERE id='f36${S}'; DELETE FROM "Informe" WHERE id='i36${S}';
+  sql(`DELETE FROM "Estudio" WHERE id IN ('e36a${S}','e36b${S}'); DELETE FROM "CasoLaboratorio" WHERE id LIKE 'l36_${S}'; DELETE FROM "Factura" WHERE id='f36${S}'; DELETE FROM "Informe" WHERE id='i36${S}';
     DELETE FROM "Orden" WHERE id IN ('o36r${S}','o36d${S}'); DELETE FROM "Cita" WHERE id IN ('c36r${S}','c36o${S}','c36x${S}');
     DELETE FROM "PacienteTenant" WHERE id IN (${[...Object.values(ids), `q36x${S}`].map((i) => `'${i}'`).join(",")});
     DELETE FROM "Persona" WHERE id IN (${[...Object.values(ids).map((i) => `p${i}`), `pq36x${S}`].map((i) => `'${i}'`).join(",")});`);
@@ -65,14 +69,14 @@ test("especialista odontológico: agenda de hoy sin clic y accesos en 1 clic", a
     await expect(page.getByRole("heading", { name: "Tu agenda de hoy" })).toBeVisible();
     await expect(page.getByText(NOMBRE.odonto, { exact: false }).first()).toBeVisible();
     for (const h of ["/pacientes", "/planes", "/perfil"]) await expect(page.locator(`main a[href="${h}"]`)).toHaveCount(1);
-    await expect(page.locator(`main a[href="/pacientes/${ids.odonto}?tab=evolucion"]`)).toHaveCount(1);
+    await expect(page.locator(`main a[href="/pacientes/${ids.odonto}?tab=evolucion#secciones"]`)).toHaveCount(1);
     const principales = await page.locator("[data-sidebar=menu]:not(#menu-mas) a[href^='/']").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
     expect(principales.length).toBeLessThanOrEqual(7);
     const i = (h: string) => principales.indexOf(h);
     expect(i("/agenda")).toBeGreaterThanOrEqual(0); expect(i("/agenda")).toBeLessThanOrEqual(2);
     expect(i("/pacientes")).toBeGreaterThanOrEqual(0); expect(i("/pacientes")).toBeLessThanOrEqual(2);
     // De /inicio a la evolución del paciente: 1 clic, con la pestaña ya seleccionada.
-    await page.locator(`main a[href="/pacientes/${ids.odonto}?tab=evolucion"]`).click();
+    await page.locator(`main a[href="/pacientes/${ids.odonto}?tab=evolucion#secciones"]`).click();
     await expect(page).toHaveURL(new RegExp(`/pacientes/${ids.odonto}`));
     await expect(page.getByRole("tab", { name: "Evolución" })).toHaveAttribute("aria-selected", "true");
   });
@@ -135,6 +139,37 @@ test("dos remitentes del mismo centro no ven datos del otro", async ({ browser }
     await expect(page.getByText(/Solicitada\s*1\b/).first()).toBeVisible();
     expect((await htmlDe(c, "/inicio")).toLowerCase()).not.toContain(NOMBRE.radex.toLowerCase());
   });
+});
+
+test("el remitente ve sus estudios publicados con «Abrir visor» y no los de otro doctor", async ({ browser }) => {
+  await con(browser, authFile("doctor"), async (c) => {
+    const page = await c.newPage();
+    await page.goto("/inicio");
+    await expect(page.getByRole("heading", { name: "Tus estudios publicados" })).toBeVisible();
+    await expect(page.locator(`main a[href="/visor/viewer?StudyInstanceUIDs=${UID.propio}"]`)).toHaveCount(1);
+    expect(await htmlDe(c, "/inicio")).not.toContain(UID.ajeno);
+  });
+  await con(browser, sesiones.doctor2!, async (c) => {
+    const html = await htmlDe(c, "/inicio");
+    expect(html).toContain(UID.ajeno);
+    expect(html).not.toContain(UID.propio);
+  });
+});
+
+test("un solo botón relleno en /inicio para cada rol", async ({ browser }) => {
+  const perfiles: [string, string, string][] = [
+    ["admin", authFile("admin"), "Nueva orden"], ["recepción", sesiones.recepcion!, "Nueva orden"],
+    ["especialista", sesiones.especialistaOdonto!, "Registrar evolución"], ["remitente", authFile("doctor"), "Nueva orden"],
+  ];
+  for (const [nombre, estado, texto] of perfiles) {
+    await con(browser, estado, async (c) => {
+      const page = await c.newPage();
+      await page.goto("/inicio");
+      const rellenos = page.locator("main [data-slot=button][data-variant=default]:visible");
+      await expect(rellenos, nombre).toHaveCount(1);
+      await expect(rellenos, nombre).toHaveText(texto);
+    });
+  }
 });
 
 test("laboratorio dental: trabajos por estado sin agenda, estudios, informes ni planes", async ({ browser }) => {
@@ -216,6 +251,7 @@ for (const esquema of ["light", "dark"] as const) {
         await page.goto("/inicio");
         await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
         if (estado === sesiones.recepcion) await expect(page.getByRole("listitem").filter({ hasText: LARGO.toLowerCase() }).getByRole("button", { name: /Llegó: marcar llegada/ })).toBeVisible();
+        if (estado === sesiones.recepcion) await expect(page.getByRole("button", { name: /Llegó: marcar llegada/ }).first()).toBeInViewport();
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       }, { viewport: { width: 390, height: 844 }, colorScheme: esquema });
     }

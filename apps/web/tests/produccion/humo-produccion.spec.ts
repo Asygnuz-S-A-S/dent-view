@@ -5,6 +5,7 @@ import {
   ahoraQA, anotarTiempo, authFile, CLAVES, cop, credencial, contextoDe, dormir, FRANJAS, guardarEstado, leerEstado, loginUI, registrar,
   sinScrollHorizontal, tiemposNavegacion, URL_PROD, vigilar, type Clave,
 } from "./helpers";
+import { abrirPestana } from "../e2e/helpers";
 
 // Suite de humo contra PRODUCCION. Las sesiones vienen del proyecto "setup" (un login por usuario).
 // Nada de lo que escribe esta suite borra o edita datos existentes; lo que crea lleva "QA PRUEBA <fecha hora>" y queda en .auth/registros-qa.ndjson.
@@ -148,7 +149,7 @@ test.describe("B) login", () => {
     expect(await loginUI(p, "ALEJANDRO_ADMIN")).toBe(200);
     await p.waitForURL(/\/inicio/);
     const cookies = await ctx.cookies();
-    await p.locator('[data-sidebar="footer"] [data-sidebar="menu-button"]').click();
+    await p.locator("header").getByRole("button", { name: /^Cuenta de / }).click();
     await p.getByRole("menuitem", { name: /Salir/ }).click();
     await expect(p).toHaveURL(/\/ingresar/);
     const reutilizada = await browser.newContext({ storageState: { cookies, origins: [] } });
@@ -292,9 +293,9 @@ test.describe("D) recorrido de lectura como admin de Lumia", () => {
     await page.goto("/pacientes");
     await page.locator('main a[href^="/pacientes/"]').first().click();
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    for (const t of [/^Resumen/, /^Estudios/, /^Órdenes/, /^Cartera/, /^Hoja de vida/]) await expect(page.getByRole("tab", { name: t })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Contactos y equipo" })).toBeVisible();
     for (const t of [/^Estudios/, /^Órdenes/, /^Cartera/, /^Hoja de vida/]) {
-      await page.getByRole("tab", { name: t }).click();
+      await abrirPestana(page, t);
       await expect(page.getByRole("tabpanel").first()).toBeVisible();
       await expect(page.getByText(PAGINA_ERROR)).toHaveCount(0);
     }
@@ -715,7 +716,7 @@ test.describe.serial("F2) Clinica Aurora (odontologica): paciente, cita y notas 
     const e = leerEstado();
     const abrirNotas = async (page: Page) => {
       await page.goto(`/pacientes/${e.auroraPaciente}`);
-      await page.getByRole("tab", { name: /Módulo clínico/ }).click();
+      await abrirPestana(page, /Módulo clínico/);
       await page.getByRole("tab", { name: /Notas clínicas/ }).click();
     };
     const paula = await contextoDe(browser, "AURORA_PAULA");

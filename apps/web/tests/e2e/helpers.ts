@@ -25,3 +25,14 @@ export async function sinErrorDeApp(page: Page) {
   await expect(page.getByText(/Application error/i)).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
 }
+
+/** Abre una sección de la ficha, esté en la barra o dentro de «Más secciones». */
+export async function abrirPestana(page: Page, nombre: string | RegExp) {
+  const barra = page.getByRole("tablist", { name: "Secciones del paciente" });
+  await expect(barra).toBeVisible();
+  const tab = barra.getByRole("tab", { name: nombre });
+  if (await tab.count()) return tab.click();
+  await page.getByRole("button", { name: "Más secciones" }).click();
+  await page.getByRole("menuitem", { name: nombre }).click();
+  await expect(tab).toHaveAttribute("aria-selected", "true");
+}

@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { authFile, leerEstado } from "./helpers";
+import { abrirPestana, authFile, leerEstado } from "./helpers";
 import { enlaceResultadosValido, sesionQa, sql } from "./qa-usuarios";
 
 test.use({ storageState: authFile("admin") });
@@ -68,6 +68,16 @@ const recorrerPestanas = async (page: Page) => {
   const n = await tabs.count();
   for (let i = 0; i < n; i++) {
     await tabs.nth(i).click();
+    await sinDesbordeDeTablas(page);
+  }
+  // La ficha guarda parte de sus secciones en «Más secciones».
+  const mas = page.getByRole("button", { name: "Más secciones" });
+  if (!(await mas.count())) return;
+  await mas.click();
+  const resto = await page.getByRole("menuitem").allInnerTexts();
+  await page.keyboard.press("Escape");
+  for (const nombre of resto) {
+    await abrirPestana(page, nombre);
     await sinDesbordeDeTablas(page);
   }
 };

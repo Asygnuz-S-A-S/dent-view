@@ -118,7 +118,7 @@
     --sombra-xs: 0 0 0 1px oklch(0.21 0.015 255 / 4%), 0 1px 2px oklch(0.21 0.015 255 / 6%);
     --sombra-sm: 0 1px 3px oklch(0.21 0.015 255 / 8%), 0 4px 12px oklch(0.21 0.015 255 / 5%);
     --sombra-md: 0 2px 6px oklch(0.21 0.015 255 / 6%), 0 12px 32px oklch(0.21 0.015 255 / 10%);
-    --sidebar: var(--background);
+    --sidebar: var(--card);
     --sidebar-foreground: oklch(0.21 0.015 255);
     --sidebar-primary: var(--primary);
     --sidebar-primary-foreground: oklch(0.985 0 0);
@@ -177,7 +177,7 @@
     --violet: oklch(0.74 0.18 300);
     --violet-soft: oklch(0.3 0.06 300);
     --violet-ink: oklch(0.86 0.1 300);
-    --sidebar: var(--background);
+    --sidebar: var(--card);
     --sidebar-foreground: oklch(0.985 0 0);
     --sidebar-primary: var(--primary);
     --sidebar-primary-foreground: var(--primary-foreground);
@@ -269,6 +269,31 @@ html:has(.vidrio-grueso[data-state=open]) .vidrio,
     --tw-exit-translate-x: 0; --tw-exit-translate-y: 0; --tw-exit-scale: 1;
     animation-duration: 150ms !important;
   }
+}
+/* View Transitions (React <ViewTransition default="none">): nunca bloquean el clic. */
+::view-transition { pointer-events: none; }
+::view-transition-group(.vt-fundido), ::view-transition-old(.vt-fundido), ::view-transition-new(.vt-fundido) { animation-duration: 200ms; }
+::view-transition-group(.vt-viaje), ::view-transition-old(.vt-viaje), ::view-transition-new(.vt-viaje) {
+  animation-duration: 350ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+/* Encabezado anclado: queda quieto y por encima de lo que viaja. */
+.encabezado-anclado { view-transition-name: encabezado; }
+::view-transition-group(encabezado) { animation: none; z-index: 100; }
+::view-transition-old(encabezado) { display: none; }
+::view-transition-new(encabezado) { animation: none; }
+/* El selector * de arriba no alcanza los pseudo-elementos de la transición. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+  }
+}
+/* Magnificación tipo dock: el apuntado 1.25 y sus vecinos 1.1. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .dock-lupa > * { transition: scale 150ms cubic-bezier(0.2, 0, 0, 1), color 150ms, background-color 150ms; }
+  .dock-lupa > :hover { scale: 1.25; }
+  .dock-lupa > :hover + *, .dock-lupa > :has(+ :hover) { scale: 1.1; }
 }
 /* Login de marca: tarjetas flotantes del panel y entrada de la tarjeta (se usan con motion-safe:). */
 @keyframes flotar { 50% { transform: translateY(-10px); } }

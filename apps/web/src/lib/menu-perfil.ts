@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 import { CLINICOS, GESTION } from "./roles";
 import { normalizar } from "./texto";
-import { moduloDeRuta, moduloHabilitado, type Modulo, type TipoCentro } from "./tipo-centro";
+import { etiquetaModulo, moduloDeRuta, moduloHabilitado, type Modulo, type TipoCentro } from "./tipo-centro";
 
 export type ItemMenu = { href: string; label: string; icon: LucideIcon; roles: string[] };
 
@@ -103,3 +103,19 @@ export const filtrarPorTexto = <T extends { label: string }>(items: T[], q: stri
   const n = normalizar(q);
   return n ? items.filter((i) => normalizar(i.label).includes(n)) : items;
 };
+
+// Páginas con encabezado que no están en el menú.
+const FUERA_DEL_MENU = [
+  { grupo: "Cuenta", href: "/perfil", label: "Mi perfil" },
+  { grupo: "Superadmin", href: "/plataforma", label: "Plataforma" },
+];
+
+/** Sección del menú a la que pertenece una ruta (gana el href más largo); `exacta` si es esa misma página. */
+export function rutaDe(pathname: string, tipo: TipoCentro | null) {
+  const [seccion] = [...NAV.flatMap((g) => g.items.map(({ href, label }) => ({ grupo: g.grupo, href, label }))), ...FUERA_DEL_MENU]
+    .filter(({ href }) => pathname === href || pathname.startsWith(`${href}/`))
+    .sort((a, b) => b.href.length - a.href.length);
+  if (!seccion) return null;
+  const label = tipo ? etiquetaModulo(tipo, moduloDeRuta(seccion.href) as Modulo, seccion.label) : seccion.label;
+  return { ...seccion, label, exacta: pathname === seccion.href };
+}

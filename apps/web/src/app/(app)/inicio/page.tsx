@@ -1,5 +1,5 @@
 import { prisma } from "@dent-view/db";
-import { CalendarDays, CalendarPlus, CircleUser, FlaskConical, ListChecks, Receipt, Settings2, Stethoscope, Users, UserRound, UserRoundSearch, ChevronRight, ClipboardList, FileText, Inbox, Plus, ScanLine, Tags, Wallet, ChartColumn } from "lucide-react";
+import { CalendarDays, CalendarPlus, CircleUser, Eye, FlaskConical, ListChecks, Receipt, Settings2, Stethoscope, Users, UserRound, UserRoundSearch, ChevronRight, ClipboardList, FileText, Inbox, Plus, ScanLine, Tags, Wallet, ChartColumn } from "lucide-react";
 import Link from "next/link";
 import { EncabezadoPagina } from "@/components/comunes/encabezado-pagina";
 import { EstadoVacio } from "@/components/comunes/estado-vacio";
@@ -7,12 +7,12 @@ import { BarrasLista } from "@/components/comunes/barras-lista";
 import { GraficoBarrasDia } from "@/components/comunes/grafico-barras-dia";
 import { Delta, TarjetaGrafica } from "@/components/comunes/tarjeta-grafica";
 import { fraseVariacion } from "@/components/comunes/variacion";
-import { PacienteDialog } from "@/components/pacientes/paciente-dialog";
-import { BadgeCita } from "@/components/comunes/estado-badge";
 import { AvisoCumplimiento } from "@/components/cumplimiento/aviso-cumplimiento";
 import { Kpi } from "@/components/comunes/kpi";
 import { AgendaHoy } from "@/components/inicio/agenda-hoy";
 import { Accesos, type Acceso } from "@/components/inicio/accesos";
+import { NuevoPaciente } from "@/components/inicio/nuevo-paciente";
+import { SiguientePaciente } from "@/components/inicio/siguiente-paciente";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
@@ -21,7 +21,7 @@ import { cargarCumplimiento } from "@/lib/cumplimiento-servidor";
 import { diaBogota, inicioDiaBogota, serieDiaria } from "@/lib/inicio";
 import { exigirContexto } from "@/lib/sesion";
 import { horaTexto, utcABogota } from "@/lib/agenda";
-import { fechaCorta, fechaLarga } from "@/lib/fechas";
+import { fechaCorta, fechaDeEstudio, fechaLarga } from "@/lib/fechas";
 import { saldo } from "@/lib/facturacion";
 import { ESTADOS_LAB, ETIQUETA_LAB } from "@/lib/laboratorio";
 import { puedeAbrir } from "@/lib/menu-perfil";
@@ -119,7 +119,13 @@ export default async function Inicio() {
   const gestion = (GESTION as readonly string[]).includes(ctx.rol);
 
   if (ctx.rol === "doctor_remitente") {
-    const [ordenes, estudios] = await Promise.all([
+    const [publicados, ordenes, estudios] = await Promise.all([
+      abre("/estudios") ? prisma.estudio.findMany({
+        where: { ...filtroEstudios(org, ctx.usuario.id, ctx.rol), estado: "PUBLICADO" },
+        select: { id: true, studyInstanceUid: true, modalidad: true, descripcion: true, fechaEstudio: true, creadoEn: true, paciente: { select: { nombre: true } } },
+        orderBy: { creadoEn: "desc" },
+        take: 5,
+      }) : null,
       prisma.orden.groupBy({
         by: ["estado"],
         where: { organizationId: ctx.organizationId, doctorRemitenteId: ctx.usuario.id },
@@ -143,6 +149,28 @@ export default async function Inicio() {
             <Button asChild><Link href="/ordenes/nueva"><Plus /> Nueva orden</Link></Button>
           </>}
         />
+        {publicados && (
+          <section aria-labelledby="titulo-publicados" className="rounded-2xl bg-card p-4 shadow-xs sm:p-5">
+            <h2 id="titulo-publicados" className="mb-3 text-lg font-semibold tracking-tight">Tus estudios publicados</h2>
+            {publicados.length === 0 ? (
+              <EstadoVacio icono={ScanLine} titulo="Aún no tienes estudios publicados" className="py-6" />
+            ) : (
+              <ul className="divide-y">
+                {publicados.map((e) => (
+                  <li key={e.id} className="flex items-center gap-3 py-2.5 text-sm">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium capitalize">{e.paciente?.nombre.toLowerCase() ?? "Sin paciente"}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{[e.modalidad, e.descripcion, fechaDeEstudio(e)].filter(Boolean).join(" · ")}</span>
+                    </span>
+                    <Button asChild size="sm" variant="outline">
+                      <a href={`/visor/viewer?StudyInstanceUIDs=${encodeURIComponent(e.studyInstanceUid)}`} target="_blank" rel="noopener"><Eye /> Abrir visor</a>
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
         <div className="grid gap-4 md:grid-cols-2">
           <Lista titulo="Mis órdenes por estado" filas={filasOrdenes} vacio="Aún no has creado órdenes." />
           <Lista titulo="Mis estudios por estado" filas={filasEstudios} vacio="Aún no tienes estudios." />
@@ -222,27 +250,27 @@ export default async function Inicio() {
     const porCobrar = recepcionFacturas.map((f) => saldo(f.total, f.pagos)).filter((v) => v > 0);
     const llegadas = recepcionCitas.filter((c) => ["PROGRAMADA", "CONFIRMADA"].includes(c.estado)).length;
     return (
-      <div className="space-y-8">
+      <div className="space-y-6 sm:space-y-8">
         <EncabezadoPagina
           titulo={saludo(ctx.usuario.name, ahora)}
           descripcion={`${fechaLarga(ahora)}. Llegadas, órdenes y cobros de hoy.`}
           acciones={<>
-            <PacienteDialog />
+            <NuevoPaciente />
             {abre("/agenda") && <Button asChild variant="outline"><Link href="/agenda?nueva=1"><CalendarPlus /> Nueva cita</Link></Button>}
             <Button asChild><Link href="/ordenes/nueva"><Plus /> Nueva orden</Link></Button>
           </>}
         />
-        <section aria-label="Resumen de hoy" className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-          <Kpi titulo="Citas de hoy" valor={recepcionCitas.length} nota={recepcionCitas.length ? `${llegadas} por llegar` : "Sin citas"} href={abre("/agenda") ? "/agenda" : undefined} icono={CalendarDays} />
-          <Kpi titulo="Órdenes por agendar" valor={recepcionOrdenes.length} nota={recepcionOrdenes.length ? "Más antiguas primero" : "Nada por agendar"} href={abre("/ordenes") ? "/ordenes?estado=SOLICITADA" : undefined} icono={ClipboardList} />
-          <Kpi titulo="Por cobrar hoy" valor={cop(porCobrar.reduce((t, v) => t + v, 0))} nota={`${porCobrar.length} ${porCobrar.length === 1 ? "cuenta" : "cuentas"} con saldo`} href={abre("/cartera") ? "/cartera" : abre("/facturacion") ? "/facturacion" : undefined} icono={Receipt} className="col-span-2 lg:col-span-1" />
-        </section>
         <div className="grid gap-4 lg:grid-cols-5">
           <div className="min-w-0 lg:col-span-3">
             <AgendaHoy titulo="Agenda de hoy" citas={recepcionCitas} llegada enlacePaciente={abre("/pacientes")} hrefAgenda={abre("/agenda") ? "/agenda" : undefined} />
           </div>
           <OrdenesPorAgendar filas={recepcionOrdenes} verTodas={abre("/ordenes")} />
         </div>
+        <section aria-label="Resumen de hoy" className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+          <Kpi titulo="Citas de hoy" valor={recepcionCitas.length} nota={recepcionCitas.length ? `${llegadas} por llegar` : "Sin citas"} href={abre("/agenda") ? "/agenda" : undefined} icono={CalendarDays} />
+          <Kpi titulo="Órdenes por agendar" valor={recepcionOrdenes.length} nota={recepcionOrdenes.length ? "Más antiguas primero" : "Nada por agendar"} href={abre("/ordenes") ? "/ordenes?estado=SOLICITADA" : undefined} icono={ClipboardList} />
+          <Kpi titulo="Por cobrar hoy" valor={cop(porCobrar.reduce((t, v) => t + v, 0))} nota={`${porCobrar.length} ${porCobrar.length === 1 ? "cuenta" : "cuentas"} con saldo`} href={abre("/cartera") ? "/cartera" : abre("/facturacion") ? "/facturacion" : undefined} icono={Receipt} className="col-span-2 lg:col-span-1" />
+        </section>
       </div>
     );
   }
@@ -252,33 +280,36 @@ export default async function Inicio() {
     const [citas, borradores, porAsignar] = await Promise.all([
       prisma.cita.findMany({
         where: { organizationId: org, inicio: { gte: hoy, lt: manana }, estado: { not: "CANCELADA" }, OR: [{ profesionalId: yo }, { profesionalId: null }] },
-        select: { id: true, inicio: true, estado: true, sala: { select: { nombre: true } }, paciente: { select: { id: true, nombre: true } } },
+        select: { id: true, inicio: true, estado: true, profesionalId: true, sala: { select: { nombre: true } }, paciente: { select: { id: true, nombre: true } } },
         orderBy: { inicio: "asc" },
       }),
       abre("/informes") ? prisma.informe.count({ where: { organizationId: org, estado: "BORRADOR", vigente: true, OR: [{ creadoPorId: yo }, { firmanteId: yo }] } }) : 0,
       abre("/estudios") ? prisma.estudio.count({ where: { organizationId: org, estado: "POR_ASIGNAR" } }) : 0,
     ]);
-    const siguiente = citas.find((c) => !["ATENDIDA", "NO_ASISTIO"].includes(c.estado));
-    const evolucion = siguiente?.paciente && abre("/pacientes") && tipo !== "CENTRO_RADIOLOGICO" && moduloHabilitado(tipo, "evolucion")
-      ? [[`/pacientes/${siguiente.paciente.id}?tab=evolucion`, "Evolución del siguiente paciente", FileText] as [string, string, Acceso["icon"]]]
-      : [];
+    const siguiente = citas.flatMap((c) => (c.paciente && !["ATENDIDA", "NO_ASISTIO"].includes(c.estado) ? [{ ...c, paciente: c.paciente }] : []))[0];
+    const evoluciona = tipo !== "CENTRO_RADIOLOGICO" && moduloHabilitado(tipo, "evolucion");
+    const accion = siguiente && abre("/pacientes")
+      ? evoluciona
+        ? { href: `/pacientes/${siguiente.paciente.id}?tab=evolucion#secciones`, label: "Registrar evolución" }
+        : { href: `/pacientes/${siguiente.paciente.id}`, label: "Abrir ficha" }
+      : undefined;
     return (
       <div className="space-y-8">
         <EncabezadoPagina titulo={saludo(ctx.usuario.name, ahora)} descripcion={`${fechaLarga(ahora)}. Tu día de un vistazo.`} />
+        <SiguientePaciente cita={siguiente} accion={accion} hrefAgenda={abre("/agenda") ? "/agenda" : undefined} />
         <div className="grid gap-4 lg:grid-cols-5">
           <div className="min-w-0 lg:col-span-3">
-            <AgendaHoy titulo="Tu agenda de hoy" citas={citas} destacada={siguiente?.id} enlacePaciente={abre("/pacientes")} hrefAgenda={abre("/agenda") ? "/agenda" : undefined} />
+            <AgendaHoy titulo="Tu agenda de hoy" citas={citas} enlacePaciente={abre("/pacientes")} hrefAgenda={abre("/agenda") ? "/agenda" : undefined} />
           </div>
           <div className="min-w-0 space-y-4 lg:col-span-2">
-            <Accesos titulo="Accesos" accesos={[
-              ...accesos([["/pacientes", "Pacientes", UserRound], ["/planes", "Planes de tratamiento", ListChecks]]),
-              ...evolucion.filter(([h]) => h).map(([href, label, icon]) => ({ href, label, icon })),
-              { href: "/perfil", label: "Mi perfil", icon: CircleUser },
-            ]} />
             <section aria-label="Pendientes" className="grid grid-cols-2 gap-4">
               {abre("/informes") && <Kpi titulo="Informes en borrador" valor={borradores} nota={borradores ? "Por firmar" : "Nada pendiente"} href="/informes" icono={FileText} />}
               {abre("/estudios") && <Kpi titulo="Estudios por asignar" valor={porAsignar} nota={porAsignar ? "Sin paciente o doctor" : "Todo al día"} href="/estudios?tab=por-asignar" icono={Inbox} />}
             </section>
+            <Accesos titulo="Accesos" accesos={[
+              ...accesos([["/pacientes", "Pacientes", UserRound], ["/planes", "Planes de tratamiento", ListChecks]]),
+              { href: "/perfil", label: "Mi perfil", icon: CircleUser },
+            ]} />
           </div>
         </div>
       </div>
@@ -355,14 +386,14 @@ export default async function Inicio() {
         titulo={saludo(ctx.usuario.name, ahora)}
         descripcion={`${fechaLarga(ahora)}. Lo que tu centro tiene para hoy.`}
         acciones={gestion && <>
-          <PacienteDialog />
+          <NuevoPaciente />
           {abre("/agenda") && <Button asChild variant="outline"><Link href="/agenda?nueva=1"><CalendarPlus /> Nueva cita</Link></Button>}
           <Button asChild><Link href="/ordenes/nueva"><Plus /> Nueva orden</Link></Button>
         </>}
       />
       {cumplimiento && <AvisoCumplimiento items={cumplimiento} />}
 
-      <section aria-label="Pendientes de hoy" className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+      <section aria-label="Pendientes de hoy" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Kpi titulo="Citas de hoy" valor={citasHoy.length} nota={citasHoy.length ? `${pendientesCitas} por atender` : "Ver agenda"} href="/agenda" icono={CalendarDays} tono="info" />
         {radiologico ? (
           <Kpi titulo="Doctores en riesgo" valor={inactivos.length} nota={inactivos.length ? "Más de 60 días sin remitir" : "Todos activos"} href="/seguimiento-doctores" icono={UserRoundSearch} tono={inactivos.length ? "warning" : "primary"} />
@@ -371,71 +402,21 @@ export default async function Inicio() {
         )}
         <Kpi titulo="Estudios por asignar" valor={porAsignar} nota={porAsignar ? "Sin paciente o doctor" : "Todo al día"} href="/estudios?tab=por-asignar" icono={Inbox} tono="violet" />
         <Kpi titulo="Informes en borrador" valor={borradores} nota={borradores ? "Por firmar" : "Nada pendiente"} href="/informes" icono={FileText} tono="success" />
+      </section>
+
+      <div className="grid gap-4 lg:grid-cols-5">
+        <div className="min-w-0 lg:col-span-3">
+          <AgendaHoy titulo="Agenda de hoy" descripcion={citasHoy.length ? `${citasHoy.length} ${citasHoy.length === 1 ? "cita" : "citas"} en todas las salas` : undefined} citas={citasHoy} enlacePaciente hrefAgenda="/agenda" />
+        </div>
+        <OrdenesPorAgendar filas={porAgendar} verTodas />
+      </div>
+
+      <section aria-label="Dinero" className="grid grid-cols-2 gap-4">
         <Kpi titulo="Ingresos del mes" valor={cop(ingresosMes)} nota="Pagos recibidos" href={abre("/facturacion") ? "/facturacion" : undefined} icono={Receipt} />
         {abre("/cartera") && <Kpi titulo="Cartera" valor={cop(cartera)} nota="Saldo por cobrar" href="/cartera" icono={Wallet} />}
       </section>
 
       <Accesos titulo="Gestión" accesos={accesos([["/usuarios", "Usuarios del centro", Users], ["/catalogo", "Catálogo y precios", Tags], ["/ajustes", "Salas y ajustes", Settings2], ["/reportes", "Reportes", ChartColumn]])} />
-
-      <div className="grid gap-4 lg:grid-cols-5">
-        <Card className="lg:col-span-3">
-          <CardHeader className="flex flex-row items-start justify-between gap-2">
-            <div className="space-y-1.5">
-              <CardTitle>Agenda de hoy</CardTitle>
-              <CardDescription>{citasHoy.length ? `${citasHoy.length} ${citasHoy.length === 1 ? "cita" : "citas"} en todas las salas` : "Sin citas programadas"}</CardDescription>
-            </div>
-            <Button asChild size="sm" variant="ghost"><Link href="/agenda">Abrir agenda <ChevronRight /></Link></Button>
-          </CardHeader>
-          <CardContent>
-            {citasHoy.length === 0 ? (
-              <EstadoVacio icono={CalendarDays} titulo="No hay citas para hoy" descripcion="Agenda las órdenes solicitadas desde la agenda o desde cada orden." className="py-6" />
-            ) : (
-              <ol className="divide-y">
-                {citasHoy.slice(0, 8).map((c) => (
-                  <li key={c.id} className="flex items-center gap-3 py-2.5 text-sm">
-                    <span className="w-12 shrink-0 font-medium tabular-nums">{horaTexto(utcABogota(c.inicio).minutos)}</span>
-                    <span className="min-w-0 flex-1">
-                      {c.paciente ? (
-                        <Link href={`/pacientes/${c.paciente.id}`} className="block truncate py-3 font-medium capitalize underline-offset-4 hover:underline">{c.paciente.nombre.toLowerCase()}</Link>
-                      ) : <span className="block truncate text-muted-foreground">Sin paciente</span>}
-                      <span className="block truncate text-xs text-muted-foreground">{c.sala.nombre}</span>
-                    </span>
-                    <BadgeCita estado={c.estado} />
-                  </li>
-                ))}
-              </ol>
-            )}
-            {citasHoy.length > 8 && <p className="pt-2 text-xs text-muted-foreground">Y {citasHoy.length - 8} más en la agenda.</p>}
-          </CardContent>
-        </Card>
-
-        <Card className="lg:col-span-2">
-          <CardHeader className="flex flex-row items-start justify-between gap-2">
-            <div className="space-y-1.5">
-              <CardTitle>Órdenes por agendar</CardTitle>
-              <CardDescription>Las más antiguas primero</CardDescription>
-            </div>
-            <Button asChild size="sm" variant="ghost"><Link href="/ordenes?estado=SOLICITADA">Ver todas <ChevronRight /></Link></Button>
-          </CardHeader>
-          <CardContent>
-            {porAgendar.length === 0 ? (
-              <EstadoVacio icono={ClipboardList} titulo="Nada por agendar" descripcion="Las órdenes nuevas aparecen aquí hasta que tengan cita." className="py-6" />
-            ) : (
-              <ul className="divide-y">
-                {porAgendar.map((o) => (
-                  <li key={o.id}>
-                    <Link href={`/ordenes/${o.id}`} className="flex min-h-11 items-center gap-3 rounded-md py-2.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring">
-                      <span className="w-12 shrink-0 font-medium tabular-nums">{numeroOrden(o.numero)}</span>
-                      <span className="min-w-0 flex-1 truncate capitalize">{o.paciente.nombre.toLowerCase()}</span>
-                      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{fechaCorta(o.creadoEn)}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-      </div>
 
       <section aria-labelledby="titulo-actividad" className="space-y-4">
         <h2 id="titulo-actividad" className="text-lg font-semibold tracking-tight">Actividad del centro</h2>

@@ -1,16 +1,14 @@
 "use client";
 
-import { Building2, Check, ChevronRight, ChevronsUpDown, CircleUser, Ellipsis, LogOut, ShieldCheck } from "lucide-react";
+import { Building2, Check, ChevronRight, ChevronsUpDown, Ellipsis, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useSyncExternalStore } from "react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Fragment, useSyncExternalStore } from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -26,9 +24,8 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar";
 import { Logo } from "@/components/marca/logo";
-import { SelectorTema } from "@/components/comunes/selector-tema";
 import { authClient } from "@/lib/auth-client";
-import { menuPerfil, type ItemMenu } from "@/lib/menu-perfil";
+import { menuPerfil, NAV, type ItemMenu } from "@/lib/menu-perfil";
 import { etiquetaModulo, moduloDeRuta, type Modulo, type TipoCentro } from "@/lib/tipo-centro";
 
 export const ROL_ETIQUETA: Record<string, string> = {
@@ -48,9 +45,6 @@ const suscribirMas = (cb: () => void) => {
   return () => window.removeEventListener(CLAVE_MAS, cb);
 };
 
-const iniciales = (s: string) =>
-  s.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("");
-
 type Props = {
   orgs: { id: string; name: string }[];
   activa: string;
@@ -58,14 +52,13 @@ type Props = {
   superadmin: boolean;
   /** Tipo del centro activo (null sin centro): filtra los módulos del menú. */
   tipo: TipoCentro | null;
-  usuario: { nombre: string; correo: string };
   /** Versión desplegada (p. ej. 2026.11.26-r45 · a1b2c3d): sirve para saber qué build se está viendo. */
   version?: string;
   /** Marca del centro activo: nombre comercial y logo (data URL). */
   marca: { nombre: string; logo: string | null };
 };
 
-export function AppSidebar({ orgs, activa, rol, superadmin, tipo, usuario, marca, version }: Props) {
+export function AppSidebar({ orgs, activa, rol, superadmin, tipo, marca, version }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   // /convenios/beneficios tiene su propio ítem: no enciende también "Convenios y tarifas".
@@ -104,7 +97,7 @@ export function AppSidebar({ orgs, activa, rol, superadmin, tipo, usuario, marca
           <SidebarMenuItem>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent">
+                <SidebarMenuButton size="lg" className="h-14 border bg-card shadow-xs group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:shadow-none data-[state=open]:bg-sidebar-accent">
                   {marca.logo ? (
                     // eslint-disable-next-line @next/next/no-img-element -- logo del centro como data URL
                     <img src={marca.logo} alt="" className="size-8 shrink-0 rounded-lg border bg-white object-contain" />
@@ -156,12 +149,23 @@ export function AppSidebar({ orgs, activa, rol, superadmin, tipo, usuario, marca
               </SidebarMenuItem>
             </SidebarMenu>
             {/* Se queda en el DOM (solo oculto) para que el menú completo siga presente. */}
-            <SidebarMenu id="menu-mas" hidden={!abierto} className="[&[hidden]]:hidden">{mas.map(item)}</SidebarMenu>
+            <SidebarMenu id="menu-mas" hidden={!abierto} className="[&[hidden]]:hidden">
+              {/* Rótulos como <li> de texto, dentro de la misma lista (sin listas anidadas). */}
+              {NAV.map(({ grupo, items }) => {
+                const delGrupo = mas.filter((i) => items.includes(i));
+                return delGrupo.length > 0 && (
+                  <Fragment key={grupo}>
+                    <li className="px-2 pt-3 pb-1 text-xs font-medium text-muted-foreground group-data-[collapsible=icon]:hidden">{grupo}</li>
+                    {delGrupo.map(item)}
+                  </Fragment>
+                );
+              })}
+            </SidebarMenu>
           </SidebarGroup>
         )}
         {superadmin && (
           <SidebarGroup>
-            <SidebarGroupLabel>Superadmin</SidebarGroupLabel>
+            <SidebarGroupLabel className="text-xs font-medium tracking-normal normal-case">Superadmin</SidebarGroupLabel>
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton asChild tooltip="Plataforma" isActive={activo("/plataforma")} className={ACTIVO}>
@@ -176,46 +180,11 @@ export function AppSidebar({ orgs, activa, rol, superadmin, tipo, usuario, marca
         )}
       </SidebarContent>
 
-      <SidebarFooter>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <SidebarMenuButton size="lg">
-                  <Avatar className="size-8 rounded-lg">
-                    <AvatarFallback className="rounded-lg">{iniciales(usuario.nombre)}</AvatarFallback>
-                  </Avatar>
-                  <div className="grid flex-1 text-left text-sm leading-tight">
-                    <span className="truncate font-medium">{usuario.nombre}</span>
-                    <span className="truncate text-xs text-muted-foreground">{usuario.correo}</span>
-                  </div>
-                  <ChevronsUpDown className="ml-auto size-4" />
-                </SidebarMenuButton>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="min-w-56" side="top" align="end">
-                <DropdownMenuLabel className="font-normal">{usuario.correo}</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link href="/perfil"><CircleUser /> Mi perfil</Link>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <SelectorTema />
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onSelect={async () => {
-                    await authClient.signOut();
-                    router.push("/ingresar");
-                    router.refresh();
-                  }}
-                >
-                  <LogOut /> Salir
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </SidebarMenuItem>
-        </SidebarMenu>
-        {version && <p className="px-2 pb-1 text-[10px] text-muted-foreground group-data-[collapsible=icon]:hidden" title="Versión desplegada">{version}</p>}
-      </SidebarFooter>
+      {version && (
+        <SidebarFooter className="group-data-[collapsible=icon]:hidden">
+          <p className="px-2 pb-1 text-[10px] text-muted-foreground" title="Versión desplegada">{version}</p>
+        </SidebarFooter>
+      )}
       <SidebarRail />
     </Sidebar>
   );

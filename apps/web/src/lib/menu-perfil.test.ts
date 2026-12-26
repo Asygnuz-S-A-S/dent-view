@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accionesPerfil, filtrarPorTexto, itemsVisibles, menuPerfil, NAV, puedeAbrir } from "./menu-perfil";
+import { accionesPerfil, filtrarPorTexto, itemsVisibles, menuPerfil, NAV, puedeAbrir, rutaDe } from "./menu-perfil";
 import { moduloDeRuta, moduloHabilitado, TIPOS_CENTRO, type Modulo, type TipoCentro } from "./tipo-centro";
 
 const ROLES = ["admin_tenant", "recepcion", "especialista", "doctor_remitente"];
@@ -99,5 +99,23 @@ describe("filtrarPorTexto", () => {
   it("un documento no coincide con nada; vacío devuelve todo", () => {
     expect(filtrarPorTexto(items, "1234567890")).toEqual([]);
     expect(filtrarPorTexto(items, " ")).toEqual(items);
+  });
+});
+
+describe("rutaDe (ruta del encabezado)", () => {
+  it("página de sección: grupo y etiqueta, exacta", () => {
+    expect(rutaDe("/pacientes", null)).toEqual({ grupo: "Gestión", href: "/pacientes", label: "Pacientes", exacta: true });
+  });
+  it("subruta: conserva la sección y no es exacta", () => {
+    expect(rutaDe("/pacientes/abc", null)).toMatchObject({ href: "/pacientes", exacta: false });
+  });
+  it("gana el href más largo y no confunde prefijos parciales", () => {
+    expect(rutaDe("/convenios/beneficios", null)).toMatchObject({ href: "/convenios/beneficios", exacta: true });
+    expect(rutaDe("/seguimiento-doctores", null)?.href).toBe("/seguimiento-doctores");
+  });
+  it("fuera del menú y rutas desconocidas", () => {
+    expect(rutaDe("/perfil", null)).toMatchObject({ grupo: "Cuenta", label: "Mi perfil" });
+    expect(rutaDe("/plataforma/x", null)).toMatchObject({ label: "Plataforma", exacta: false });
+    expect(rutaDe("/nada", null)).toBeNull();
   });
 });

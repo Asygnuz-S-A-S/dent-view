@@ -36,10 +36,9 @@ import { exigirContexto, modulosHabilitadoEnCentro } from "@/lib/sesion";
 
 export const dynamic = "force-dynamic";
 
-export default async function DetalleOrden({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
+export default async function DetalleOrden({ params }: { params: Promise<{ id: string }> }) {
   const ctx = await exigirContexto();
   const { id } = await params;
-  const { tab } = await searchParams;
   const orden = await prisma.orden.findFirst({
     where: { id, organizationId: ctx.organizationId, ...(ctx.rol === "doctor_remitente" ? { doctorRemitenteId: ctx.usuario.id } : {}) },
     include: {
@@ -278,7 +277,7 @@ export default async function DetalleOrden({ params, searchParams }: { params: P
         // El doctor remitente solo tiene dos secciones: se muestran juntas para que adjuntar la orden médica siga a la vista.
         <>{resumen}{estudiosYDocumentos}</>
       ) : (
-        <PestanasOrden inicial={tab ?? "resumen"} pestanas={pestanas} />
+        <PestanasOrden pestanas={pestanas} />
       )}
     </div>
   );

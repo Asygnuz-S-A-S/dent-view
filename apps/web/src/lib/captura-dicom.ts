@@ -32,6 +32,22 @@ export async function seriesDeEstudio(orthancId: string): Promise<SerieDicom[]> 
  * shortcut: no reconstruye panorámica ni MPR; se actualizaría con un render propio si hace falta. Devuelve null si no hay imagen.
  */
 export async function capturaDeSerie(orthancId: string, serieUid?: string | null): Promise<Buffer | null> {
+  const clave = `${orthancId}|${serieUid ?? ""}`;
+  const guardada = cache.get(clave);
+  if (guardada && guardada.vence > Date.now()) return guardada.jpeg;
+  cache.delete(clave);
+  const jpeg = await generarCaptura(orthancId, serieUid);
+  if (jpeg) {
+    if (cache.size >= 50) cache.delete(cache.keys().next().value!); // la más antigua
+    cache.set(clave, { jpeg, vence: Date.now() + 10 * 60_000 });
+  }
+  return jpeg;
+}
+
+// Caché en memoria por proceso. No autoriza nada: quien llama valida el acceso al estudio antes de pedirla.
+const cache = new Map<string, { jpeg: Buffer; vence: number }>();
+
+async function generarCaptura(orthancId: string, serieUid?: string | null): Promise<Buffer | null> {
   try {
     const series = await seriesOrthanc(orthancId);
     const serie = serieUid

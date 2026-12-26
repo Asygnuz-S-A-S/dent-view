@@ -4,6 +4,8 @@ import { prisma } from "@dent-view/db";
 import { AppSidebar } from "@/components/app-sidebar";
 import { GuardaModulo } from "@/components/comunes/guarda-modulo";
 import { BuscadorGlobal } from "@/components/comunes/buscador-global";
+import { MenuUsuario } from "@/components/comunes/menu-usuario";
+import { RutaNavegacion } from "@/components/comunes/ruta-navegacion";
 import { AvisoInvitaciones } from "@/components/invitaciones/aviso-invitaciones";
 import { BannerSuplantacion } from "@/components/plataforma/banner-suplantacion";
 import { Separator } from "@/components/ui/separator";
@@ -53,7 +55,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         superadmin={superadmin}
         tipo={tipo}
         marca={{ nombre: marca?.nombre || activa?.name || "Sin centro", logo: marca?.logo ?? null }}
-        usuario={{ nombre: sesion!.user.name, correo: sesion!.user.email }}
         version={`${versionApp().version} · ${versionApp().sha}`}
       />
       <SidebarInset className="min-w-0 fondo-marca">
@@ -61,17 +62,21 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         {invitaciones.length > 0 && (
           <AvisoInvitaciones invitaciones={invitaciones.map((i) => ({ id: i.id, centro: i.organization.name, rol: ETIQUETA_ROL[i.role ?? ""] ?? "miembro" }))} />
         )}
-        <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 vidrio px-4 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-3 after:bg-linear-to-b after:from-background/60 after:to-transparent">
+        <header className="encabezado-anclado sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 vidrio px-4 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-3 after:bg-linear-to-b after:from-background/60 after:to-transparent">
           <SidebarTrigger className="-ml-1" />
-          <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
-          {/* Logo del centro (data URL validado al guardarlo); sin logo, su nombre en el color de la marca. */}
+          <Separator orientation="vertical" className="mr-2 max-md:hidden data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
+          {/* En móvil, el logo del centro (data URL validado al guardarlo); sin logo, su nombre. En escritorio ya está en el menú. */}
           {marca?.logo ? (
             // eslint-disable-next-line @next/next/no-img-element -- logo del centro como data URL
-            <img src={marca.logo} alt={marca.nombre || activa?.name || "Centro"} className="h-8 max-w-40 shrink-0 object-contain" />
+            <img src={marca.logo} alt={marca.nombre || activa?.name || "Centro"} className="h-8 max-w-40 min-w-0 object-contain md:hidden" />
           ) : (
-            <span className="truncate text-base font-semibold text-sidebar-primary">{marca?.nombre || activa?.name || "Plataforma"}</span>
+            <span className="truncate text-base font-semibold text-sidebar-primary md:hidden">{marca?.nombre || activa?.name || "Plataforma"}</span>
           )}
-          {ctx && <BuscadorGlobal rol={ctx.rol} tipo={tipo} />}
+          <RutaNavegacion tipo={tipo} />
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            {ctx && <BuscadorGlobal rol={ctx.rol} tipo={tipo} />}
+            <MenuUsuario nombre={sesion!.user.name} correo={sesion!.user.email} />
+          </div>
         </header>
         {/* SidebarInset ya es el <main> de la página: aquí solo un div (BUG-01). */}
         <div id="contenido" className="mx-auto w-full max-w-[96rem] min-w-0 flex-1 px-4 py-6 md:px-8 md:py-8">

@@ -1,18 +1,20 @@
 import { ETIQUETA_ESTADO_ORDEN, numeroOrden, VARIANTE_ESTADO_ORDEN } from "@/lib/ordenes";
 import { prisma } from "@dent-view/db";
-import { Box, ClipboardList, ClipboardPlus, ListChecks, Eye, History, Mail, MoreHorizontal, Phone, PhoneCall, ScanLine, Send, ShieldCheck, TriangleAlert, Upload, Wallet } from "lucide-react";
+import { Box, ClipboardList, ClipboardPlus, Eye, History, PhoneCall, ScanLine, ShieldCheck, Upload, Wallet } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ViewTransition } from "react";
+import { Miga } from "@/components/comunes/miga";
 import { EncabezadoPagina } from "@/components/comunes/encabezado-pagina";
 import { EstadoVacio } from "@/components/comunes/estado-vacio";
 import { PanelEntrega } from "@/components/entrega/panel-entrega";
-import { AlertasClinicas } from "@/components/pacientes/alertas-clinicas";
+import { AccionesPaciente, type AccionPrincipal } from "@/components/pacientes/acciones-paciente";
+import { Avisos, fuentesDeImagen, TableroPaciente } from "@/components/pacientes/tablero-paciente";
 import { Consentimientos } from "@/components/pacientes/consentimientos";
 import { Antecedentes, ContactoPersona } from "@/components/pacientes/historia-clinica";
 import { EquipoTratante } from "@/components/pacientes/equipo-tratante";
 import { GaleriaImagenes } from "@/components/estudios/galeria-imagenes";
 import { ListaDocumentos } from "@/components/estudios/lista-documentos";
-import { FotoPaciente } from "@/components/pacientes/foto-paciente";
 import { HojaDeVida } from "@/components/pacientes/hoja-de-vida";
 import { CasoDialog } from "@/components/laboratorio/caso-dialog";
 import { TablaCasos } from "@/components/laboratorio/tabla-casos";
@@ -20,12 +22,10 @@ import { EvolucionPaciente } from "@/components/evolucion/evolucion-paciente";
 import { NotasClinicas } from "@/components/pacientes/notas-clinicas";
 import { PlanTratamiento } from "@/components/pacientes/plan-tratamiento";
 import { Odontograma } from "@/components/pacientes/odontograma";
-import { PacienteDialog } from "@/components/pacientes/paciente-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { PestanasOrden, type PestanaOrden } from "@/components/ordenes/pestanas-orden";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { registrarAcceso } from "@/lib/bitacora";
@@ -43,6 +43,7 @@ import { listarEnlaces } from "@/lib/resultados";
 import { CLINICOS, GESTION, MEDICOS } from "@/lib/roles";
 import { exigirContexto } from "@/lib/sesion";
 import { moduloHabilitado } from "@/lib/tipo-centro";
+import { puedeAbrir } from "@/lib/menu-perfil";
 import { tipoDeCentro } from "@/lib/tipo-centro-servidor";
 import { fechaCorta, fechaDeEstudio, fechaHoraCompleta } from "@/lib/fechas";
 
@@ -113,7 +114,7 @@ function TablaOrdenes({ ordenes, pacienteId, puedeGestionar }: { ordenes: OrdenF
           icono={ClipboardList}
           titulo="Sin órdenes"
           descripcion="Crea una orden para agendar y facturar sus estudios."
-          accion={puedeGestionar && <Button asChild size="sm"><Link href={`/ordenes/nueva?paciente=${pacienteId}`}><ClipboardPlus /> Crear orden</Link></Button>}
+          accion={puedeGestionar && <Button asChild size="sm" variant="outline"><Link href={`/ordenes/nueva?paciente=${pacienteId}`}><ClipboardPlus /> Crear orden</Link></Button>}
         />
       ) : (
         <Table className="max-md:table-fixed">
@@ -137,12 +138,11 @@ function TablaOrdenes({ ordenes, pacienteId, puedeGestionar }: { ordenes: OrdenF
   );
 }
 
-export default async function FichaPaciente({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
+export default async function FichaPaciente({ params }: { params: Promise<{ id: string }> }) {
   // El doctor remitente entra solo a sus pacientes y ve únicamente su participación (órdenes y estudios propios).
   const ctx = await exigirContexto([...CLINICOS, "doctor_remitente"]);
   const esDoctor = ctx.rol === "doctor_remitente";
   const { id } = await params;
-  const { tab } = await searchParams;
   const propios = esDoctor ? { doctorRemitenteId: ctx.usuario.id } : {};
   // M5: el contenido clínico (notas, odontograma, plan) ni se consulta para quien no es médico: viajaría en el RSC aunque la pestaña no se vea.
   const verClinica = (MEDICOS as readonly string[]).includes(ctx.rol);
@@ -164,9 +164,15 @@ export default async function FichaPaciente({ params, searchParams }: { params: 
   const tipoCentro = await tipoDeCentro(org);
   const puedeRemitir = !esDoctor && moduloHabilitado(tipoCentro, "remisiones");
   const conPlanes = !esDoctor && moduloHabilitado(tipoCentro, "planes");
-  await registrarAcceso(ctx, p.id, "ficha");
   // Imágenes y documentos no DICOM del paciente (el doctor remitente solo ve los de sus órdenes/estudios); suben las clínicas, no el doctor.
   const archivos = await cargarArchivos(ctx, { pacienteId: p.id });
+  // La imagen protagonista es contenido clínico: médicos y el doctor remitente (de lo suyo). Recepción no recibe ni la URL.
+  const imagenes = verClinica || esDoctor ? fuentesDeImagen(archivos.radiografias, p.estudios) : null;
+  const estudioId = imagenes?.find((i) => i.estudioId)?.estudioId;
+  await registrarAcceso(ctx, p.id, "ficha", estudioId ? { estudioId } : undefined);
+  const superficie = imagenes && p.estudios.find((e) => e.superficieKey);
+  const radiologico = tipoCentro === "CENTRO_RADIOLOGICO";
+  const verEvolucion = verClinica && (radiologico || moduloHabilitado(tipoCentro, "evolucion"));
   const vista = (l: typeof archivos.todas) => l.map((d) => ({ id: d.id, titulo: d.titulo, nombreOriginal: d.nombreOriginal, mime: d.mime, bytes: d.bytes }));
   const estudiosTab = (
     <>
@@ -199,52 +205,49 @@ export default async function FichaPaciente({ params, searchParams }: { params: 
   );
   const { persona } = p;
   const edad = p.fechaNacimiento ? calcularEdad(p.fechaNacimiento) : null;
-  const doctoresCabecera = [...new Set([...participaciones.map((d) => d.doctorId), ...relaciones.map((r) => r.doctorId)])];
+  const doctores = idsDoctores.map(nombreDoctor);
+
+  const visorUltimo = p.estudios[0] && `/visor/viewer?StudyInstanceUIDs=${encodeURIComponent(p.estudios[0].studyInstanceUid)}`;
+  // Una sola acción principal según el rol.
+  const principal: AccionPrincipal | undefined = puedeGestionar
+    ? { tipo: "orden", href: `/ordenes/nueva?paciente=${p.id}` }
+    : esDoctor
+      ? (puedeAbrir(ctx.rol, tipoCentro, "/ordenes") ? { tipo: "nueva-orden", href: `/ordenes/nueva?paciente=${p.id}` } : undefined)
+      : verEvolucion && !radiologico
+        ? { tipo: "evolucion" }
+        : radiologico && visorUltimo ? { tipo: "visor", href: visorUltimo } : undefined;
 
   const cabecera = (
-    <div className="flex items-start gap-4">
-      <FotoPaciente pacienteId={p.id} nombre={p.nombre} tieneFoto={!!p.fotoKey} editable={puedeGestionar} />
-      <div className="min-w-0 flex-1">
-        <EncabezadoPagina
-          titulo={p.nombre}
-          acciones={(puedeGestionar || puedeRemitir) && <>
-            {puedeGestionar && <PacienteDialog paciente={editar(p)} />}
-            {puedeGestionar
-              ? <Button asChild size="sm"><Link href={`/ordenes/nueva?paciente=${p.id}`}><ClipboardPlus /> Crear orden</Link></Button>
-              : puedeRemitir && <Button asChild size="sm"><Link href={`/remisiones/nueva?paciente=${p.id}`}><Send /> Remitir a otro centro</Link></Button>}
-            {(conPlanes || (puedeGestionar && puedeRemitir)) && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button size="icon-sm" variant="ghost" aria-label="Más acciones"><MoreHorizontal /></Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  {conPlanes && <DropdownMenuItem asChild><Link href={`/planes/nuevo?paciente=${p.id}`}><ListChecks /> Plan de tratamiento</Link></DropdownMenuItem>}
-                  {puedeGestionar && puedeRemitir && <DropdownMenuItem asChild><Link href={`/remisiones/nueva?paciente=${p.id}`}><Send /> Remitir a otro centro</Link></DropdownMenuItem>}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-          </>}
-        >
-          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-            <span className="tabular-nums">{persona.tipoDocumento} {persona.numeroDocumento}</span>
-            {edad !== null && <span>{edad} años</span>}
-            {p.celular && <a href={`tel:${p.celular}`} className="inline-flex items-center gap-1 underline-offset-4 hover:text-foreground hover:underline"><Phone className="size-3.5" aria-hidden />{p.celular}</a>}
-            {p.correo && <a href={`mailto:${p.correo}`} className="inline-flex min-w-0 items-center gap-1 underline-offset-4 hover:text-foreground hover:underline"><Mail className="size-3.5 shrink-0" aria-hidden /><span className="truncate">{p.correo}</span></a>}
-          </p>
-          {doctoresCabecera.length > 0 && (
-            <p className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
-              <span>{doctoresCabecera.length === 1 ? "Doctor remitente:" : "Doctores remitentes:"}</span>
-              {doctoresCabecera.map((d) => <Badge key={d} variant="secondary">{nombreDoctor(d)}</Badge>)}
-            </p>
-          )}
-        </EncabezadoPagina>
-      </div>
-    </div>
+    <>
+      <Miga><span className="capitalize">{p.nombre.toLowerCase()}</span></Miga>
+      <EncabezadoPagina
+        titulo={<ViewTransition name={`paciente-${p.id}`} default="none" share="vt-viaje"><span className="block w-fit capitalize">{p.nombre.toLowerCase()}</span></ViewTransition>}
+        acciones={
+          <AccionesPaciente
+            principal={principal}
+            editar={puedeGestionar ? editar(p) : undefined}
+            planHref={conPlanes ? `/planes/nuevo?paciente=${p.id}` : undefined}
+            remitirHref={puedeRemitir ? `/remisiones/nueva?paciente=${p.id}` : undefined}
+            foto={puedeGestionar ? { pacienteId: p.id, nombre: p.nombre, tieneFoto: !!p.fotoKey } : undefined}
+          />
+        }
+      />
+    </>
   );
-  const alertaLibre = p.alertas && (
-    <div role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-      <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-      <span><strong>Alertas:</strong> {p.alertas}</span>
+  const tablero = (extra: { condiciones: { diente: number; condicion: string }[] | null; hoja: Parameters<typeof TableroPaciente>[0]["hoja"]; saldo?: number }) => (
+    <TableroPaciente
+      organizationId={org} edad={edad}
+      // El doctor remitente no ve dirección ni fecha de nacimiento: ni siquiera se pasan.
+      paciente={{ id: p.id, nombre: p.nombre, fotoKey: p.fotoKey, celular: p.celular, correo: p.correo, persona: { tipoDocumento: p.persona.tipoDocumento, numeroDocumento: p.persona.numeroDocumento }, fechaNacimiento: esDoctor ? null : p.fechaNacimiento, direccion: esDoctor ? null : p.direccion }} doctores={doctores} imagenes={imagenes}
+      editar={puedeGestionar ? editar(p) : undefined}
+      superficie={superficie ? `/estudios/${superficie.id}/superficie` : undefined}
+      ultima={verEvolucion && !radiologico ? "evolucion" : verClinica && radiologico ? "informe" : null}
+      radiologico={radiologico} ordenes={p.ordenes} esDoctor={esDoctor} {...extra}
+    />
+  );
+  const secciones = (pestanas: PestanaOrden[]) => (
+    <div id="secciones" tabIndex={-1} role="region" aria-label="Secciones del paciente" className="scroll-mt-20 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <PestanasOrden etiqueta="Secciones del paciente" pestanas={pestanas} visibles={5} />
     </div>
   );
 
@@ -253,24 +256,18 @@ export default async function FichaPaciente({ params, searchParams }: { params: 
     return (
       <div className="space-y-6">
         {cabecera}
-        {alertaLibre}
-        <Tabs defaultValue="resumen" className="gap-4">
-          <TabsList variant="line" className="w-max justify-start">
-            <TabsTrigger value="resumen">Resumen</TabsTrigger>
-            <TabsTrigger value="estudios">Estudios ({p.estudios.length})</TabsTrigger>
-            <TabsTrigger value="ordenes">Órdenes ({p.ordenes.length})</TabsTrigger>
-          </TabsList>
-          <TabsContent value="resumen"><Card><CardHeader><CardTitle>Tu participación</CardTitle></CardHeader><CardContent>{equipo}</CardContent></Card></TabsContent>
-          <TabsContent value="estudios" className="space-y-6">{estudiosTab}</TabsContent>
-          <TabsContent value="ordenes"><TablaOrdenes ordenes={p.ordenes} pacienteId={p.id} puedeGestionar={false} /></TabsContent>
-        </Tabs>
+        <Avisos alertas={[]} texto={p.alertas} />
+        {tablero({ condiciones: null, hoja: [] })}
+        {secciones([
+          { valor: "resumen", etiqueta: "Resumen", contenido: <Card><CardHeader><CardTitle>Tu participación</CardTitle></CardHeader><CardContent>{equipo}</CardContent></Card> },
+          { valor: "estudios", etiqueta: `Estudios (${p.estudios.length})`, contenido: estudiosTab },
+          { valor: "ordenes", etiqueta: `Órdenes (${p.ordenes.length})`, contenido: <TablaOrdenes ordenes={p.ordenes} pacienteId={p.id} puedeGestionar={false} /> },
+        ])}
       </div>
     );
   }
 
   const enlacesEntrega = await listarEnlaces(ctx.organizationId, { pacienteId: p.id });
-  const radiologico = tipoCentro === "CENTRO_RADIOLOGICO";
-  const verEvolucion = verClinica && (radiologico || moduloHabilitado(tipoCentro, "evolucion"));
   const [contexto, alergias, medicaciones, enfermedades, contacto, representante, autorizaciones, preferencia] = await Promise.all([
     verClinica ? prisma.contextoMedico.findUnique({ where: { pacienteId: p.id } }) : null,
     verClinica ? prisma.alergiaPaciente.findMany({ where: { pacienteId: p.id, organizationId: org, activo: true }, orderBy: { creadoEn: "asc" } }) : [],
@@ -307,22 +304,11 @@ export default async function FichaPaciente({ params, searchParams }: { params: 
 
   const resumen = (
     <>
-      <section className="space-y-3" aria-label="Datos del paciente">
-        <h2 className="text-lg font-semibold">Datos del paciente</h2>
-        <dl className="grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
-          {[
-            ["Documento", `${persona.tipoDocumento} ${persona.numeroDocumento}`],
-            ["Fecha de nacimiento", p.fechaNacimiento && fechaCorta(p.fechaNacimiento, true)],
-            ["Celular", p.celular],
-            ["Correo", p.correo],
-            ["Dirección", p.direccion],
-            ["Registrado en el centro", fecha(p.creadoEn)],
-            ["Notas", p.notas],
-          ].map(([k, v]) => (
-            <div key={k} className="min-w-0 space-y-0.5"><dt className="text-xs text-muted-foreground">{k}</dt><dd className="font-medium break-words">{v || "—"}</dd></div>
-          ))}
-        </dl>
-      </section>
+      <dl className="grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2">
+        {[["Registrado en el centro", fecha(p.creadoEn)], ["Notas", p.notas]].filter(([, v]) => v).map(([k, v]) => (
+          <div key={k} className="min-w-0 space-y-0.5"><dt className="text-xs text-muted-foreground">{k}</dt><dd className="font-medium break-words">{v}</dd></div>
+        ))}
+      </dl>
       <Card>
         <CardHeader><CardTitle>Equipo tratante / Doctores</CardTitle></CardHeader>
         <CardContent>{equipo}</CardContent>
@@ -481,7 +467,7 @@ export default async function FichaPaciente({ params, searchParams }: { params: 
 
   // Pestañas en orden por perfil; las que no aplican (false) se omiten. Admin conserva el orden base.
   const todas: (PestanaOrden | false)[] = [
-    { valor: "resumen", etiqueta: "Resumen", contenido: resumen },
+    { valor: "resumen", etiqueta: "Contactos y equipo", contenido: resumen },
     { valor: "estudios", etiqueta: `Estudios (${p.estudios.length})`, contenido: estudiosTab },
     { valor: "ordenes", etiqueta: `Órdenes (${p.ordenes.length})`, contenido: <TablaOrdenes ordenes={p.ordenes} pacienteId={p.id} puedeGestionar={puedeGestionar} /> },
     puedeGestionar && { valor: "cartera", etiqueta: `Cartera${deuda > 0 ? ` (${cop(deuda)})` : ""}`, contenido: cartera },
@@ -521,7 +507,9 @@ export default async function FichaPaciente({ params, searchParams }: { params: 
     },
     verClinica && { valor: "clinico", etiqueta: "Módulo clínico (opcional)", contenido: clinico },
   ];
+  // Las 5 primeras de cada rol quedan a la vista; el resto va en «Más secciones».
   const ORDEN: Record<string, string[]> = {
+    admin_tenant: ["resumen", "estudios", "ordenes", "cartera", "evolucion", "historia", "consentimientos", "seguimiento", "hoja", "entrega", "laboratorio", "clinico"],
     especialista: ["historia", "evolucion", "resumen", "estudios", "ordenes", "consentimientos", "seguimiento", "hoja", "entrega", "laboratorio", "clinico"],
     recepcion: ["resumen", "ordenes", "cartera", "estudios", "consentimientos", "seguimiento", "hoja", "entrega", "laboratorio"],
   };
@@ -536,12 +524,9 @@ export default async function FichaPaciente({ params, searchParams }: { params: 
   return (
     <div className="space-y-6">
       {cabecera}
-      <AlertasClinicas alertas={alertasClinicas} />
-      {preferencia?.noContactar && <p className="text-sm font-medium text-destructive">Marcado como «no contactar»: no se le envían mensajes.</p>}
-      {alertaLibre}
-
-
-      <PestanasOrden etiqueta="Secciones del paciente" inicial={tab ?? ""} pestanas={pestanas} />
+      <Avisos alertas={alertasClinicas} texto={p.alertas} noContactar={preferencia?.noContactar} />
+      {tablero({ condiciones: verClinica ? condiciones.map((c) => ({ diente: c.diente, condicion: c.condicion })) : null, hoja, saldo: puedeGestionar ? deuda : undefined })}
+      {secciones(pestanas)}
     </div>
   );
 }

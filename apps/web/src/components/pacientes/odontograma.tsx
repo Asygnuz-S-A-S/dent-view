@@ -2,11 +2,12 @@
 
 // Adaptado de OpenDentist (MIT, © 2026 Clawnify) — https://github.com/clawnify/OpenDentist
 import { Eraser } from "lucide-react";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Odontogram, type ToothConditionGroup, type ToothDetail } from "react-odontogram";
 import "react-odontogram/style.css";
 import { toast } from "sonner";
 import { guardarCondicion } from "@/app/(app)/pacientes/actions";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { CONDICIONES, type Condicion } from "@/lib/pacientes";
 
@@ -22,8 +23,20 @@ const META: Record<Condicion, { etiqueta: string; fill: string; outline: string 
   ausente: { etiqueta: "Ausente", fill: "#cbd5e1", outline: "#64748b" },
 };
 
-export function Odontograma({ pacienteId, condiciones, editable }: { pacienteId: string; condiciones: Fila[]; editable: boolean }) {
-  const [filas, setFilas] = useState(condiciones);
+/** `consulta`: tocar un diente solo lo destaca y muestra su condición; nunca guarda. */
+export function Odontograma({ pacienteId, condiciones, editable, consulta = false }: { pacienteId: string; condiciones: Fila[]; editable: boolean; consulta?: boolean }) {
+  const [propias, setFilas] = useState(condiciones);
+  const filas = consulta ? condiciones : propias; // en consulta manda el servidor: refleja lo editado en la pestaña
+  const [elegido, setElegido] = useState<number | null>(null);
+  const contenedor = useRef<HTMLDivElement>(null);
+  // La selección vive dentro de la librería: se deshace con un clic sobre el diente marcado.
+  const quitarSeleccion = () => contenedor.current?.querySelector('g[aria-selected="true"]')?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  useEffect(() => {
+    if (elegido === null) return;
+    const alTeclear = (e: KeyboardEvent) => { if (e.key === "Escape") quitarSeleccion(); };
+    document.addEventListener("keydown", alTeclear);
+    return () => document.removeEventListener("keydown", alTeclear);
+  }, [elegido]);
   const [pincel, setPincel] = useState<Pincel>("caries");
   // La librería guarda la selección internamente: se remonta tras cada clic para limpiar el aro.
   const [clave, setClave] = useState(0);
@@ -41,6 +54,7 @@ export function Odontograma({ pacienteId, condiciones, editable }: { pacienteId:
   );
 
   function alCambiar(sel: ToothDetail[]) {
+    if (consulta) return setElegido(sel.length ? Number(sel[0].notations.fdi) : null);
     if (!sel.length) return;
     const diente = Number(sel[0].notations.fdi);
     const actual = filas.find((f) => f.diente === diente)?.condicion;
@@ -81,11 +95,14 @@ export function Odontograma({ pacienteId, condiciones, editable }: { pacienteId:
           </button>
         </div>
       )}
-      <div className="mx-auto w-full max-w-md rounded-md bg-muted/30 p-2">
+      <div
+        ref={contenedor}
+        className={cn("mx-auto w-full max-w-md rounded-md bg-muted/30 p-2", consulta && "md:[&_svg]:mx-auto md:[&_svg]:max-h-80 md:[&_svg]:w-auto! [&_g[aria-selected=false]]:transition-[filter] motion-safe:[&:has(g[aria-selected=true])_g[aria-selected=false]]:blur-[2px]")}
+      >
         <Odontogram
           key={clave}
           singleSelect
-          readOnly={!editable}
+          readOnly={!editable && !consulta}
           notation="FDI"
           showTooltip
           teethConditions={grupos}
@@ -93,11 +110,30 @@ export function Odontograma({ pacienteId, condiciones, editable }: { pacienteId:
           styles={{ width: "100%", height: "auto" }}
         />
       </div>
-      <p className="text-xs text-muted-foreground">
+      {consulta && filas.some((f) => f.condicion in META) && (
+        <ul aria-label="Condiciones presentes" className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs">
+          {CONDICIONES.filter((c) => filas.some((f) => f.condicion === c)).map((c) => (
+            <li key={c} className="flex items-center gap-1.5">
+              <span aria-hidden className="size-3 shrink-0 rounded-sm border" style={{ background: META[c].fill, borderColor: META[c].outline }} />
+              {META[c].etiqueta}: {filas.filter((f) => f.condicion === c).map((f) => f.diente).sort((a, b) => a - b).join(", ")}
+            </li>
+          ))}
+        </ul>
+      )}
+      {consulta ? (
+        <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
+          <p className="text-sm font-medium" aria-live="polite">
+            {elegido === null
+              ? "Toca un diente para ver su condición."
+              : `Diente ${elegido}: ${filas.filter((f) => f.diente === elegido).map((f) => META[f.condicion as Condicion]?.etiqueta ?? f.condicion).join(", ") || "sin condiciones registradas"}`}
+          </p>
+          {elegido !== null && <Button type="button" size="sm" variant="ghost" onClick={quitarSeleccion}>Quitar selección</Button>}
+        </div>
+      ) : <p className="text-xs text-muted-foreground">
         {editable
           ? "Elige una condición y toca el diente (numeración FDI). Tocar de nuevo el mismo diente con la misma condición la quita."
           : "Numeración FDI. Solo lectura."}
-      </p>
+      </p>}
     </div>
   );
 }

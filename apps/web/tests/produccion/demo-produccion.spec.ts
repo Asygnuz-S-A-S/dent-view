@@ -1,5 +1,6 @@
 import { expect, test, request as pwRequest, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { anotar, authFile, foto, MALOS, PAGINA_ERROR, URL_PROD, vigilar, type Usuario } from "./demo-helpers";
+import { abrirPestana } from "../e2e/helpers";
 
 // Validacion de SOLO LECTURA de la demo en produccion. Las sesiones vienen del proyecto "setup".
 // Unica escritura incidental: la descarga del zip DICOM registra el evento de auditoria "estudio.descargado".
@@ -276,7 +277,7 @@ test.describe("C3c Alejandro y Orion", () => {
     const img = p.locator("main img").first();
     anotar("foto-ui", { n: await p.locator("main img").count(), natural: await img.evaluate((i: HTMLImageElement) => i.naturalWidth).catch(() => -1) });
     expect.soft(await img.evaluate((i: HTMLImageElement) => i.naturalWidth).catch(() => 0), "foto de perfil cargada en la ficha").toBeGreaterThan(0);
-    await p.getByRole("tab", { name: /Módulo clínico/ }).click();
+    await abrirPestana(p, /Módulo clínico/);
     await expect(p.getByText("Odontograma").first()).toBeVisible(); await expect(p.getByText(/Plan de tratamiento/).first()).toBeVisible();
     await p.waitForTimeout(1500); await foto(p, "C3c-alejandro-odontograma");
     await p.getByText(/Plan de tratamiento/).first().click().catch(() => undefined); await p.waitForTimeout(1000); await foto(p, "C3c-alejandro-plan");

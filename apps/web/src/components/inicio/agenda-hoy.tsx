@@ -12,8 +12,8 @@ export type CitaHoy = {
 };
 
 /** Lista inset de las citas de hoy. Solo hora, paciente, sala y estado: nunca notas ni datos clínicos (M5). */
-export function AgendaHoy({ titulo, descripcion, citas, destacada, llegada, enlacePaciente, hrefAgenda, max = 8 }: {
-  titulo: string; descripcion?: string; citas: CitaHoy[]; destacada?: string; llegada?: boolean; enlacePaciente?: boolean; hrefAgenda?: string; max?: number;
+export function AgendaHoy({ titulo, descripcion, citas, llegada, enlacePaciente, hrefAgenda, max = 8 }: {
+  titulo: string; descripcion?: string; citas: CitaHoy[]; llegada?: boolean; enlacePaciente?: boolean; hrefAgenda?: string; max?: number;
 }) {
   return (
     <section aria-labelledby="titulo-agenda-hoy" className="min-w-0 rounded-2xl bg-card p-4 shadow-xs sm:p-5">
@@ -30,13 +30,11 @@ export function AgendaHoy({ titulo, descripcion, citas, destacada, llegada, enla
         <ol className="divide-y">
           {citas.slice(0, max).map((c) => {
             const nombre = c.paciente?.nombre.toLowerCase();
-            const siguiente = c.id === destacada;
             const porLlegar = llegada && (c.estado === "PROGRAMADA" || c.estado === "CONFIRMADA");
             return (
-              <li key={c.id} className={siguiente ? "-mx-2 flex items-center gap-3 rounded-xl bg-primary/5 px-2 py-3 text-sm" : "flex items-center gap-3 py-2.5 text-sm"}>
+              <li key={c.id} className="flex items-center gap-3 py-2.5 text-sm">
                 <span className="w-12 shrink-0 font-medium tabular-nums">{horaTexto(utcABogota(c.inicio).minutos)}</span>
                 <span className="min-w-0 flex-1">
-                  {siguiente && <span className="block text-xs font-medium text-primary">Siguiente paciente</span>}
                   {c.paciente && enlacePaciente ? (
                     <Link href={`/pacientes/${c.paciente.id}`} className="block truncate py-3 font-medium capitalize underline-offset-4 hover:underline">{nombre}</Link>
                   ) : c.paciente ? (

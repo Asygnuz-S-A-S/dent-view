@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { authFile, guardarEstado, leerEstado } from "./helpers";
+import { abrirPestana, authFile, guardarEstado, leerEstado } from "./helpers";
 import { sesionQa, sql } from "./qa-usuarios";
 
 test.use({ storageState: authFile("admin") });
@@ -26,14 +26,14 @@ test("crear paciente nuevo, buscarlo y abrir su ficha", async ({ page }) => {
   await page.getByRole("textbox", { name: "Buscar paciente" }).fill(doc);
   await page.getByRole("button", { name: "Aplicar filtros" }).click();
   await expect(page).toHaveURL(new RegExp(`q=${doc}`));
-  await expect(page.getByRole("row", { name: new RegExp(nombre) })).toBeVisible();
+  await expect(page.getByRole("row", { name: new RegExp(nombre, "i") })).toBeVisible();
   await page.getByRole("link", { name: `Ver ficha de ${nombre}` }).click();
   await expect(page).toHaveURL(new RegExp(pacienteId));
 });
 
 /** Odontograma, plan y notas clínicas viven en el módulo clínico (secundario). */
 async function abrirClinico(page: import("@playwright/test").Page, sub: string | RegExp) {
-  await page.getByRole("tab", { name: /Módulo clínico/ }).click();
+  await abrirPestana(page, /Módulo clínico/);
   await page.getByRole("tab", { name: sub }).click();
 }
 
@@ -42,21 +42,21 @@ test.describe("ficha del paciente", () => {
     await page.goto(`/pacientes/${leerEstado().pacienteId}`);
   });
 
-  test("pestaña Resumen muestra el documento", async ({ page }) => {
-    await expect(page.getByRole("tab", { name: "Resumen" })).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByRole("tabpanel", { name: "Resumen" }).getByText(`CC ${leerEstado().doc}`)).toBeVisible();
+  test("abre en Contactos y equipo y el documento está en los datos del tablero", async ({ page }) => {
+    await expect(page.getByRole("tab", { name: "Contactos y equipo" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator("main").getByText(`CC ${leerEstado().doc}`, { exact: true })).toBeVisible();
   });
 
   test("odontograma: marcar un diente", async ({ page }) => {
     await abrirClinico(page, "Odontograma");
     await page.getByRole("radio", { name: "Caries" }).click();
     const resp = page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/pacientes/"));
-    await page.getByRole("option", { name: "Tooth 16" }).click();
+    await page.getByRole("tabpanel", { name: "Odontograma" }).getByRole("option", { name: "Tooth 16" }).click();
     expect((await resp).status()).toBe(200);
     // El estado persiste tras recargar.
     await page.reload();
     await abrirClinico(page, "Odontograma");
-    await expect(page.getByRole("option", { name: "Tooth 16" })).toHaveCSS("color", "rgb(220, 38, 38)"); // color de la condición "caries"
+    await expect(page.getByRole("tabpanel", { name: "Odontograma" }).getByRole("option", { name: "Tooth 16" })).toHaveCSS("color", "rgb(220, 38, 38)"); // color de la condición "caries"
   });
 
   test("notas clínicas: agregar nota", async ({ page }) => {
@@ -92,12 +92,12 @@ test.describe("ficha del paciente", () => {
   });
 
   test("historia clínica: guardar antecedentes", async ({ page }) => {
-    await page.getByRole("tab", { name: "Historia clínica" }).click();
+    await abrirPestana(page, "Historia clínica");
     await page.getByRole("checkbox", { name: "Claustrofobia" }).click();
     await page.getByRole("button", { name: "Guardar antecedentes" }).click();
     await expect(page.getByText(/guardad/i).first()).toBeVisible();
     await page.reload();
-    await page.getByRole("tab", { name: "Historia clínica" }).click();
+    await abrirPestana(page, "Historia clínica");
     await expect(page.getByRole("checkbox", { name: "Claustrofobia" })).toBeChecked();
   });
 });
@@ -151,12 +151,12 @@ test.describe("pestañas por perfil y M5", () => {
     });
   });
 
-  test("recepción: Resumen, Órdenes, Cartera primero y sin contenido clínico en el HTML", async ({ browser }) => {
+  test("recepción: Contactos y equipo, Órdenes, Cartera primero y sin contenido clínico en el HTML", async ({ browser }) => {
     await conRol(browser, "recepcion", async (c) => {
       const page = await c.newPage();
       await page.goto(`/pacientes/${ids.radex}`);
       const t = await nombres(page);
-      expect(t[0]).toBe("Resumen"); expect(t[1]).toMatch(/^Órdenes/); expect(t[2]).toMatch(/^Cartera/);
+      expect(t[0]).toBe("Contactos y equipo"); expect(t[1]).toMatch(/^Órdenes/); expect(t[2]).toMatch(/^Cartera/);
       const html = await (await c.request.get(`/pacientes/${ids.radex}`)).text();
       for (const m of [...MARCAS, "Historia clínica", "Evolución", "Módulo clínico"]) expect(html, m).not.toContain(m);
     });
