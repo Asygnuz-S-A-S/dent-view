@@ -25,6 +25,8 @@ import { SegmentadoEnlaces } from "@/components/comunes/segmentado-enlaces";
 import { FiltrosUrl } from "@/components/comunes/filtros-url";
 import { bogotaAUtc, esFecha } from "@/lib/agenda";
 import { calcularPagina } from "@/lib/paginacion";
+import { moduloHabilitado } from "@/lib/tipo-centro";
+import { tipoDeCentro } from "@/lib/tipo-centro-servidor";
 import { Paginacion } from "@/components/comunes/paginacion";
 
 export const dynamic = "force-dynamic";
@@ -35,7 +37,8 @@ export default async function Ordenes({ searchParams }: { searchParams: Promise<
   const ctx = await exigirContexto();
   const { estado, q, doctor, desde: d0, hasta: h0, pagina, rips: rips0 } = await searchParams;
   const estadoValido = ESTADOS_ORDEN.find((e) => e === estado);
-  const soloPorAgendar = estado === "POR_AGENDAR";
+  const conAgenda = moduloHabilitado(await tipoDeCentro(ctx.organizationId), "agenda");
+  const soloPorAgendar = conAgenda && estado === "POR_AGENDAR";
   const filtroEstado = soloPorAgendar ? "POR_AGENDAR" : estadoValido;
   const busqueda = q?.trim();
   const desde = esFecha(d0) ? d0 : undefined;
@@ -99,7 +102,7 @@ export default async function Ordenes({ searchParams }: { searchParams: Promise<
       <div className="flex flex-wrap items-center gap-2">
         <SegmentadoEnlaces
           etiqueta="Estado" valor={filtroEstado ?? ""}
-          opciones={[{ valor: "", texto: "Todas", href: enlace() }, { valor: "POR_AGENDAR", texto: "Por agendar", href: enlace("POR_AGENDAR") }, ...ESTADOS_ORDEN.map((e) => ({ valor: e, texto: ETIQUETA_ESTADO_ORDEN[e], href: enlace(e) }))]}
+          opciones={[{ valor: "", texto: "Todas", href: enlace() }, ...(conAgenda ? [{ valor: "POR_AGENDAR", texto: "Por agendar", href: enlace("POR_AGENDAR") }] : []), ...ESTADOS_ORDEN.map((e) => ({ valor: e, texto: ETIQUETA_ESTADO_ORDEN[e], href: enlace(e) }))]}
         />
         <form className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto" role="search">
           {Object.entries({ ...(filtroEstado ? { estado: filtroEstado } : {}), ...extra, q: undefined }).map(([k, v]) => v && <input key={k} type="hidden" name={k} value={v} />)}
