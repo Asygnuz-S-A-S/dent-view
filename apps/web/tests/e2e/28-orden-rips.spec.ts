@@ -76,7 +76,8 @@ test.describe("administración", () => {
     pacienteId = page.url().split("/").pop()!;
     expect(sql(`SELECT concat_ws('|', sexo, "codMunicipio", "zonaTerritorial", "tipoUsuarioDefecto", "aseguradoraNit", "codPaisResidencia") FROM "PacienteTenant" WHERE id='${pacienteId}';`)).toBe("M|11001|U|05|800123456|170");
     // Editar: los datos RIPS llegan precargados.
-    await page.getByRole("button", { name: "Editar" }).first().click();
+    await page.getByRole("button", { name: "Más acciones" }).click();
+    await page.getByRole("menuitem", { name: "Editar datos" }).click();
     await expect(page.getByLabel(/Municipio de residencia/)).toHaveValue("11001");
     await expect(page.getByRole("combobox", { name: "Sexo" })).toContainText("Mujer");
   });
