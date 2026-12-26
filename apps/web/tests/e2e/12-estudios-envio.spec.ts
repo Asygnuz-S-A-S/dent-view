@@ -32,8 +32,8 @@ test.describe("estudios: visor en pestaña nueva, descarga y envío", () => {
     const fila = page.getByRole("row").nth(1);
     if (await fila.count()) {
       await fila.getByRole("button", { name: "Más acciones" }).click();
-      await page.getByRole("menuitem", { name: "Publicar" }).click(); // idempotente a nivel de datos: sin ASIGNADOS no hay nada que publicar
-      await expect(page.getByText("Estudio publicado")).toBeVisible();
+      await page.getByRole("menuitem", { name: "Marcar listo para entregar" }).click(); // idempotente a nivel de datos: sin ASIGNADOS no hay nada que marcar
+      await expect(page.getByText("Estudio listo para entregar")).toBeVisible();
     }
     await page.goto("/estudios?estado=PUBLICADO");
     if (shots) await page.screenshot({ path: `${shots}/estudios-lista.png`, fullPage: true });

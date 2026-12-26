@@ -32,7 +32,7 @@ export async function enviarEstudio(entrada: z.input<typeof esquema>): Promise<R
   if (!limitarIp(porUsuario, ctx.usuario.id, Date.now(), MAX_ENVIOS, 60 * 60_000)) return { ok: false, error: "Demasiados envíos. Inténtalo de nuevo más tarde." };
 
   const estudio = await prisma.estudio.findFirst({ where: { id: estudioId, organizationId: org } });
-  if (!estudio || estudio.estado !== "PUBLICADO" || !estudio.pacienteId) return { ok: false, error: "Solo se envían estudios publicados con paciente" };
+  if (!estudio || estudio.estado !== "PUBLICADO" || !estudio.pacienteId) return { ok: false, error: "Solo se envían estudios con paciente y listos para entregar" };
 
   let nombre: string, correo: string, doctorId: string | null = null;
   if (destino.tipo === "DOCTOR") {

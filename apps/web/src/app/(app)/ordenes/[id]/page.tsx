@@ -234,6 +234,8 @@ export default async function DetalleOrden({ params }: { params: Promise<{ id: s
   // Lo que no es la acción principal queda en «Más», sin ampliar lo que ve cada rol.
   const verInforme = informe && conInformes && (verClinica || esDoctor) && !["ver", "continuar"].includes(paso.accion ?? "");
   const redactar = !informe && conInformes && verClinica && paso.accion !== "redactar" && ["TOMADA", "INFORMADA", "ENTREGADA"].includes(orden.estado);
+  // Retomas: una orden ya tomada y sin cita viva se puede volver a agendar.
+  const agendarEnMenu = gestion && orden.estado === "TOMADA" && !citasActivas[0] && moduloHabilitado(tipoCentro, "agenda");
   const cobrar = (variante: "default" | "outline") => (
     <Button asChild variant={variante}><Link href={`/facturacion/nueva?orden=${orden.id}`}><Receipt /> Crear cuenta de cobro</Link></Button>
   );
@@ -253,13 +255,13 @@ export default async function DetalleOrden({ params }: { params: Promise<{ id: s
         acciones={
           <AccionesOrden
             id={orden.id} transicion={paso.transicion} principal={paso.accion === "marcar"}
-            cancelar={puedeGestionar && transicionValida(orden.estado, "CANCELADA")} redactar={redactar}
+            cancelar={puedeGestionar && transicionValida(orden.estado, "CANCELADA")} redactar={redactar} agendar={agendarEnMenu}
             informe={verInforme ? { id: informe.id, version: informe.version } : null}
           >
             {paso.accion === "agendar" && <Button asChild><Link href={`/agenda?orden=${orden.id}`}><CalendarPlus /> Agendar</Link></Button>}
             {paso.accion === "redactar" && <CrearInformeBoton ordenId={orden.id} />}
             {paso.accion === "continuar" && informe && <Button asChild><Link href={`/informes/${informe.id}`}><FilePen /> Continuar informe</Link></Button>}
-            {paso.accion === "ver" && informe && <Button asChild><Link href={`/informes/${informe.id}`}><Eye /> Ver informe (v{informe.version})</Link></Button>}
+            {paso.accion === "ver" && informe && <Button asChild><Link href={`/informes/${informe.id}`}><Eye /> Ver informe (versión {informe.version})</Link></Button>}
             {paso.accion === "entregar" && informe && <Button asChild><Link href={`/informes/${informe.id}?entregar=1`}><Send /> Entregar resultado</Link></Button>}
             {paso.accion === "cobrar" && cobrar("default")}
             {paso.cobro && cobrar("outline")}

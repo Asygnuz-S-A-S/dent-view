@@ -30,7 +30,7 @@ export function MenuAccionesEstudio(p: PropsMenu) {
 
   const publicar = () => iniciar(async () => {
     const r = await publicarEstudio(p.estudioId);
-    if (r.ok) toast.success("Estudio publicado"); else toast.error(r.error);
+    if (r.ok) toast.success("Estudio listo para entregar"); else toast.error(r.error);
   });
   const informar = () => iniciar(async () => {
     const r = await crearInformeDeEstudio(p.estudioId);
@@ -58,7 +58,7 @@ export function MenuAccionesEstudio(p: PropsMenu) {
           {p.superficie && <DropdownMenuItem asChild><Link href={`/estudios/${p.estudioId}/superficie`}><Box /> Escaneo facial</Link></DropdownMenuItem>}
           {(p.gestion && p.estado !== "PUBLICADO") || (p.clinico && p.pacienteId) ? <DropdownMenuSeparator /> : null}
           {p.gestion && p.estado !== "PUBLICADO" && <DropdownMenuItem onSelect={() => setDialogo("asignar")}><UserCheck /> Asignar</DropdownMenuItem>}
-          {p.gestion && p.estado === "ASIGNADO" && <DropdownMenuItem onSelect={publicar}><Send /> Publicar</DropdownMenuItem>}
+          {p.gestion && p.estado === "ASIGNADO" && <DropdownMenuItem onSelect={publicar}><Send /> Marcar listo para entregar</DropdownMenuItem>}
           {p.clinico && p.pacienteId && (
             <DropdownMenuItem onSelect={() => setDialogo("vincular")}>{p.ordenId ? <Link2Off /> : <Link2 />} {p.ordenId ? "Cambiar orden" : "Asociar a una orden"}</DropdownMenuItem>
           )}

@@ -16,7 +16,7 @@ import { SiguientePaciente } from "@/components/inicio/siguiente-paciente";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
-import { filtroEstudios } from "@/lib/acceso";
+import { filtroEstudiosConCompartidos } from "@/lib/resultados";
 import { cargarCumplimiento } from "@/lib/cumplimiento-servidor";
 import { diaBogota, inicioDiaBogota, serieDiaria } from "@/lib/inicio";
 import { exigirContexto } from "@/lib/sesion";
@@ -116,9 +116,10 @@ export default async function Inicio() {
   const sinAgendar = filtroPorAgendar(org);
 
   if (ctx.rol === "doctor_remitente") {
+    const misEstudios = await filtroEstudiosConCompartidos(org, ctx.usuario, ctx.rol); // el mismo que /estudios
     const [publicados, ordenes, estudios] = await Promise.all([
       abre("/estudios") ? prisma.estudio.findMany({
-        where: { ...filtroEstudios(org, ctx.usuario.id, ctx.rol), estado: "PUBLICADO" },
+        where: { ...misEstudios, estado: "PUBLICADO" },
         select: { id: true, studyInstanceUid: true, modalidad: true, descripcion: true, fechaEstudio: true, creadoEn: true, paciente: { select: { nombre: true } } },
         orderBy: { creadoEn: "desc" },
         take: 5,
@@ -130,7 +131,7 @@ export default async function Inicio() {
       }),
       prisma.estudio.groupBy({
         by: ["estado"],
-        where: filtroEstudios(ctx.organizationId, ctx.usuario.id, ctx.rol),
+        where: misEstudios,
         _count: true,
       }),
     ]);
@@ -148,9 +149,9 @@ export default async function Inicio() {
         />
         {publicados && (
           <section aria-labelledby="titulo-publicados" className="rounded-2xl bg-card p-4 shadow-xs sm:p-5">
-            <h2 id="titulo-publicados" className="mb-3 text-lg font-semibold tracking-tight">Tus estudios listos para entregar</h2>
+            <h2 id="titulo-publicados" className="mb-3 text-lg font-semibold tracking-tight">Tus estudios listos</h2>
             {publicados.length === 0 ? (
-              <EstadoVacio icono={ScanLine} titulo="Aún no tienes estudios listos para entregar" className="py-6" />
+              <EstadoVacio icono={ScanLine} titulo="Aún no tienes estudios listos" className="py-6" />
             ) : (
               <ul className="divide-y">
                 {publicados.map((e) => (

@@ -304,7 +304,7 @@ test.describe("D) recorrido de lectura como admin de Lumia", () => {
   test("ordenes: 18 y filtro por estado", async ({ page }) => {
     await page.goto("/ordenes");
     expect(await page.locator("tbody tr").count()).toBe(18);
-    await page.getByRole("link", { name: "Solicitada", exact: true }).click();
+    await page.getByRole("radio", { name: "Solicitada", exact: true }).click();
     await expect(page).toHaveURL(/estado=/);
     const n = await page.locator("tbody tr").count();
     expect(n).toBeGreaterThan(0);

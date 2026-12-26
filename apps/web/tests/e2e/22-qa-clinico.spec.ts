@@ -64,7 +64,7 @@ test.describe("doctor remitente", () => {
 test.describe("móvil 390 px", () => {
   test.use({ storageState: authFile("admin"), viewport: { width: 390, height: 844 } });
   test("el menú de acciones del estudio queda dentro de la pantalla", async ({ page }) => {
-    await page.goto("/estudios");
+    await page.goto("/estudios?desde=2026-03-15&hasta=2026-03-15"); // la lista pagina: se acota a la fecha del estudio sembrado
     const boton = page.getByRole("row").filter({ hasText: `QA clinico ${SUFIJO}` }).getByRole("button", { name: "Más acciones" });
     await expect(boton).toBeVisible();
     const caja = (await boton.boundingBox())!;
@@ -76,7 +76,7 @@ test.describe("informe y entrega", () => {
   test.use({ storageState: authFile("admin") });
   test("mensaje en español al pasarse del límite; la fecha del estudio no se corre un día en la página pública", async ({ page, browser }) => {
     test.setTimeout(120_000);
-    await page.goto("/estudios");
+    await page.goto("/estudios?desde=2026-03-15&hasta=2026-03-15"); // la lista pagina: se acota a la fecha del estudio sembrado
     const fila = page.getByRole("row").filter({ hasText: `QA clinico ${SUFIJO}` });
     await fila.getByRole("button", { name: "Más acciones" }).click();
     await page.getByRole("menuitem", { name: /Informar este estudio|Ver informe/ }).click();

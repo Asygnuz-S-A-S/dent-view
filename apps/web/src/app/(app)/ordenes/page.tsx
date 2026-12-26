@@ -155,9 +155,9 @@ export default async function Ordenes({ searchParams }: { searchParams: Promise<
                 {ordenes.map((o) => (
                   <FilaEnlace key={o.id}>
                     <TableCell className="pl-4 font-medium max-md:w-20 md:pl-6">
-                      <Link href={`/ordenes/${o.id}`} data-enlace-fila className="inline-flex items-center underline-offset-4 hover:underline">
-                        <ViewTransition name={`orden-${o.id}`} default="none" share="vt-viaje"><span className="w-fit">{numeroOrden(o.numero)}</span></ViewTransition>
-                        <PendienteEnlace />
+                      <Link href={`/ordenes/${o.id}`} data-enlace-fila className="underline-offset-4 hover:underline">
+                        <ViewTransition name={`orden-${o.id}`} default="none" share="vt-viaje"><span className="inline-block">{numeroOrden(o.numero)}</span></ViewTransition>
+                        <PendienteEnlace className="align-middle" />
                       </Link>
                     </TableCell>
                     <TableCell className="hidden xl:table-cell">{fecha(o.creadoEn)}</TableCell>

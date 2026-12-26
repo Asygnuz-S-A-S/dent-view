@@ -31,7 +31,7 @@ export async function entregarResultados(entrada: z.input<typeof esquema>): Prom
   let informe = informeId ? await prisma.informe.findFirst({ where: { id: informeId, organizationId: org } }) : null;
   if (informeId && (!informe || informe.estado !== "EMITIDO")) return { error: "Solo se entregan informes emitidos" };
   const estudio = estudioId ? await prisma.estudio.findFirst({ where: { id: estudioId, organizationId: org } }) : null;
-  if (estudioId && (!estudio || estudio.estado !== "PUBLICADO" || !estudio.pacienteId)) return { error: "Solo se entregan estudios publicados con paciente" };
+  if (estudioId && (!estudio || estudio.estado !== "PUBLICADO" || !estudio.pacienteId)) return { error: "Solo se entregan estudios con paciente y listos para entregar" };
   const pacienteId = (informe?.pacienteId ?? estudio?.pacienteId)!;
   if (!informe && estudio) {
     informe = await prisma.informe.findFirst({

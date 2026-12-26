@@ -60,7 +60,7 @@ export async function asignarEstudio(entrada: z.input<typeof asignacion>): Promi
     ordenId ? prisma.orden.findFirst({ where: { id: ordenId, organizationId: org, pacienteId } }) : null,
   ]);
   if (!estudio) return { ok: false, error: "Estudio no encontrado" };
-  if (estudio.estado === "PUBLICADO") return { ok: false, error: "El estudio ya está publicado" };
+  if (estudio.estado === "PUBLICADO") return { ok: false, error: "El estudio ya está listo para entregar" };
   if (!paciente) return { ok: false, error: "Paciente no encontrado en este centro" };
   if (!doctor) return { ok: false, error: "Doctor remitente no válido" };
   if (ordenId && !ordenElegida) return { ok: false, error: "La orden no pertenece a ese paciente" };

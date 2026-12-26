@@ -112,7 +112,7 @@ export default async function Informes({ searchParams }: { searchParams: Promise
             <TableBody>
               {informes.map((i) => (
                 <FilaEnlace key={i.id}>
-                  <TableCell className="pl-4 font-medium md:pl-6"><Link data-enlace-fila className="inline-flex items-center gap-1 underline-offset-4 hover:underline" href={`/informes/${i.id}`}>{i.ordenId && numero.has(i.ordenId) ? numeroOrden(numero.get(i.ordenId)!) : "Sin orden"}<PendienteEnlace /></Link></TableCell>
+                  <TableCell className="pl-4 font-medium md:pl-6"><Link data-enlace-fila className="underline-offset-4 hover:underline" href={`/informes/${i.id}`}>{i.ordenId && numero.has(i.ordenId) ? numeroOrden(numero.get(i.ordenId)!) : "Sin orden"}<PendienteEnlace className="ml-1 align-middle" /></Link></TableCell>
                   <TableCell className="max-w-[14rem] whitespace-normal">
                     <span className="block truncate capitalize">{nombre.get(i.pacienteId)?.toLowerCase() ?? "—"}</span>
                     {/* En móvil se pliegan aquí el estado y la fecha. */}

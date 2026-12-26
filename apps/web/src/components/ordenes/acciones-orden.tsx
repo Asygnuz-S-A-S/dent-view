@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Ban, Eye, FilePlus, MoreHorizontal } from "lucide-react";
+import { ArrowRight, Ban, CalendarPlus, Eye, FilePlus, MoreHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
@@ -16,8 +16,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { PARTICIPIO_ESTADO_ORDEN, type EstadoOrden } from "@/lib/ordenes";
 
 /** Acción principal (la de estado aquí, las demás como `children`) y «Más» con lo que no es el paso natural. */
-export function AccionesOrden({ id, transicion, principal, cancelar, redactar, informe, children }: {
-  id: string; transicion: EstadoOrden | null; principal: boolean; cancelar: boolean; redactar: boolean;
+export function AccionesOrden({ id, transicion, principal, cancelar, redactar, agendar, informe, children }: {
+  id: string; transicion: EstadoOrden | null; principal: boolean; cancelar: boolean; redactar: boolean; agendar: boolean;
   informe: { id: string; version: number } | null; children?: ReactNode;
 }) {
   const router = useRouter();
@@ -42,16 +42,17 @@ export function AccionesOrden({ id, transicion, principal, cancelar, redactar, i
     <>
       {principal && transicion && <Button disabled={pendiente} onClick={() => cambiar(transicion)}>{marcar} <ArrowRight /></Button>}
       {children}
-      {(enMenu || cancelar || redactar || informe) && (
+      {(enMenu || cancelar || redactar || agendar || informe) && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" disabled={pendiente}><MoreHorizontal /> Más</Button>
+            <Button variant="outline" disabled={pendiente} aria-label="Más acciones de la orden"><MoreHorizontal /> Más</Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            {informe && <DropdownMenuItem asChild className="max-md:min-h-11"><Link href={`/informes/${informe.id}`}><Eye /> Ver informe (v{informe.version})</Link></DropdownMenuItem>}
+            {informe && <DropdownMenuItem asChild className="max-md:min-h-11"><Link href={`/informes/${informe.id}`}><Eye /> Ver informe (versión {informe.version})</Link></DropdownMenuItem>}
             {redactar && <DropdownMenuItem className="max-md:min-h-11" onSelect={informar}><FilePlus /> Redactar informe</DropdownMenuItem>}
+            {agendar && <DropdownMenuItem asChild className="max-md:min-h-11"><Link href={`/agenda?orden=${id}`}><CalendarPlus /> Agendar</Link></DropdownMenuItem>}
             {enMenu && <DropdownMenuItem className="max-md:min-h-11" onSelect={() => cambiar(transicion)}><ArrowRight /> {marcar}</DropdownMenuItem>}
-            {cancelar && (enMenu || redactar || informe) && <DropdownMenuSeparator />}
+            {cancelar && (enMenu || redactar || agendar || informe) && <DropdownMenuSeparator />}
             {cancelar && <DropdownMenuItem variant="destructive" className="max-md:min-h-11" onSelect={() => setConfirmar(true)}><Ban /> Cancelar orden</DropdownMenuItem>}
           </DropdownMenuContent>
         </DropdownMenu>

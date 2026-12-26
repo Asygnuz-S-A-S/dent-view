@@ -7,7 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { filtroEstudios, puedeDescargarEstudio } from "@/lib/acceso";
+import { puedeDescargarEstudio } from "@/lib/acceso";
+import { filtroEstudiosConCompartidos } from "@/lib/resultados";
 import { filtroListadoEstudios, type ParamsEstudios } from "@/lib/acceso-estudios";
 import { numeroOrden } from "@/lib/ordenes";
 import { CLINICOS, GESTION, MEDICOS } from "@/lib/roles";
@@ -32,17 +33,7 @@ export default async function Estudios({ searchParams }: { searchParams: Promise
   const { pagina, ...params } = await searchParams; // `params` son los filtros: la paginación los conserva
   const { tab: tabParam, q = "", modalidad = "", estado = "", doctor = "", desde = "", hasta = "" } = params;
   const tab = tabParam === "por-asignar" ? "por-asignar" : "todos";
-  const propios = filtroEstudios(ctx.organizationId, ctx.usuario.id, ctx.rol); // siempre acota por centro y rol
-  // Notificación en la app: el doctor remitente ve también los estudios que el centro le compartió (enlace DOCTOR activo a su correo).
-  const compartidos = ctx.rol === "doctor_remitente"
-    ? (await prisma.enlaceEntrega.findMany({
-        where: { organizationId: ctx.organizationId, destinatarioTipo: "DOCTOR", revocadoEn: null, venceEn: { gt: new Date() }, destinatarioCorreo: { equals: ctx.usuario.email, mode: "insensitive" } },
-        select: { estudioUids: true },
-      })).flatMap((e) => e.estudioUids)
-    : [];
-  const base = compartidos.length
-    ? { organizationId: ctx.organizationId, OR: [{ doctorRemitenteId: ctx.usuario.id }, { studyInstanceUid: { in: compartidos }, pacienteId: { not: null } }] }
-    : propios;
+  const base = await filtroEstudiosConCompartidos(ctx.organizationId, ctx.usuario, ctx.rol);
   const gestion = (GESTION as readonly string[]).includes(ctx.rol);
   const busqueda = q.trim();
   const esDoctor = ctx.rol === "doctor_remitente";
@@ -121,7 +112,7 @@ export default async function Estudios({ searchParams }: { searchParams: Promise
                     <TableRow key={e.id}>
                       <TableCell className="max-w-[9rem] pl-4 sm:max-w-[18rem] sm:pl-6">
                         {e.paciente ? <div className="truncate font-medium capitalize">{e.paciente.nombre.toLowerCase()}</div> : <div className="font-medium text-muted-foreground">Sin paciente</div>}
-                        {compartidos.includes(e.studyInstanceUid) && e.doctorRemitenteId !== ctx.usuario.id && <Badge variant="secondary" className="mb-0.5">Compartido contigo</Badge>}
+                        {esDoctor && e.doctorRemitenteId !== ctx.usuario.id && <Badge variant="secondary" className="mb-0.5">Compartido contigo</Badge>}
                         {e.descripcion && <div className="truncate text-xs text-muted-foreground">{e.descripcion}</div>}
                         {/* En pantallas angostas el estado y los datos secundarios van bajo el paciente (así el menú de acciones cabe en 390 px). */}
                         <Badge variant={est.variante} className="mt-0.5 sm:hidden">{est.etiqueta}</Badge>

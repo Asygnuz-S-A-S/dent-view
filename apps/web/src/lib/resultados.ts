@@ -1,6 +1,7 @@
 // Entrega de resultados: acceso del lado servidor (BD, cookie, cola de mensajes).
-import { prisma } from "@dent-view/db";
+import { prisma, type Prisma } from "@dent-view/db";
 import { cookies } from "next/headers";
+import { filtroEstudios } from "./acceso";
 import { COOKIE_RESULTADOS, estadoEnlace, generarCodigoAcceso, generarToken, hashCodigo, hashToken, verificarCookie } from "./entrega";
 import { encolarMensaje } from "./notificar";
 import { centroSuspendido } from "./suspension";
@@ -66,4 +67,20 @@ export async function listarEnlaces(organizationId: string, where: { pacienteId?
     id: e.id, tipo: e.destinatarioTipo, nombre: e.destinatarioNombre ?? "", correo: e.destinatarioCorreo ?? "", estado: estadoEnlace(e),
     vence: e.venceEn.toLocaleString("es-CO", ZONA), accesos: e.accesos, ultimoAcceso: e.ultimoAccesoEn?.toLocaleString("es-CO", ZONA) ?? null,
   }));
+}
+
+/**
+ * Filtro base de los estudios que ve un usuario (Inicio y /estudios). Al doctor remitente se le suman los que
+ * el centro le compartió (enlace DOCTOR activo a su correo).
+ */
+export async function filtroEstudiosConCompartidos(organizationId: string, usuario: { id: string; email: string }, rol: string): Promise<Prisma.EstudioWhereInput> {
+  const compartidos = rol === "doctor_remitente"
+    ? (await prisma.enlaceEntrega.findMany({
+        where: { organizationId, destinatarioTipo: "DOCTOR", revocadoEn: null, venceEn: { gt: new Date() }, destinatarioCorreo: { equals: usuario.email, mode: "insensitive" } },
+        select: { estudioUids: true },
+      })).flatMap((e) => e.estudioUids)
+    : [];
+  return compartidos.length
+    ? { organizationId, OR: [{ doctorRemitenteId: usuario.id }, { studyInstanceUid: { in: compartidos }, pacienteId: { not: null } }] }
+    : filtroEstudios(organizationId, usuario.id, rol); // siempre acota por centro y rol
 }

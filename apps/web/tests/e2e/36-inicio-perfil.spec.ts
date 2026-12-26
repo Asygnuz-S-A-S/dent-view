@@ -145,7 +145,7 @@ test("el remitente ve sus estudios publicados con «Abrir visor» y no los de ot
   await con(browser, authFile("doctor"), async (c) => {
     const page = await c.newPage();
     await page.goto("/inicio");
-    await expect(page.getByRole("heading", { name: "Tus estudios listos para entregar" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Tus estudios listos" })).toBeVisible();
     await expect(page.locator(`main a[href="/visor/viewer?StudyInstanceUIDs=${UID.propio}"]`)).toHaveCount(1);
     expect(await htmlDe(c, "/inicio")).not.toContain(UID.ajeno);
   });
@@ -180,7 +180,7 @@ test("el KPI de borradores y los conteos del remitente llevan a su lista filtrad
   await con(browser, authFile("admin"), async (c) => {
     const page = await c.newPage();
     await page.goto("/inicio");
-    await page.locator('main a[href="/informes?estado=BORRADOR&mios=1"]').click();
+    await page.locator('main a[href="/informes?estado=BORRADOR"]').click();
     await expect(page.getByRole("radio", { name: "Borrador" })).toHaveAttribute("aria-checked", "true");
     await expect(page.locator("tbody tr").filter({ hasText: "Emitido" })).toHaveCount(0);
     await page.goto("/informes?estado=NOEXISTE");
@@ -188,6 +188,16 @@ test("el KPI de borradores y los conteos del remitente llevan a su lista filtrad
     // Filtrar desde una página posterior vuelve a la primera.
     await page.goto("/estudios?pagina=2");
     await expect(page.getByRole("radio", { name: /^Sin paciente/ })).not.toHaveAttribute("href", /pagina=/);
+  });
+  // El especialista cuenta solo sus borradores: su enlace lleva el mismo filtro, visible y quitable.
+  await con(browser, sesiones.especialista!, async (c) => {
+    const page = await c.newPage();
+    await page.goto("/inicio");
+    await page.locator('main a[href="/informes?estado=BORRADOR&mios=1"]').click();
+    await expect(page.getByRole("radio", { name: "Borrador" })).toHaveAttribute("aria-checked", "true");
+    await expect(page.locator("tbody tr").filter({ hasText: NOMBRE.radex.toLowerCase() })).toHaveCount(0); // el borrador sembrado no es suyo
+    await page.getByRole("link", { name: "Solo mis informes: quitar filtro" }).click();
+    await expect(page).toHaveURL(/\/informes\?estado=BORRADOR$/);
   });
   await con(browser, authFile("doctor"), async (c) => {
     const page = await c.newPage();
