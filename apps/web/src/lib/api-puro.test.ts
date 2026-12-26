@@ -67,6 +67,13 @@ describe("idempotencia", () => {
     const ahora = new Date("2026-01-02T00:00:00Z");
     expect(decidirIdempotencia(guardado(new Date(ahora.getTime() - VIDA_CLAVE_MS)), h, ahora)).toBe("NUEVA");
   });
+  it("reclamo sin respuesta (estadoHttp 0) → en curso; pasados 5 minutos, nueva", () => {
+    const ahora = new Date("2026-01-02T00:00:00Z");
+    const hace = (ms: number) => ({ ...guardado(new Date(ahora.getTime() - ms)), estadoHttp: 0 });
+    expect(decidirIdempotencia(hace(0), h, ahora)).toBe("EN_CURSO");
+    expect(decidirIdempotencia(hace(5 * 60_000), h, ahora)).toBe("NUEVA");
+    expect(decidirIdempotencia(hace(0), huellaPeticion("POST", "/api/v1/citas", { a: 1 }), ahora)).toBe("CONFLICTO");
+  });
   it("valida la clave (≤ 80, imprimible)", () => {
     expect(claveValida("a".repeat(80))).toBe(true);
     for (const mala of ["", "a".repeat(81), "con espacio", "ñ"]) expect(claveValida(mala)).toBe(false);

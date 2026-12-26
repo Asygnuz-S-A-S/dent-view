@@ -51,22 +51,36 @@ export async function POST(req: Request) {
   }
 
   const estudios = [];
-  for (const studyId of new Set(instancias.map((i) => i.ParentStudy))) {
-    const est = await orthanc(`/studies/${studyId}`).then((x) => x.json() as Promise<{ Labels?: string[]; MainDicomTags: { StudyInstanceUID: string } }>);
-    const studyInstanceUid = est.MainDicomTags.StudyInstanceUID;
-    const enBd = await prisma.estudio.findUnique({ where: { studyInstanceUid }, select: { organizationId: true } });
-    const deEsteEstudio = instancias.filter((i) => i.ParentStudy === studyId);
-    const decision = decidirEstudio({ etiquetas: est.Labels, organizationIdBd: enBd?.organizationId ?? null, organizationId: estacion.organizationId });
-    if (decision === "conflicto") {
-      // StudyInstanceUID de otro centro: se retiran solo las instancias que esta subida agregó; nunca las existentes.
-      for (const i of deEsteEstudio.filter((i) => i.Status === "Success")) await orthanc(`/instances/${i.ID}`, { method: "DELETE" });
-      console.warn(`ingesta: estación ${estacion.id} envió instancias de un estudio de otro centro (${studyInstanceUid})`);
-      estudios.push({ studyInstanceUid, instancias: deEsteEstudio.length, estado: "rechazado" as const });
-      continue;
+  const etiquetados = new Set<string>();
+  try {
+    for (const studyId of new Set(instancias.map((i) => i.ParentStudy))) {
+      const est = await orthanc(`/studies/${studyId}`).then((x) => {
+        if (!x.ok) throw new Error(`Orthanc /studies/${studyId}: ${x.status}`);
+        return x.json() as Promise<{ Labels?: string[]; MainDicomTags: { StudyInstanceUID: string } }>;
+      });
+      const studyInstanceUid = est.MainDicomTags.StudyInstanceUID;
+      const enBd = await prisma.estudio.findUnique({ where: { studyInstanceUid }, select: { organizationId: true } });
+      const deEsteEstudio = instancias.filter((i) => i.ParentStudy === studyId);
+      const decision = decidirEstudio({ etiquetas: est.Labels, organizationIdBd: enBd?.organizationId ?? null, organizationId: estacion.organizationId });
+      if (decision === "conflicto") {
+        // StudyInstanceUID de otro centro: se retiran solo las instancias que esta subida agregó; nunca las existentes.
+        for (const i of deEsteEstudio.filter((i) => i.Status === "Success")) await orthanc(`/instances/${i.ID}`, { method: "DELETE" });
+        console.warn(`ingesta: estación ${estacion.id} envió instancias de un estudio de otro centro (${studyInstanceUid})`);
+        estudios.push({ studyInstanceUid, instancias: deEsteEstudio.length, estado: "rechazado" as const });
+        continue;
+      }
+      const lbl = await orthanc(`/studies/${studyId}/labels/${etiquetaCentro(estacion.organizationId)}`, { method: "PUT" });
+      if (!lbl.ok) throw new Error(`Orthanc no pudo etiquetar el estudio ${studyId} (${lbl.status})`);
+      etiquetados.add(studyId);
+      estudios.push({ studyInstanceUid, instancias: deEsteEstudio.length, estado: "recibido" as const });
     }
-    const lbl = await orthanc(`/studies/${studyId}/labels/${etiquetaCentro(estacion.organizationId)}`, { method: "PUT" });
-    if (!lbl.ok) return Response.json({ error: "No se pudo etiquetar el estudio" }, { status: 502 });
-    estudios.push({ studyInstanceUid, instancias: deEsteEstudio.length, estado: "recibido" as const });
+  } catch (e) {
+    // Sin etiqueta el worker asignaría el estudio al centro por defecto: se retira lo nuevo que no quedó etiquetado.
+    for (const i of instancias.filter((i) => i.Status === "Success" && !etiquetados.has(i.ParentStudy))) {
+      await orthanc(`/instances/${i.ID}`, { method: "DELETE" }).catch((err) => console.error(`ingesta: no se pudo borrar la instancia ${i.ID}`, err));
+    }
+    console.error("ingesta: error etiquetando", e);
+    return Response.json({ error: "No se pudo etiquetar el estudio" }, { status: 502 });
   }
 
   await prisma.evento.create({

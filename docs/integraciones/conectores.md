@@ -53,7 +53,8 @@ Sin confirmar (TODO en `dentalink.ts`):
 Seguridad:
 - Cabeceras `x-dentview-timestamp` (segundos Unix) y `x-dentview-signature: sha256=<hex>` = HMAC-SHA256 con el secreto de la integración sobre `"<timestamp>.<cuerpo>"`.
 - Tolerancia de 5 minutos; comparación en tiempo constante; cuerpo máximo 256 KB (413).
-- Idempotencia por `id` de evento (se reclama con un `VinculoExterno` de entidad `evento`): un reenvío responde 200 `duplicado`. Si el procesamiento falla se libera el id para reintentar.
+- Idempotencia por `id` de evento (se reclama con un `VinculoExterno` de entidad `evento`; `idInterno` vale `en_curso` mientras se procesa y `-` al terminar): el reenvío de un evento terminado responde 200 `duplicado`; si todavía se está procesando, 409 (reintentar). Un reclamo de más de 5 minutos se considera abandonado y el siguiente reenvío lo retoma. Si el procesamiento falla se libera el id para reintentar.
+- Límite en memoria de 120 peticiones por minuto, por IP (antes de leer el cuerpo) y por integración (solo cuenta peticiones con firma válida).
 - Firma inválida, vencida, integración inexistente, inactiva o sin secreto: la misma respuesta 401.
 - El secreto (`whsec_…`) se muestra una sola vez al crear o al rotar; en la BD queda **cifrado** en `secretoEntrada` (aunque el esquema lo describa como hash, hace falta en claro para verificar el HMAC).
 - Aplica el mismo upsert que la sincronización (solo completa vacíos de pacientes creados por la integración).

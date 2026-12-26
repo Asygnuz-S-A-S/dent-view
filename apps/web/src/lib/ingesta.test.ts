@@ -69,6 +69,7 @@ describe("etiquetas de centro en Orthanc", () => {
     expect(decidirEstudio({ etiquetas: [], organizationIdBd: null, organizationId: "a" })).toBe("etiquetar");
     expect(decidirEstudio({ etiquetas: ["tenant-a"], organizationIdBd: "a", organizationId: "a" })).toBe("etiquetar");
     expect(decidirEstudio({ etiquetas: ["tenant-b"], organizationIdBd: null, organizationId: "a" })).toBe("conflicto");
+    expect(decidirEstudio({ etiquetas: ["tenant-a"], organizationIdBd: "b", organizationId: "a" })).toBe("conflicto");
     expect(decidirEstudio({ etiquetas: [], organizationIdBd: "b", organizationId: "a" })).toBe("conflicto");
     expect(decidirEstudio({ etiquetas: ["tenant-a", "tenant-b"], organizationIdBd: null, organizationId: "a" })).toBe("conflicto");
   });

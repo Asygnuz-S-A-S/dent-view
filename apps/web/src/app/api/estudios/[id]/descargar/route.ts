@@ -27,7 +27,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   try {
     const r = await fetch(`${base}/studies/${encodeURIComponent(estudio.orthancId)}/archive`, { signal: req.signal });
     if (!r.ok || !r.body) return new Response(null, { status: 502 });
-    await registrarEvento({ organizationId: estudio.organizationId, pacienteId: estudio.pacienteId, actorId: ctx.usuario.id, tipo: "estudio.descargado", detalle: { estudioId: estudio.id } });
+    await registrarEvento({ organizationId: estudio.organizationId, pacienteId: estudio.pacienteId, actorId: ctx.usuario.id, tipo: "estudio.descargado", detalle: { estudioId: estudio.id } }).catch(async (e) => {
+      await r.body?.cancel(); // sin auditoría no hay descarga: no dejar el zip de Orthanc abierto
+      throw e;
+    });
     return new Response(r.body, {
       headers: {
         "Content-Type": "application/zip",

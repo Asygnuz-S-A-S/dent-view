@@ -19,7 +19,7 @@ export function cifrar(texto: string, secreto: string) {
 export function descifrar(valor: string, secreto: string) {
   const [v, iv, tag, cifrado] = valor.split(".");
   if (v !== "v1" || !iv || !tag || !cifrado) throw new Error("Valor cifrado no válido");
-  const d = createDecipheriv("aes-256-gcm", clave(secreto), Buffer.from(iv, "base64url"));
+  const d = createDecipheriv("aes-256-gcm", clave(secreto), Buffer.from(iv, "base64url"), { authTagLength: 16 });
   d.setAuthTag(Buffer.from(tag, "base64url"));
   return Buffer.concat([d.update(Buffer.from(cifrado, "base64url")), d.final()]).toString("utf8");
 }

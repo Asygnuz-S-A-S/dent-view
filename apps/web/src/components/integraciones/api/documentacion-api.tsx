@@ -58,13 +58,13 @@ export function DocumentacionApi() {
 
         <section className="space-y-2">
           <h3 className="font-medium">Errores</h3>
-          <p className="text-muted-foreground">Siempre <code>{`{ "error": { "codigo", "mensaje" } }`}</code>. Códigos HTTP: 400 parámetro inválido, 401 sin autenticar, 403 sin permiso, 404 no existe en tu centro, 409 cruce de sala, 422 cuerpo inválido (también campos desconocidos), 429 límite superado.</p>
+          <p className="text-muted-foreground">Siempre <code>{`{ "error": { "codigo", "mensaje" } }`}</code>. Códigos HTTP: 400 parámetro inválido, 401 sin autenticar, 403 sin permiso, 404 no existe en tu centro, 409 cruce de sala o petición en curso, 422 cuerpo inválido (también campos desconocidos), 429 límite superado.</p>
           <p className="text-muted-foreground">Límite: 120 peticiones por minuto por token. Cada respuesta trae <code>RateLimit-Limit</code>, <code>RateLimit-Remaining</code> y <code>RateLimit-Reset</code>; al superarlo recibes 429 con <code>Retry-After</code>.</p>
         </section>
 
         <section className="space-y-2">
           <h3 className="font-medium">Idempotencia</h3>
-          <p className="text-muted-foreground">En los POST envía <code>Idempotency-Key</code> (hasta 80 caracteres). Repetir la misma petición con la misma clave devuelve la respuesta original (cabecera <code>Idempotent-Replayed: true</code>) sin duplicar; con un cuerpo distinto responde 422. Las claves duran 24 horas.</p>
+          <p className="text-muted-foreground">En los POST envía <code>Idempotency-Key</code> (hasta 80 caracteres). Repetir la misma petición con la misma clave devuelve la respuesta original (cabecera <code>Idempotent-Replayed: true</code>) sin duplicar; con un cuerpo distinto responde 422. Si la primera petición aún se está procesando responde 409 <code>peticion_en_curso</code> con <code>Retry-After</code>. Las claves duran 24 horas.</p>
           <Codigo>{`curl -X POST https://TU-DOMINIO/api/v1/ordenes \\
   -H "Authorization: Bearer $TOKEN" \\
   -H "Content-Type: application/json" \\
