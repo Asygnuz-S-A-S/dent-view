@@ -64,7 +64,7 @@ INSERT INTO "PacienteTenant" (id,"organizationId","personaId",nombre) VALUES ('q
   await page.getByRole("dialog", { name: "Registrar abono" }).getByRole("button", { name: "Registrar" }).click();
   await expect(aviso(page, "Abono registrado")).toBeVisible();
   await page.goto("/facturacion");
-  await expect(page.getByRole("columnheader", { name: "FEV" })).toHaveCount(0);
+  await expect(page.getByRole("columnheader", { name: "Factura electrónica (FEV)" })).toHaveCount(0);
 });
 
 test("datos del facturador: el dígito de verificación se calcula y el NIT solo admite dígitos", async ({ page }) => {
@@ -128,7 +128,7 @@ test("emitir FEV: ACEPTADA con CUFE, número DIAN, PDF y XML descargables", asyn
   await expect(page.getByRole("button", { name: "Emitir factura electrónica" })).toHaveCount(0);
   await expect(page.getByText(/no se anula: se corrige con una nota crédito electrónica/)).toBeVisible();
   await page.goto("/facturacion");
-  await expect(page.getByRole("columnheader", { name: "FEV" })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Factura electrónica (FEV)" })).toBeVisible();
   await expect(page.locator(`tr:has(a[href="/facturacion/${est.facturaId}"])`)).toContainText("Aceptada");
 });
 

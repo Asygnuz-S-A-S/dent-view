@@ -21,6 +21,9 @@ import { InsigniaFev } from "@/components/facturacion/insignia-fev";
 import type { EstadoDoc } from "@/lib/fe/estados";
 import { BadgeCuenta, estadoCuenta } from "@/components/comunes/estado-badge";
 import { EncabezadoPagina } from "@/components/comunes/encabezado-pagina";
+import { FilaEnlace } from "@/components/comunes/fila-enlace";
+import { SegmentadoEnlaces } from "@/components/comunes/segmentado-enlaces";
+import { TransicionFiltro } from "@/components/comunes/transicion-filtro";
 
 export const dynamic = "force-dynamic";
 
@@ -67,12 +70,11 @@ export default async function Facturacion({ searchParams }: { searchParams: Prom
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button asChild size="sm" variant={estadoValido ? "outline" : "default"}><Link href={enlace()}>Todas</Link></Button>
-        {ESTADOS_FACTURA.map((e) => (
-          <Button key={e} asChild size="sm" variant={estadoValido === e ? "default" : "outline"}>
-            <Link href={enlace(e)}>{ETIQUETA_ESTADO_FACTURA[e]}</Link>
-          </Button>
-        ))}
+        <SegmentadoEnlaces
+          etiqueta="Estado de la cuenta"
+          valor={estadoValido ?? ""}
+          opciones={[{ valor: "", texto: "Todas", href: enlace() }, ...ESTADOS_FACTURA.map((e) => ({ valor: e, texto: ETIQUETA_ESTADO_FACTURA[e], href: enlace(e) }))]}
+        />
         <form className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto" role="search">
           {estadoValido && <input type="hidden" name="estado" value={estadoValido} />}
           <Input name="q" defaultValue={busqueda} placeholder="N.º, paciente, documento o convenio" aria-label="Buscar cuenta de cobro" className="w-full sm:w-72" />
@@ -80,6 +82,7 @@ export default async function Facturacion({ searchParams }: { searchParams: Prom
         </form>
       </div>
 
+      <TransicionFiltro>
       <Card className="py-0">
         <CardContent className="px-0">
           {facturas.length === 0 ? (
@@ -98,14 +101,14 @@ export default async function Facturacion({ searchParams }: { searchParams: Prom
                   <TableHead className="hidden text-right lg:table-cell">Abonado</TableHead>
                   <TableHead className="text-right">Saldo</TableHead>
                   <TableHead className={emiteFev ? undefined : "pr-4 md:pr-6"}>Estado</TableHead>
-                  {emiteFev && <TableHead className="hidden pr-4 md:table-cell md:pr-6">FEV</TableHead>}
+                  {emiteFev && <TableHead className="hidden whitespace-normal pr-4 md:table-cell md:pr-6">Factura electrónica (FEV)</TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {facturas.map((f) => (
-                  <TableRow key={f.id}>
+                  <FilaEnlace key={f.id}>
                     <TableCell className="pl-4 font-medium md:pl-6">
-                      <Link href={`/facturacion/${f.id}`} className="underline-offset-4 hover:underline">{numeroFactura(f.numero)}</Link>
+                      <Link href={`/facturacion/${f.id}`} data-enlace-fila className="underline-offset-4 hover:underline">{numeroFactura(f.numero)}</Link>
                     </TableCell>
                     <TableCell className="hidden lg:table-cell">{fecha(f.fecha)}</TableCell>
                     <TableCell className="max-w-[9rem] whitespace-normal capitalize">
@@ -117,13 +120,14 @@ export default async function Facturacion({ searchParams }: { searchParams: Prom
                     <TableCell className="text-right">{f.estado === "ANULADA" ? "—" : cop(saldo(f.total, f.pagos))}</TableCell>
                     <TableCell className={emiteFev ? undefined : "pr-4 md:pr-6"}><BadgeCuenta estado={estadoCuenta(f)} /></TableCell>
                     {emiteFev && <TableCell className="hidden pr-4 md:table-cell md:pr-6">{estadoFev.get(f.id) ? <InsigniaFev estado={estadoFev.get(f.id)!} /> : <span className="text-muted-foreground">—</span>}</TableCell>}
-                  </TableRow>
+                  </FilaEnlace>
                 ))}
               </TableBody>
             </Table>
           )}
         </CardContent>
       </Card>
+      </TransicionFiltro>
 
       <Paginacion ruta="/facturacion" params={{ ...(estadoValido ? { estado: estadoValido } : {}), q: busqueda }} {...pg} total={total} />
     </div>

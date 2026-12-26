@@ -1,11 +1,15 @@
 import { prisma, type Prisma } from "@dent-view/db";
 import { ClipboardList, Plus, Search } from "lucide-react";
 import Link from "next/link";
+import { ViewTransition } from "react";
+import { FilaEnlace } from "@/components/comunes/fila-enlace";
+import { PendienteEnlace } from "@/components/comunes/pendiente-enlace";
+import { TransicionFiltro } from "@/components/comunes/transicion-filtro";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ESTADOS_ORDEN, ETIQUETA_ESTADO_ORDEN, numeroDeBusqueda, numeroOrden } from "@/lib/ordenes";
+import { ESTADOS_ORDEN, ETIQUETA_ESTADO_ORDEN, numeroDeBusqueda, numeroOrden, filtroPorAgendar } from "@/lib/ordenes";
 import { cop, totalOrden } from "@/lib/precios";
 import { GESTION } from "@/lib/roles";
 import { idsPacientesPorNombre } from "@/lib/busqueda";
@@ -31,6 +35,8 @@ export default async function Ordenes({ searchParams }: { searchParams: Promise<
   const ctx = await exigirContexto();
   const { estado, q, doctor, desde: d0, hasta: h0, pagina, rips: rips0 } = await searchParams;
   const estadoValido = ESTADOS_ORDEN.find((e) => e === estado);
+  const soloPorAgendar = estado === "POR_AGENDAR";
+  const filtroEstado = soloPorAgendar ? "POR_AGENDAR" : estadoValido;
   const busqueda = q?.trim();
   const desde = esFecha(d0) ? d0 : undefined;
   const hasta = esFecha(h0) ? h0 : undefined;
@@ -46,6 +52,7 @@ export default async function Ordenes({ searchParams }: { searchParams: Promise<
   const where: Prisma.OrdenWhereInput = { organizationId: ctx.organizationId };
   if (ctx.rol === "doctor_remitente") where.doctorRemitenteId = ctx.usuario.id;
   if (estadoValido) where.estado = estadoValido;
+  if (soloPorAgendar) where.AND = [filtroPorAgendar(ctx.organizationId)]; // en AND porque el OR del primer nivel lo usa la búsqueda
   if (doctorValido) where.doctorRemitenteId = doctorValido;
   if (desde || hasta) where.creadoEn = { ...(desde ? { gte: bogotaAUtc(desde, 0) } : {}), ...(hasta ? { lt: bogotaAUtc(hasta, 24 * 60) } : {}) };
   if (busqueda) {
@@ -78,24 +85,24 @@ export default async function Ordenes({ searchParams }: { searchParams: Promise<
   const puedeCrear = ctx.rol === "doctor_remitente" || (GESTION as readonly string[]).includes(ctx.rol);
   const extra = { ...(busqueda ? { q: busqueda } : {}), ...(doctorValido ? { doctor: doctorValido } : {}), ...(desde ? { desde } : {}), ...(hasta ? { hasta } : {}), ...(ripsFiltro ? { rips: ripsFiltro } : {}) };
   const enlace = (e?: string) => `/ordenes?${new URLSearchParams({ ...(e ? { estado: e } : {}), ...extra })}`;
-  const hayFiltros = !!(busqueda || estadoValido || doctorValido || desde || hasta || ripsFiltro);
-  const enlaceRips = (v?: string) => `/ordenes?${new URLSearchParams({ ...(estadoValido ? { estado: estadoValido } : {}), ...extra, rips: v ?? "" })}`.replace(/&?rips=(&|$)/, "$1");
+  const hayFiltros = !!(busqueda || filtroEstado || doctorValido || desde || hasta || ripsFiltro);
+  const enlaceRips = (v?: string) => `/ordenes?${new URLSearchParams({ ...(filtroEstado ? { estado: filtroEstado } : {}), ...extra, rips: v ?? "" })}`.replace(/&?rips=(&|$)/, "$1");
 
   return (
     <div className="space-y-6">
       <EncabezadoPagina
-        titulo="Órdenes de remisión"
+        titulo="Órdenes"
         descripcion="Solicitudes de estudios y su avance hasta la entrega."
         acciones={puedeCrear && (<Button asChild><Link href="/ordenes/nueva"><Plus /> Nueva orden</Link></Button>)}
       />
 
       <div className="flex flex-wrap items-center gap-2">
         <SegmentadoEnlaces
-          etiqueta="Estado" valor={estadoValido ?? ""}
-          opciones={[{ valor: "", texto: "Todas", href: enlace() }, ...ESTADOS_ORDEN.map((e) => ({ valor: e, texto: ETIQUETA_ESTADO_ORDEN[e], href: enlace(e) }))]}
+          etiqueta="Estado" valor={filtroEstado ?? ""}
+          opciones={[{ valor: "", texto: "Todas", href: enlace() }, { valor: "POR_AGENDAR", texto: "Por agendar", href: enlace("POR_AGENDAR") }, ...ESTADOS_ORDEN.map((e) => ({ valor: e, texto: ETIQUETA_ESTADO_ORDEN[e], href: enlace(e) }))]}
         />
         <form className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto" role="search">
-          {Object.entries({ ...(estadoValido ? { estado: estadoValido } : {}), ...extra, q: undefined }).map(([k, v]) => v && <input key={k} type="hidden" name={k} value={v} />)}
+          {Object.entries({ ...(filtroEstado ? { estado: filtroEstado } : {}), ...extra, q: undefined }).map(([k, v]) => v && <input key={k} type="hidden" name={k} value={v} />)}
           <Input name="q" defaultValue={busqueda} placeholder="Paciente, documento o #" aria-label="Buscar orden" className="w-full sm:w-64" />
           <Button type="submit" size="icon" variant="outline" aria-label="Buscar"><Search /></Button>
         </form>
@@ -117,6 +124,7 @@ export default async function Ordenes({ searchParams }: { searchParams: Promise<
         { tipo: "fecha", clave: "hasta", etiqueta: "Hasta" },
       ]} />
 
+      <TransicionFiltro>
       <Card className="py-0">
         <CardContent className="px-0">
           {ordenes.length === 0 ? (
@@ -142,9 +150,12 @@ export default async function Ordenes({ searchParams }: { searchParams: Promise<
               </TableHeader>
               <TableBody>
                 {ordenes.map((o) => (
-                  <TableRow key={o.id}>
+                  <FilaEnlace key={o.id}>
                     <TableCell className="pl-4 font-medium max-md:w-20 md:pl-6">
-                      <Link href={`/ordenes/${o.id}`} className="underline-offset-4 hover:underline">{numeroOrden(o.numero)}</Link>
+                      <Link href={`/ordenes/${o.id}`} data-enlace-fila className="inline-flex items-center underline-offset-4 hover:underline">
+                        <ViewTransition name={`orden-${o.id}`} default="none" share="vt-viaje"><span className="w-fit">{numeroOrden(o.numero)}</span></ViewTransition>
+                        <PendienteEnlace />
+                      </Link>
                     </TableCell>
                     <TableCell className="hidden xl:table-cell">{fecha(o.creadoEn)}</TableCell>
                     <TableCell className="max-w-[12rem] whitespace-normal capitalize max-md:max-w-none">
@@ -160,15 +171,16 @@ export default async function Ordenes({ searchParams }: { searchParams: Promise<
                     <TableCell className="hidden text-right xl:table-cell">{cop(totalOrden(o.items))}</TableCell>
                     {conRips && <TableCell className="hidden md:table-cell"><Badge variant={estadosRips.get(o.id) ? "success" : "warning"}>{estadosRips.get(o.id) ? "Lista" : "Incompleta"}</Badge></TableCell>}
                     <TableCell className="pr-4 max-md:w-28 md:pr-6"><BadgeOrden estado={o.estado} /></TableCell>
-                  </TableRow>
+                  </FilaEnlace>
                 ))}
               </TableBody>
             </Table>
           )}
         </CardContent>
       </Card>
+      </TransicionFiltro>
 
-      <Paginacion ruta="/ordenes" params={{ ...(estadoValido ? { estado: estadoValido } : {}), ...extra }} {...pg} total={total} />
+      <Paginacion ruta="/ordenes" params={{ ...(filtroEstado ? { estado: filtroEstado } : {}), ...extra }} {...pg} total={total} />
     </div>
   );
 }

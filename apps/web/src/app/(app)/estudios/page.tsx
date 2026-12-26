@@ -14,19 +14,22 @@ import { CLINICOS, GESTION, MEDICOS } from "@/lib/roles";
 import { exigirContexto } from "@/lib/sesion";
 import { EncabezadoPagina } from "@/components/comunes/encabezado-pagina";
 import { EstadoVacio } from "@/components/comunes/estado-vacio";
+import { Paginacion } from "@/components/comunes/paginacion";
+import { TransicionFiltro } from "@/components/comunes/transicion-filtro";
+import { calcularPagina } from "@/lib/paginacion";
 
 export const dynamic = "force-dynamic";
 
 const ESTADOS = {
-  POR_ASIGNAR: { etiqueta: "Por asignar", variante: "destructive" },
+  POR_ASIGNAR: { etiqueta: "Sin paciente", variante: "destructive" },
   ASIGNADO: { etiqueta: "Asignado", variante: "secondary" },
-  PUBLICADO: { etiqueta: "Publicado", variante: "default" },
+  PUBLICADO: { etiqueta: "Listo para entregar", variante: "default" },
 } as const;
 const fecha = (d: Date | null) => (d ? d.toLocaleDateString("es-CO", { timeZone: "UTC" }) : "—");
 
-export default async function Estudios({ searchParams }: { searchParams: Promise<ParamsEstudios> }) {
+export default async function Estudios({ searchParams }: { searchParams: Promise<ParamsEstudios & { pagina?: string }> }) {
   const ctx = await exigirContexto();
-  const params = await searchParams;
+  const { pagina, ...params } = await searchParams; // `params` son los filtros: la paginación los conserva
   const { tab: tabParam, q = "", modalidad = "", estado = "", doctor = "", desde = "", hasta = "" } = params;
   const tab = tabParam === "por-asignar" ? "por-asignar" : "todos";
   const propios = filtroEstudios(ctx.organizationId, ctx.usuario.id, ctx.rol); // siempre acota por centro y rol
@@ -44,11 +47,16 @@ export default async function Estudios({ searchParams }: { searchParams: Promise
   const busqueda = q.trim();
   const esDoctor = ctx.rol === "doctor_remitente";
   const clinico = (CLINICOS as readonly string[]).includes(ctx.rol);
+  const where = filtroListadoEstudios(base, params);
+  const total = await prisma.estudio.count({ where });
+  const pg = calcularPagina(pagina, total);
   const [estudios, porAsignar, modalidades, doctores] = await Promise.all([
     prisma.estudio.findMany({
-      where: filtroListadoEstudios(base, params),
+      where,
       include: { paciente: { include: { persona: true } }, orden: { select: { id: true, numero: true } } },
-      orderBy: [{ fechaEstudio: "desc" }, { creadoEn: "desc" }],
+      orderBy: [{ fechaEstudio: "desc" }, { creadoEn: "desc" }, { id: "desc" }],
+      skip: pg.skip,
+      take: pg.take,
     }),
     prisma.estudio.count({ where: { ...base, estado: "POR_ASIGNAR" } }),
     prisma.estudio.findMany({ where: { ...base, modalidad: { not: null } }, select: { modalidad: true }, distinct: ["modalidad"], orderBy: { modalidad: "asc" } }),
@@ -84,6 +92,7 @@ export default async function Estudios({ searchParams }: { searchParams: Promise
         doctores={esDoctor ? null : doctoresOpciones}
       />
 
+      <TransicionFiltro>
       <Card className="py-0">
         <CardContent className="px-0">
           {estudios.length === 0 ? (
@@ -148,6 +157,9 @@ export default async function Estudios({ searchParams }: { searchParams: Promise
           )}
         </CardContent>
       </Card>
+      </TransicionFiltro>
+
+      <Paginacion ruta="/estudios" params={params} {...pg} total={total} />
     </div>
   );
 }

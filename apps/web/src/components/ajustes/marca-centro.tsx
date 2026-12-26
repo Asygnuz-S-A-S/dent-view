@@ -134,7 +134,7 @@ export function MarcaCentro({ nombreOrg, inicial }: Props) {
               </div>
               <div className="min-w-0 flex-1 space-y-3 p-3">
                 <p className="text-sm font-semibold">Orden #0001</p>
-                <Badge>Informada</Badge>
+                <Badge>Con informe</Badge>
                 <Button size="sm" className="w-full" tabIndex={-1} aria-hidden>Abrir visor</Button>
                 <p className="text-xs text-primary underline underline-offset-4">Ver informe</p>
               </div>

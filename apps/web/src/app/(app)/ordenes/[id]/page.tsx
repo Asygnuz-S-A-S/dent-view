@@ -1,7 +1,8 @@
 import { prisma } from "@dent-view/db";
-import { CalendarDays, CalendarPlus, Eye, Receipt, TriangleAlert, Upload } from "lucide-react";
+import { CalendarDays, CalendarPlus, Eye, FilePen, Receipt, Send, TriangleAlert, Upload } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ViewTransition } from "react";
 import { BadgeCita, BadgeOrden } from "@/components/comunes/estado-badge";
 import { beneficioDePagador } from "@/lib/convenio-beneficio-datos";
 import { EncabezadoPagina } from "@/components/comunes/encabezado-pagina";
@@ -14,6 +15,7 @@ import { cargarArchivos } from "@/lib/imagenes-datos";
 import { EstudiosOrden } from "@/components/estudios/estudios-orden";
 import { EvolucionOrden } from "@/components/evolucion/evolucion-orden";
 import { AccionesOrden } from "@/components/ordenes/acciones-orden";
+import { AvanceOrden } from "@/components/ordenes/avance-orden";
 import { BloqueFactura } from "@/components/ordenes/bloque-factura";
 import { BloqueFev } from "@/components/facturacion/bloque-fev";
 import { tipoDeCentro } from "@/lib/tipo-centro-servidor";
@@ -26,7 +28,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { utcABogota } from "@/lib/agenda";
 import { fechaCorta, fechaHora } from "@/lib/fechas";
-import { numeroOrden } from "@/lib/ordenes";
+import { numeroOrden, siguientePaso, transicionValida, type CitaOrden } from "@/lib/ordenes";
+import { listarEnlaces } from "@/lib/resultados";
+import { moduloHabilitado } from "@/lib/tipo-centro";
 import { cop, hoyBogota, totalOrden } from "@/lib/precios";
 import { cargarConvenios, cargarTarifasDoctor } from "@/lib/precios-datos";
 import { cargarEntradaRips } from "@/lib/rips/datos";
@@ -65,10 +69,8 @@ export default async function DetalleOrden({ params }: { params: Promise<{ id: s
         prisma.enfermedadPaciente.findMany({ where: { pacienteId: orden.pacienteId, organizationId: ctx.organizationId, activo: true } }),
       ])
     : [null, [], []];
-  // El doctor remitente solo ve el informe ya emitido.
-  const informe = verClinica || esDoctor
-    ? await prisma.informe.findFirst({ where: { organizationId: ctx.organizationId, ordenId: orden.id, vigente: true, estado: esDoctor ? "EMITIDO" : { not: "ARCHIVADO" } }, orderBy: { version: "desc" } })
-    : null;
+  // Sin contenido clínico: solo lo necesario para saber qué sigue (recepción incluida). El doctor remitente solo ve el informe ya emitido.
+  const informe = await prisma.informe.findFirst({ where: { organizationId: ctx.organizationId, ordenId: orden.id, vigente: true, estado: esDoctor ? "EMITIDO" : { not: "ARCHIVADO" } }, orderBy: { version: "desc" }, select: { id: true, estado: true, version: true } });
   const gestion = (GESTION as readonly string[]).includes(ctx.rol);
   const disponibles = puedeGestionar && orden.estado !== "CANCELADA"
     ? await prisma.estudio.findMany({ where: { organizationId: ctx.organizationId, pacienteId: orden.pacienteId, ordenId: null }, orderBy: { creadoEn: "desc" } })
@@ -142,12 +144,7 @@ export default async function DetalleOrden({ params }: { params: Promise<{ id: s
           <CardHeader><CardTitle>Citas</CardTitle></CardHeader>
           <CardContent className="text-sm">
             {orden.citas.length === 0 ? (
-              <EstadoVacio
-                icono={CalendarDays}
-                titulo="Sin citas agendadas"
-                className="py-4"
-                accion={gestion && orden.estado !== "CANCELADA" && <Button asChild size="sm" variant="outline"><Link href={`/agenda?orden=${orden.id}`}><CalendarPlus /> Agendar</Link></Button>}
-              />
+              <EstadoVacio icono={CalendarDays} titulo="Sin citas agendadas" className="py-4" />
             ) : (
               <ul className="divide-y">
                 {orden.citas.map((c) => {
@@ -181,7 +178,7 @@ export default async function DetalleOrden({ params }: { params: Promise<{ id: s
       </Card>
 
         <Card>
-          <CardHeader><CardTitle>Estudios vinculados</CardTitle></CardHeader>
+          <CardHeader><CardTitle>Estudios asociados</CardTitle></CardHeader>
           <CardContent className="text-sm">
             <EstudiosOrden
               ordenId={orden.id}
@@ -221,26 +218,53 @@ export default async function DetalleOrden({ params }: { params: Promise<{ id: s
         {orden.facturas.filter((f) => f.estado !== "ANULADA").slice(0, 1).map((f) => <BloqueFev key={f.id} facturaId={f.id} />)}
       </BloqueFactura>
     ) });
+  const tipoCentro = await tipoDeCentro(ctx.organizationId);
+  // Enlace de entrega activo del informe emitido: solo cambia el paso de una orden digital ya informada.
+  const tieneEnlace = puedeGestionar && orden.estado === "INFORMADA" && orden.entrega === "DIGITAL" && informe?.estado === "EMITIDO"
+    && (await listarEnlaces(ctx.organizationId, { informeId: informe.id })).some((e) => e.estado === "ACTIVO");
+  const citasActivas = orden.citas.filter((c) => c.estado !== "CANCELADA" && c.estado !== "NO_ASISTIO");
+  const cita: CitaOrden = !citasActivas[0] ? "ninguna"
+    : citasActivas.some((c) => hoyBogota(c.inicio) <= hoyBogota()) ? "hoy"
+    : { el: fechaHora(citasActivas[0].inicio) };
+  const paso = siguientePaso({
+    estado: orden.estado, rol: ctx.rol, tipoCentro, cita, entrega: orden.entrega, tieneEnlace, facturada,
+    informe: !informe ? "ninguno" : informe.estado === "EMITIDO" ? "emitido" : informe.version > 1 ? "correccion" : "borrador",
+  });
+  const conInformes = moduloHabilitado(tipoCentro, "informes");
+  // Lo que no es la acción principal queda en «Más», sin ampliar lo que ve cada rol.
+  const verInforme = informe && conInformes && (verClinica || esDoctor) && !["ver", "continuar"].includes(paso.accion ?? "");
+  const redactar = !informe && conInformes && verClinica && paso.accion !== "redactar" && ["TOMADA", "INFORMADA", "ENTREGADA"].includes(orden.estado);
+  const cobrar = (variante: "default" | "outline") => (
+    <Button asChild variant={variante}><Link href={`/facturacion/nueva?orden=${orden.id}`}><Receipt /> Crear cuenta de cobro</Link></Button>
+  );
   // Centro radiológico: no hay evolución odontológica; el mismo componente muestra el registro de toma (RegistroToma).
-  const radiologico = puedeGestionar && (await tipoDeCentro(ctx.organizationId)) === "CENTRO_RADIOLOGICO";
+  const radiologico = puedeGestionar && tipoCentro === "CENTRO_RADIOLOGICO";
   if (puedeGestionar && (conEvolucion || radiologico)) pestanas.push({ valor: "evolucion", etiqueta: radiologico ? "Registro de toma" : "Evolución", contenido: <EvolucionOrden ordenId={orden.id} pacienteId={orden.pacienteId} puedeEscribir={verClinica || radiologico} /> });
 
   return (
     <div className="space-y-6">
       <EncabezadoPagina
-        titulo={`Orden ${numeroOrden(orden.numero)}`}
+        titulo={<>Orden <ViewTransition name={`orden-${orden.id}`} default="none" share="vt-viaje"><span className="inline-block w-fit">{numeroOrden(orden.numero)}</span></ViewTransition></>}
         insignia={<>
           <BadgeOrden estado={orden.estado} />
           {conBeneficio && <Badge variant="info">Convenio con beneficio por volumen</Badge>}
           {remision && <Link href={`/remisiones/${remision.id}`}><Badge variant="info">Remisión de {remision.origen.name}</Badge></Link>}
         </>}
-        acciones={<>
-          {informe && <Button asChild variant="outline"><Link href={`/informes/${informe.id}`}><Eye /> Ver informe (v{informe.version})</Link></Button>}
-          {verClinica && !informe && ["TOMADA", "INFORMADA", "ENTREGADA"].includes(orden.estado) && <CrearInformeBoton ordenId={orden.id} />}
-          {gestion && orden.estado !== "CANCELADA" && !orden.citas.some((c) => c.estado !== "CANCELADA" && c.estado !== "NO_ASISTIO") && <Button asChild variant="outline"><Link href={`/agenda?orden=${orden.id}`}><CalendarPlus /> Agendar</Link></Button>}
-          {gestion && orden.estado !== "CANCELADA" && <Button asChild variant="outline"><Link href={`/facturacion/nueva?orden=${orden.id}`}><Receipt /> Facturar</Link></Button>}
-          {puedeGestionar && <AccionesOrden id={orden.id} estado={orden.estado} />}
-        </>}
+        acciones={
+          <AccionesOrden
+            id={orden.id} transicion={paso.transicion} principal={paso.accion === "marcar"}
+            cancelar={puedeGestionar && transicionValida(orden.estado, "CANCELADA")} redactar={redactar}
+            informe={verInforme ? { id: informe.id, version: informe.version } : null}
+          >
+            {paso.accion === "agendar" && <Button asChild><Link href={`/agenda?orden=${orden.id}`}><CalendarPlus /> Agendar</Link></Button>}
+            {paso.accion === "redactar" && <CrearInformeBoton ordenId={orden.id} />}
+            {paso.accion === "continuar" && informe && <Button asChild><Link href={`/informes/${informe.id}`}><FilePen /> Continuar informe</Link></Button>}
+            {paso.accion === "ver" && informe && <Button asChild><Link href={`/informes/${informe.id}`}><Eye /> Ver informe (v{informe.version})</Link></Button>}
+            {paso.accion === "entregar" && informe && <Button asChild><Link href={`/informes/${informe.id}?entregar=1`}><Send /> Entregar resultado</Link></Button>}
+            {paso.accion === "cobrar" && cobrar("default")}
+            {paso.cobro && cobrar("outline")}
+          </AccionesOrden>
+        }
       >
         <p className="text-sm text-muted-foreground">
           {puedeGestionar ? (
@@ -253,6 +277,8 @@ export default async function DetalleOrden({ params }: { params: Promise<{ id: s
           <span className="ml-2 tabular-nums">{persona.tipoDocumento} {persona.numeroDocumento}</span>
         </p>
       </EncabezadoPagina>
+
+      <AvanceOrden estado={orden.estado} espera={paso.espera} />
 
       <dl className="grid grid-cols-2 gap-x-6 gap-y-3 rounded-xl bg-card p-4 text-sm shadow-xs sm:grid-cols-4">
         {[

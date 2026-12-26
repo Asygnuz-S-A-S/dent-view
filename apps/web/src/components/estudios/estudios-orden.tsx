@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 
 type E = { id: string; nombre: string };
 
-/** Estudios de una orden: vinculados (con desvincular) y estudios del paciente sin orden (con vincular). */
+/** Estudios de una orden: asociados (con desvincular) y estudios del paciente sin orden (con asociar). */
 export function EstudiosOrden({ ordenId, vinculados, disponibles, puedeEditar }: { ordenId: string; vinculados: E[]; disponibles: E[]; puedeEditar: boolean }) {
   const [pendiente, iniciar] = useTransition();
   const ejecutar = (accion: () => ReturnType<typeof vincularEstudioOrden>) =>
@@ -19,7 +19,7 @@ export function EstudiosOrden({ ordenId, vinculados, disponibles, puedeEditar }:
     });
   return (
     <div className="space-y-3">
-      {vinculados.length === 0 ? <p className="text-muted-foreground">Aún no hay estudios vinculados.</p> : (
+      {vinculados.length === 0 ? <p className="text-muted-foreground">Aún no hay estudios asociados.</p> : (
         <ul className="space-y-1">
           {vinculados.map((e) => (
             <li key={e.id} className="flex items-center justify-between gap-2">
@@ -36,7 +36,7 @@ export function EstudiosOrden({ ordenId, vinculados, disponibles, puedeEditar }:
             {disponibles.map((e) => (
               <li key={e.id} className="flex items-center justify-between gap-2">
                 <span>{e.nombre}</span>
-                <Button size="sm" variant="outline" disabled={pendiente} onClick={() => ejecutar(() => vincularEstudioOrden(e.id, ordenId))}><Link2 /> Vincular</Button>
+                <Button size="sm" variant="outline" disabled={pendiente} onClick={() => ejecutar(() => vincularEstudioOrden(e.id, ordenId))}><Link2 /> Asociar</Button>
               </li>
             ))}
           </ul>

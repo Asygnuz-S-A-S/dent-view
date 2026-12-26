@@ -17,8 +17,8 @@ export function BotonLlegada({ citaId, paciente }: { citaId: string; paciente: s
       router.refresh();
     });
   return (
-    <Button type="button" size="sm" variant="secondary" disabled={pendiente} onClick={llego} aria-label={`Llegó: marcar llegada de ${paciente}`}>
-      Llegó
+    <Button type="button" size="sm" variant="secondary" disabled={pendiente} onClick={llego} aria-label={`Marcar llegada de ${paciente}`}>
+      Marcar llegada
     </Button>
   );
 }

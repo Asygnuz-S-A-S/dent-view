@@ -26,26 +26,22 @@ import { saldo } from "@/lib/facturacion";
 import { ESTADOS_LAB, ETIQUETA_LAB } from "@/lib/laboratorio";
 import { puedeAbrir } from "@/lib/menu-perfil";
 import { cop } from "@/lib/precios";
-import { numeroOrden } from "@/lib/ordenes";
+import { ETIQUETA_ESTADO_ORDEN, numeroOrden, filtroPorAgendar } from "@/lib/ordenes";
 import { GESTION } from "@/lib/roles";
 import { moduloHabilitado } from "@/lib/tipo-centro";
 import { tipoDeCentro } from "@/lib/tipo-centro-servidor";
 
 export const dynamic = "force-dynamic";
 
-const filaOrden = (estado: keyof typeof ESTADOS_ORDEN, n: number) => ({
-  nombre: ESTADOS_ORDEN[estado], valor: String(n), n, malo: estado === "CANCELADA",
+const filaOrden = (estado: keyof typeof ETIQUETA_ESTADO_ORDEN, n: number) => ({
+  nombre: ETIQUETA_ESTADO_ORDEN[estado], valor: String(n), n, malo: estado === "CANCELADA",
 });
 
 const DIA = 86_400_000;
-const ESTADOS_ORDEN = {
-  SOLICITADA: "Solicitada", AGENDADA: "Agendada", TOMADA: "Tomada",
-  INFORMADA: "Informada", ENTREGADA: "Entregada", CANCELADA: "Cancelada",
-} as const;
-const ESTADOS_ESTUDIO = { POR_ASIGNAR: "Por asignar", ASIGNADO: "Asignado", PUBLICADO: "Publicado" } as const;
+const ESTADOS_ESTUDIO = { POR_ASIGNAR: "Sin paciente", ASIGNADO: "Asignado", PUBLICADO: "Listo para entregar" } as const;
 
 function Lista({ titulo, descripcion, filas, vacio }: {
-  titulo: string; descripcion?: string; filas: { nombre: string; valor: string; n?: number; malo?: boolean }[]; vacio: string;
+  titulo: string; descripcion?: string; filas: { nombre: string; valor: string; n?: number; malo?: boolean; href?: string }[]; vacio: string;
 }) {
   return (
     <Card>
@@ -81,7 +77,7 @@ function OrdenesPorAgendar({ filas, verTodas }: { filas: { id: string; numero: n
           <CardTitle>Órdenes por agendar</CardTitle>
           <CardDescription>Las más antiguas primero</CardDescription>
         </div>
-        {verTodas && <Button asChild size="sm" variant="ghost"><Link href="/ordenes?estado=SOLICITADA">Ver todas <ChevronRight /></Link></Button>}
+        {verTodas && <Button asChild size="sm" variant="ghost"><Link href="/ordenes?estado=POR_AGENDAR">Ver todas <ChevronRight /></Link></Button>}
       </CardHeader>
       <CardContent>
         {filas.length === 0 ? (
@@ -117,6 +113,7 @@ export default async function Inicio() {
   const accesos = (xs: [string, string, Acceso["icon"]][]): Acceso[] => xs.filter(([href]) => abre(href)).map(([href, label, icon]) => ({ href, label, icon }));
   const manana = new Date(hoy.getTime() + DIA);
   const gestion = (GESTION as readonly string[]).includes(ctx.rol);
+  const sinAgendar = filtroPorAgendar(org);
 
   if (ctx.rol === "doctor_remitente") {
     const [publicados, ordenes, estudios] = await Promise.all([
@@ -137,8 +134,8 @@ export default async function Inicio() {
         _count: true,
       }),
     ]);
-    const filasOrdenes = ordenes.map((o) => filaOrden(o.estado, o._count));
-    const filasEstudios = estudios.map((e) => ({ nombre: ESTADOS_ESTUDIO[e.estado], valor: String(e._count), n: e._count }));
+    const filasOrdenes = ordenes.map((o) => ({ ...filaOrden(o.estado, o._count), href: abre("/ordenes") ? `/ordenes?estado=${o.estado}` : undefined }));
+    const filasEstudios = estudios.map((e) => ({ nombre: ESTADOS_ESTUDIO[e.estado], valor: String(e._count), n: e._count, href: abre("/estudios") ? `/estudios?estado=${e.estado}` : undefined }));
     return (
       <div className="space-y-6">
         <EncabezadoPagina
@@ -151,9 +148,9 @@ export default async function Inicio() {
         />
         {publicados && (
           <section aria-labelledby="titulo-publicados" className="rounded-2xl bg-card p-4 shadow-xs sm:p-5">
-            <h2 id="titulo-publicados" className="mb-3 text-lg font-semibold tracking-tight">Tus estudios publicados</h2>
+            <h2 id="titulo-publicados" className="mb-3 text-lg font-semibold tracking-tight">Tus estudios listos para entregar</h2>
             {publicados.length === 0 ? (
-              <EstadoVacio icono={ScanLine} titulo="Aún no tienes estudios publicados" className="py-6" />
+              <EstadoVacio icono={ScanLine} titulo="Aún no tienes estudios listos para entregar" className="py-6" />
             ) : (
               <ul className="divide-y">
                 {publicados.map((e) => (
@@ -227,14 +224,14 @@ export default async function Inicio() {
     );
   }
 
-  const [recepcionCitas, recepcionOrdenes, recepcionFacturas] = ctx.rol === "recepcion" ? await Promise.all([
+  const [recepcionCitas, recepcionOrdenes, recepcionFacturas, recepcionPorAgendar] = ctx.rol === "recepcion" ? await Promise.all([
     prisma.cita.findMany({
       where: { organizationId: org, inicio: { gte: hoy, lt: manana }, estado: { not: "CANCELADA" } },
       select: { id: true, inicio: true, estado: true, sala: { select: { nombre: true } }, paciente: { select: { id: true, nombre: true } } },
       orderBy: { inicio: "asc" },
     }),
     prisma.orden.findMany({
-      where: { organizationId: org, estado: "SOLICITADA" },
+      where: sinAgendar,
       select: { id: true, numero: true, creadoEn: true, paciente: { select: { nombre: true } } },
       orderBy: { creadoEn: "asc" },
       take: 6,
@@ -244,7 +241,8 @@ export default async function Inicio() {
       where: { organizationId: org, estado: "ABIERTA", fecha: { gte: hoy } },
       select: { total: true, pagos: { where: { anuladoEn: null }, select: { valor: true } } },
     }),
-  ]) : [null, null, null];
+    prisma.orden.count({ where: sinAgendar }),
+  ]) : [null, null, null, 0];
 
   if (recepcionCitas && recepcionOrdenes && recepcionFacturas) {
     const porCobrar = recepcionFacturas.map((f) => saldo(f.total, f.pagos)).filter((v) => v > 0);
@@ -268,7 +266,7 @@ export default async function Inicio() {
         </div>
         <section aria-label="Resumen de hoy" className="grid grid-cols-2 gap-4 lg:grid-cols-3">
           <Kpi titulo="Citas de hoy" valor={recepcionCitas.length} nota={recepcionCitas.length ? `${llegadas} por llegar` : "Sin citas"} href={abre("/agenda") ? "/agenda" : undefined} icono={CalendarDays} />
-          <Kpi titulo="Órdenes por agendar" valor={recepcionOrdenes.length} nota={recepcionOrdenes.length ? "Más antiguas primero" : "Nada por agendar"} href={abre("/ordenes") ? "/ordenes?estado=SOLICITADA" : undefined} icono={ClipboardList} />
+          <Kpi titulo="Órdenes por agendar" valor={recepcionPorAgendar} nota={recepcionPorAgendar ? "Más antiguas primero" : "Nada por agendar"} href={abre("/ordenes") ? "/ordenes?estado=POR_AGENDAR" : undefined} icono={ClipboardList} />
           <Kpi titulo="Por cobrar hoy" valor={cop(porCobrar.reduce((t, v) => t + v, 0))} nota={`${porCobrar.length} ${porCobrar.length === 1 ? "cuenta" : "cuentas"} con saldo`} href={abre("/cartera") ? "/cartera" : abre("/facturacion") ? "/facturacion" : undefined} icono={Receipt} className="col-span-2 lg:col-span-1" />
         </section>
       </div>
@@ -303,8 +301,8 @@ export default async function Inicio() {
           </div>
           <div className="min-w-0 space-y-4 lg:col-span-2">
             <section aria-label="Pendientes" className="grid grid-cols-2 gap-4">
-              {abre("/informes") && <Kpi titulo="Informes en borrador" valor={borradores} nota={borradores ? "Por firmar" : "Nada pendiente"} href="/informes" icono={FileText} />}
-              {abre("/estudios") && <Kpi titulo="Estudios por asignar" valor={porAsignar} nota={porAsignar ? "Sin paciente o doctor" : "Todo al día"} href="/estudios?tab=por-asignar" icono={Inbox} />}
+              {abre("/informes") && <Kpi titulo="Informes en borrador" valor={borradores} nota={borradores ? "Por firmar" : "Nada pendiente"} href="/informes?estado=BORRADOR&mios=1" icono={FileText} />}
+              {abre("/estudios") && <Kpi titulo="Estudios sin paciente" valor={porAsignar} nota={porAsignar ? "Falta asignarlos" : "Todo al día"} href="/estudios?tab=por-asignar" icono={Inbox} />}
             </section>
             <Accesos titulo="Accesos" accesos={[
               ...accesos([["/pacientes", "Pacientes", UserRound], ["/planes", "Planes de tratamiento", ListChecks]]),
@@ -316,7 +314,7 @@ export default async function Inicio() {
     );
   }
 
-  const [estudiosHoy, estudiosMes, porAsignar, ordenes, citasHoy, recientes, topMes, ultimos, doctores, porAgendar, borradores, pacientes] = await Promise.all([
+  const [estudiosHoy, estudiosMes, porAsignar, ordenes, citasHoy, recientes, topMes, ultimos, doctores, porAgendar, totalPorAgendar, borradores, pacientes] = await Promise.all([
     prisma.estudio.count({ where: { organizationId: org, creadoEn: { gte: hoy } } }),
     prisma.estudio.count({ where: { organizationId: org, creadoEn: { gte: mes } } }),
     prisma.estudio.count({ where: { organizationId: org, estado: "POR_ASIGNAR" } }),
@@ -344,11 +342,12 @@ export default async function Inicio() {
     }),
     prisma.member.findMany({ where: { organizationId: org, role: "doctor_remitente" }, include: { user: true } }),
     prisma.orden.findMany({
-      where: { organizationId: org, estado: "SOLICITADA" },
+      where: sinAgendar,
       select: { id: true, numero: true, creadoEn: true, paciente: { select: { nombre: true } } },
       orderBy: { creadoEn: "asc" },
       take: 6,
     }),
+    prisma.orden.count({ where: sinAgendar }),
     prisma.informe.count({ where: { organizationId: org, estado: "BORRADOR", vigente: true } }),
     prisma.pacienteTenant.count({ where: { organizationId: org } }),
   ]);
@@ -358,7 +357,6 @@ export default async function Inicio() {
   ]);
   const ingresosMes = pagosMes._sum.valor ?? 0;
   const cartera = abiertas.reduce((t, f) => t + Math.max(0, saldo(f.total, f.pagos)), 0);
-  const solicitadas = ordenes.find((o) => o.estado === "SOLICITADA")?._count ?? 0;
   const pendientesCitas = citasHoy.filter((c) => !["ATENDIDA", "NO_ASISTIO"].includes(c.estado)).length;
   const serie = serieDiaria(recientes.map((r) => r.creadoEn), 30, ahora);
   const suma = (xs: { total: number }[]) => xs.reduce((t, x) => t + x.total, 0);
@@ -396,12 +394,12 @@ export default async function Inicio() {
       <section aria-label="Pendientes de hoy" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Kpi titulo="Citas de hoy" valor={citasHoy.length} nota={citasHoy.length ? `${pendientesCitas} por atender` : "Ver agenda"} href="/agenda" icono={CalendarDays} tono="info" />
         {radiologico ? (
-          <Kpi titulo="Doctores en riesgo" valor={inactivos.length} nota={inactivos.length ? "Más de 60 días sin remitir" : "Todos activos"} href="/seguimiento-doctores" icono={UserRoundSearch} tono={inactivos.length ? "warning" : "primary"} />
+          <Kpi titulo="Doctores sin envíos (60 días)" valor={inactivos.length} nota={inactivos.length ? "Más de 60 días sin remitir" : "Todos activos"} href="/seguimiento-doctores" icono={UserRoundSearch} tono={inactivos.length ? "warning" : "primary"} />
         ) : (
-          <Kpi titulo="Pacientes" valor={pacientes} nota={solicitadas ? `${solicitadas} órdenes por agendar` : "Ver pacientes"} href="/pacientes" icono={UserRound} />
+          <Kpi titulo="Pacientes" valor={pacientes} nota={totalPorAgendar ? `${totalPorAgendar} órdenes por agendar` : "Ver pacientes"} href="/pacientes" icono={UserRound} />
         )}
-        <Kpi titulo="Estudios por asignar" valor={porAsignar} nota={porAsignar ? "Sin paciente o doctor" : "Todo al día"} href="/estudios?tab=por-asignar" icono={Inbox} tono="violet" />
-        <Kpi titulo="Informes en borrador" valor={borradores} nota={borradores ? "Por firmar" : "Nada pendiente"} href="/informes" icono={FileText} tono="success" />
+        <Kpi titulo="Estudios sin paciente" valor={porAsignar} nota={porAsignar ? "Falta asignarlos" : "Todo al día"} href="/estudios?tab=por-asignar" icono={Inbox} tono="violet" />
+        <Kpi titulo="Informes en borrador" valor={borradores} nota={borradores ? "Por firmar" : "Nada pendiente"} href="/informes?estado=BORRADOR" icono={FileText} tono="success" />
       </section>
 
       <div className="grid gap-4 lg:grid-cols-5">

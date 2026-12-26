@@ -136,8 +136,8 @@ export function VincularOrden({ estudioId, pacienteId, ordenActualId, abierto, o
     <Dialog open={abierto} onOpenChange={cambiar}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Orden del estudio</DialogTitle>
-          <DialogDescription>Al vincular una orden agendada, pasa a tomada.</DialogDescription>
+          <DialogTitle>Asociar a una orden</DialogTitle>
+          <DialogDescription>Al asociar una orden agendada, pasa a tomada.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-2">
           <Label htmlFor={`vincular-${estudioId}`}>Orden del paciente</Label>
@@ -150,7 +150,7 @@ export function VincularOrden({ estudioId, pacienteId, ordenActualId, abierto, o
         </div>
         <DialogFooter>
           {ordenActualId && <Button variant="outline" disabled={pendiente} onClick={() => ejecutar(() => desvincularEstudio(estudioId), "Estudio desvinculado")}>Desvincular</Button>}
-          <Button disabled={pendiente || !orden} onClick={() => ejecutar(() => vincularEstudioOrden(estudioId, orden), "Estudio vinculado")}>Vincular</Button>
+          <Button disabled={pendiente || !orden} onClick={() => ejecutar(() => vincularEstudioOrden(estudioId, orden), "Estudio asociado")}>Asociar</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

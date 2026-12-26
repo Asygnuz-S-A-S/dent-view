@@ -271,7 +271,7 @@ test.describe("D) recorrido de lectura como admin de Lumia", () => {
   test("inicio: KPIs y graficas con titulo-conclusion", async ({ page }) => {
     await page.goto("/inicio");
     const main = page.locator("main");
-    for (const k of ["Citas de hoy", "Doctores en riesgo", "Estudios por asignar", "Informes en borrador"]) await expect(main.getByText(k, { exact: true })).toBeVisible();
+    for (const k of ["Citas de hoy", "Doctores sin envíos (60 días)", "Estudios sin paciente", "Informes en borrador"]) await expect(main.getByText(k, { exact: true })).toBeVisible();
     await expect(main.getByText(/En los últimos 7 días llegaron \d+ estudios?/)).toBeVisible();
     expect(await main.locator("svg.recharts-surface, svg[role='img'], canvas").count(), "no hay graficas en inicio").toBeGreaterThan(0);
   });
@@ -327,7 +327,7 @@ test.describe("D) recorrido de lectura como admin de Lumia", () => {
     await page.goto("/estudios");
     expect(await page.locator("tbody tr").count()).toBe(4);
     await page.locator("tbody tr").first().getByRole("button", { name: "Más acciones" }).click();
-    await expect(page.getByRole("menuitem", { name: /Descargar DICOM/ })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: /Descargar imágenes originales/ })).toBeVisible();
   });
 
   test("cartera: la suma de saldos por responsable es el total mostrado", async ({ page }) => {

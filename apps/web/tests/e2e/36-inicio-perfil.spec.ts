@@ -98,13 +98,13 @@ test("recepción: agenda, llegadas y cobros; el HTML de /inicio no tiene conteni
     await expect(page.getByText("Por cobrar hoy").first()).toBeVisible();
     await expect(page.getByText("Órdenes por agendar").first()).toBeVisible();
     const fila = page.getByRole("listitem").filter({ hasText: NOMBRE.radex }).first();
-    await expect(fila.getByRole("button", { name: /Llegó: marcar llegada/ })).toBeVisible();
+    await expect(fila.getByRole("button", { name: /Marcar llegada de/ })).toBeVisible();
     // M5 sobre el HTML (incluye el payload RSC), no solo sobre lo visible.
     const html = await htmlDe(c, "/inicio");
     expect(html.toLowerCase()).toContain(NOMBRE.radex.toLowerCase()); // el paciente sí sale: la prueba no es vacía
     for (const m of MARCAS) { expect(html, m).not.toContain(m); expect(await page.content(), m).not.toContain(m); }
-    await fila.getByRole("button", { name: /Llegó: marcar llegada/ }).click();
-    await expect(fila.getByRole("button", { name: /Llegó: marcar llegada/ })).toHaveCount(0);
+    await fila.getByRole("button", { name: /Marcar llegada de/ }).click();
+    await expect(fila.getByRole("button", { name: /Marcar llegada de/ })).toHaveCount(0);
     await expect(fila.getByText("Llegó", { exact: true })).toBeVisible();
   });
 });
@@ -145,7 +145,7 @@ test("el remitente ve sus estudios publicados con «Abrir visor» y no los de ot
   await con(browser, authFile("doctor"), async (c) => {
     const page = await c.newPage();
     await page.goto("/inicio");
-    await expect(page.getByRole("heading", { name: "Tus estudios publicados" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Tus estudios listos para entregar" })).toBeVisible();
     await expect(page.locator(`main a[href="/visor/viewer?StudyInstanceUIDs=${UID.propio}"]`)).toHaveCount(1);
     expect(await htmlDe(c, "/inicio")).not.toContain(UID.ajeno);
   });
@@ -153,6 +153,50 @@ test("el remitente ve sus estudios publicados con «Abrir visor» y no los de ot
     const html = await htmlDe(c, "/inicio");
     expect(html).toContain(UID.ajeno);
     expect(html).not.toContain(UID.propio);
+  });
+});
+
+test("una orden agendada con la cita cancelada o no asistida vuelve a «por agendar»", async ({ browser }) => {
+  const casos = { CANCELADA: `o36c${S}`, NO_ASISTIO: `o36n${S}`, PROGRAMADA: `o36p${S}` };
+  const radex = q("radex-demo");
+  const sala = sql(`SELECT id FROM "Sala" WHERE "organizationId"='${radex}' LIMIT 1;`);
+  const borrar = () => sql(`DELETE FROM "Cita" WHERE "ordenId" IN (${Object.values(casos).map((i) => `'${i}'`).join(",")}); DELETE FROM "Orden" WHERE id IN (${Object.values(casos).map((i) => `'${i}'`).join(",")});`);
+  // Fecha de creación antigua: la lista muestra solo las 6 órdenes más viejas.
+  Object.entries(casos).forEach(([estado, id], i) => sql(`INSERT INTO "Orden"(id,"organizationId",numero,"pacienteId",estado,"creadoEn","actualizadoEn")
+      SELECT '${id}','${radex}',COALESCE(MAX(numero),0)+1,'${ids.radex}','AGENDADA','2000-01-01',now() FROM "Orden" WHERE "organizationId"='${radex}';
+    INSERT INTO "Cita"(id,"organizationId","salaId","pacienteId","ordenId",inicio,fin,estado) VALUES ('c${id}','${radex}','${sala}','${ids.radex}','${id}','2001-01-0${i + 1} 15:00Z','2001-01-0${i + 1} 15:30Z','${estado}');`));
+  try {
+    await con(browser, sesiones.recepcion!, async (c) => {
+      const page = await c.newPage();
+      await page.goto("/inicio");
+      await expect(page.locator(`main a[href="/ordenes/${casos.CANCELADA}"]`)).toHaveCount(1);
+      await expect(page.locator(`main a[href="/ordenes/${casos.NO_ASISTIO}"]`)).toHaveCount(1);
+      await expect(page.locator(`main a[href="/ordenes/${casos.PROGRAMADA}"]`)).toHaveCount(0);
+    });
+  } finally { borrar(); }
+});
+
+test("el KPI de borradores y los conteos del remitente llevan a su lista filtrada", async ({ browser }) => {
+  await con(browser, authFile("admin"), async (c) => {
+    const page = await c.newPage();
+    await page.goto("/inicio");
+    await page.locator('main a[href="/informes?estado=BORRADOR&mios=1"]').click();
+    await expect(page.getByRole("radio", { name: "Borrador" })).toHaveAttribute("aria-checked", "true");
+    await expect(page.locator("tbody tr").filter({ hasText: "Emitido" })).toHaveCount(0);
+    await page.goto("/informes?estado=NOEXISTE");
+    await expect(page.getByRole("radio", { name: "Todos" })).toHaveAttribute("aria-checked", "true");
+    // Filtrar desde una página posterior vuelve a la primera.
+    await page.goto("/estudios?pagina=2");
+    await expect(page.getByRole("radio", { name: /^Sin paciente/ })).not.toHaveAttribute("href", /pagina=/);
+  });
+  await con(browser, authFile("doctor"), async (c) => {
+    const page = await c.newPage();
+    await page.goto("/inicio");
+    await expect(page.locator('main a[href^="/ordenes?estado="]').first()).toBeVisible();
+    await expect(page.locator('main a[href^="/estudios?estado="]').first()).toBeVisible();
+    await page.goto("/informes?estado=BORRADOR");
+    await expect(page.getByRole("group", { name: "Estado" })).toHaveCount(0);
+    await expect(page.locator("tbody").getByText("Borrador", { exact: true })).toHaveCount(0);
   });
 });
 
@@ -250,8 +294,8 @@ for (const esquema of ["light", "dark"] as const) {
         const page = await c.newPage();
         await page.goto("/inicio");
         await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
-        if (estado === sesiones.recepcion) await expect(page.getByRole("listitem").filter({ hasText: LARGO.toLowerCase() }).getByRole("button", { name: /Llegó: marcar llegada/ })).toBeVisible();
-        if (estado === sesiones.recepcion) await expect(page.getByRole("button", { name: /Llegó: marcar llegada/ }).first()).toBeInViewport();
+        if (estado === sesiones.recepcion) await expect(page.getByRole("listitem").filter({ hasText: LARGO.toLowerCase() }).getByRole("button", { name: /Marcar llegada de/ })).toBeVisible();
+        if (estado === sesiones.recepcion) await expect(page.getByRole("button", { name: /Marcar llegada de/ }).first()).toBeInViewport();
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       }, { viewport: { width: 390, height: 844 }, colorScheme: esquema });
     }

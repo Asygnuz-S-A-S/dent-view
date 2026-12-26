@@ -12,6 +12,7 @@ import { exigirContexto } from "@/lib/sesion";
 import { fechaCorta } from "@/lib/fechas";
 import { EncabezadoPagina } from "@/components/comunes/encabezado-pagina";
 import { EstadoVacio } from "@/components/comunes/estado-vacio";
+import { FilaEnlace } from "@/components/comunes/fila-enlace";
 import { BadgeCuenta, estadoCuenta, type EstadoCuenta } from "@/components/comunes/estado-badge";
 import { FiltrosUrl } from "@/components/comunes/filtros-url";
 import { Kpi } from "@/components/comunes/kpi";
@@ -75,7 +76,7 @@ export default async function Cartera({ searchParams }: { searchParams: Promise<
       <section aria-label="Resumen de cartera" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi titulo="Cartera total" valor={cop(totalCartera)} nota={`${filas.length} ${filas.length === 1 ? "cuenta" : "cuentas"} con saldo`} icono={Wallet} tono="primary" />
         <Kpi titulo="Vencida" valor={cop(vencida)} nota="Pasó su fecha de vencimiento" icono={AlertTriangle} tono={vencida > 0 ? "danger" : "primary"} />
-        <Kpi titulo="Vigente" valor={cop(totalCartera - vencida)} nota="Aún dentro de plazo" icono={Clock} tono="info" />
+        <Kpi titulo="Por vencer" valor={cop(totalCartera - vencida)} nota="Aún dentro de plazo" icono={Clock} tono="info" />
         {saldoAFavor > 0 && <Kpi titulo="Saldo a favor" valor={cop(saldoAFavor)} nota={`${anticiposLibres.length} ${anticiposLibres.length === 1 ? "anticipo" : "anticipos"} sin aplicar`} icono={Wallet} tono="info" />}
         <Kpi titulo="A cargo de doctores" valor={cop(aCargoDoctores)} nota="Responsable: doctor remitente" icono={HandCoins} tono="violet" />
       </section>
@@ -149,8 +150,8 @@ export default async function Cartera({ searchParams }: { searchParams: Promise<
                 {g.filas.map((f) => {
                   const o = porId.get(f.id)!;
                   return (
-                    <TableRow key={f.id}>
-                      <TableCell className="pl-4 md:pl-6"><Link href={`/facturacion/${f.id}`} className="font-medium underline-offset-4 hover:underline">{numeroFactura(o.numero)}</Link></TableCell>
+                    <FilaEnlace key={f.id}>
+                      <TableCell className="pl-4 md:pl-6"><Link href={`/facturacion/${f.id}`} data-enlace-fila className="font-medium underline-offset-4 hover:underline">{numeroFactura(o.numero)}</Link></TableCell>
                       <TableCell className="hidden lg:table-cell">{fecha(f.fecha)}</TableCell>
                       <TableCell className="hidden lg:table-cell">{f.vence ? fecha(f.vence) : "—"}</TableCell>
                       <TableCell><BadgeCuenta estado={estadoCuenta(o, ahora)} /></TableCell>
@@ -158,7 +159,7 @@ export default async function Cartera({ searchParams }: { searchParams: Promise<
                       <TableCell className="hidden text-right lg:table-cell">{cop(o.total)}</TableCell>
                       <TableCell className="hidden text-right lg:table-cell">{cop(totalPagado(o.pagos))}</TableCell>
                       <TableCell className="pr-4 md:pr-6 text-right">{cop(f.saldo)}</TableCell>
-                    </TableRow>
+                    </FilaEnlace>
                   );
                 })}
               </TableBody>

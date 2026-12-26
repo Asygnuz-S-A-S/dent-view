@@ -282,7 +282,7 @@ test.describe("móvil 390 px en modo oscuro", () => {
     await expect(page).toHaveURL(/estado=AGENDADA/);
     expect(await sinDesborde(page)).toBe(true);
     await page.goto("/estudios?tab=por-asignar");
-    await expect(page.getByRole("radio", { name: /^Por asignar/ })).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByRole("radio", { name: /^Sin paciente/ })).toHaveAttribute("aria-checked", "true");
   });
   test("ficha del paciente (con cuentas) sin desborde", async ({ page }) => {
     await page.goto("/pacientes/qa-ux-t-" + SUF + "-1");

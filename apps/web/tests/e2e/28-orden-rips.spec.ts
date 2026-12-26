@@ -211,7 +211,7 @@ test.describe("administración", () => {
     await expect(fila).toContainText("$ 80.000");
     await expect(fila).toContainText("$ 8.000");
     await expect(page.getByTestId("total-orden")).toHaveText("$ 72.000");
-    await expect(page.getByRole("link", { name: "Crear cuenta de cobro" })).toHaveAttribute("href", `/facturacion/nueva?orden=${ordenConvenio}`);
+    await expect(page.getByRole("tabpanel").getByRole("link", { name: "Crear cuenta de cobro" })).toHaveAttribute("href", `/facturacion/nueva?orden=${ordenConvenio}`);
     sql(`INSERT INTO "Factura"(id,"organizationId",numero,"pacienteId","ordenId",total) SELECT 'qa28f${S}','${org}',COALESCE(MAX(numero),0)+1,'${pacienteId}','${ordenConvenio}',72000 FROM "Factura" WHERE "organizationId"='${org}';`);
     await page.reload();
     await expect(page.getByText("Facturada: solo lectura")).toBeVisible();
@@ -290,7 +290,7 @@ test.describe("permisos y otros centros", () => {
     await expect(page.getByRole("tab", { name: "RIPS" })).toHaveCount(0);
     await expect(page.getByRole("tab", { name: "Resumen" })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("row", { name: /Total/ })).toContainText("$ 80.000");
-    await expect(page.getByRole("link", { name: "Facturar" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Crear cuenta de cobro" })).toBeVisible();
     await page.goto(`/ordenes?q=${DOC}`);
     await expect(page.getByRole("columnheader", { name: "RIPS" })).toHaveCount(0);
     await expect(page.getByRole("tab", { name: "Incompletas" })).toHaveCount(0);

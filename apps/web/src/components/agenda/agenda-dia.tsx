@@ -26,6 +26,7 @@ import { fechaLargaDeIso } from "@/lib/fechas";
 import { numeroOrden } from "@/lib/ordenes";
 import { cn } from "@/lib/utils";
 import { EstadoVacio } from "@/components/comunes/estado-vacio";
+import { TransicionFiltro } from "@/components/comunes/transicion-filtro";
 
 type Sala = { id: string; nombre: string; color: string };
 type OrdenOpcion = { id: string; numero: number; pacienteId: string; servicios: string[] };
@@ -50,10 +51,17 @@ export function AgendaDia({ fecha, hoy, salas: todasSalas, salaFiltro, citas, pa
   const salas = salaFiltro ? todasSalas.filter((s) => s.id === salaFiltro) : todasSalas;
   const sufijo = salaFiltro ? `&sala=${salaFiltro}` : "";
   const orden0 = ordenInicial ? ordenes.find((o) => o.id === ordenInicial) : undefined;
-  const [borrador, setBorrador] = useState<Borrador | null>(
-    orden0 && salas[0] ? { salaId: salas[0].id, inicioMin: 9 * 60, pacienteId: orden0.pacienteId, ordenId: orden0.id, duracion: 30, notas: "", estado: "PROGRAMADA" }
-      : pacienteInicial && salas[0] ? { salaId: salas[0].id, inicioMin: 9 * 60, pacienteId: pacienteInicial, ordenId: "", duracion: 30, notas: "", estado: "PROGRAMADA" } : null,
-  );
+  // «Nueva cita», ?orden= y ?paciente= proponen la primera franja libre de la primera sala (desde ahora, si es hoy).
+  const franjaPropuesta = () => {
+    const l = new Date(Date.now() - 5 * 3600_000);
+    return primeraFranjaLibre(citas, salas[0].id, fecha === hoy ? l.getUTCHours() * 60 + l.getUTCMinutes() : INICIO_DIA_MIN) ?? INICIO_DIA_MIN;
+  };
+  const [borrador, setBorrador] = useState<Borrador | null>(() => {
+    const pacienteId = orden0?.pacienteId ?? pacienteInicial;
+    return pacienteId && salas[0]
+      ? { salaId: salas[0].id, inicioMin: franjaPropuesta(), pacienteId, ordenId: orden0?.id ?? "", duracion: 30, notas: "", estado: "PROGRAMADA" }
+      : null;
+  });
   // El Sheet se monta sin Trigger: se guarda quién lo abrió para devolverle el foco al cerrar.
   const disparador = useRef<HTMLElement | null>(null);
   const botonNueva = useRef<HTMLButtonElement>(null);
@@ -69,9 +77,7 @@ export function AgendaDia({ fecha, hoy, salas: todasSalas, salaFiltro, citas, pa
   const nuevaRapida = (el: HTMLElement | null) => {
     if (!salas[0]) return;
     disparador.current = el;
-    const l = new Date(Date.now() - 5 * 3600_000);
-    const inicioMin = primeraFranjaLibre(citas, salas[0].id, fecha === hoy ? l.getUTCHours() * 60 + l.getUTCMinutes() : INICIO_DIA_MIN) ?? INICIO_DIA_MIN;
-    setBorrador({ salaId: salas[0].id, inicioMin, pacienteId: "", ordenId: "", duracion: 30, notas: "", estado: "PROGRAMADA", buscar: true });
+    setBorrador({ salaId: salas[0].id, inicioMin: franjaPropuesta(), pacienteId: "", ordenId: "", duracion: 30, notas: "", estado: "PROGRAMADA", buscar: true });
   };
   // Se limpia el parámetro para que un nuevo «?nueva=1» (p. ej. desde la paleta) vuelva a abrirla.
   useEffect(() => {
@@ -103,16 +109,17 @@ export function AgendaDia({ fecha, hoy, salas: todasSalas, salaFiltro, citas, pa
     return () => clearInterval(t);
   }, []);
 
-  const ir = (f: string) => router.push(`/agenda?fecha=${f}${sufijo}`);
+  const [cargando, iniciarDia] = useTransition();
+  const ir = (f: string) => iniciarDia(() => router.push(`/agenda?fecha=${f}${sufijo}`, { transitionTypes: ["filtro"] }));
   const titulo = fechaLargaDeIso(fecha);
   const lineaAhora = fecha === hoy && ahora !== null && ahora >= INICIO_DIA_MIN && ahora <= FIN_DIA_MIN;
 
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <Button asChild variant="outline" size="icon" aria-label="Día anterior"><Link href={`/agenda?fecha=${sumarDias(fecha, -1)}${sufijo}`}><ChevronLeft /></Link></Button>
-        <Button asChild variant="outline"><Link href={`/agenda?fecha=${hoy}${sufijo}`}>Hoy</Link></Button>
-        <Button asChild variant="outline" size="icon" aria-label="Día siguiente"><Link href={`/agenda?fecha=${sumarDias(fecha, 1)}${sufijo}`}><ChevronRight /></Link></Button>
+        <Button asChild variant="outline" size="icon" aria-label="Día anterior"><Link href={`/agenda?fecha=${sumarDias(fecha, -1)}${sufijo}`} transitionTypes={["filtro"]}><ChevronLeft /></Link></Button>
+        <Button asChild variant="outline"><Link href={`/agenda?fecha=${hoy}${sufijo}`} transitionTypes={["filtro"]}>Hoy</Link></Button>
+        <Button asChild variant="outline" size="icon" aria-label="Día siguiente"><Link href={`/agenda?fecha=${sumarDias(fecha, 1)}${sufijo}`} transitionTypes={["filtro"]}><ChevronRight /></Link></Button>
         <Popover open={calAbierto} onOpenChange={setCalAbierto}>
           <PopoverTrigger asChild>
             <Button variant="outline" aria-label={`Elegir fecha: ${titulo}`}><CalendarIcon /> <span className="first-letter:uppercase">{titulo}</span></Button>
@@ -154,7 +161,8 @@ export function AgendaDia({ fecha, hoy, salas: todasSalas, salaFiltro, citas, pa
             </>
           )}
         </div>
-        <div className="max-h-[75svh] overflow-auto rounded-xl bg-card shadow-xs">
+        <TransicionFiltro>
+        <div className="max-h-[75svh] overflow-auto rounded-xl bg-card shadow-xs transition-opacity aria-busy:opacity-60 aria-busy:delay-150" aria-busy={cargando}>
           <div
             className="grid max-md:grid-cols-[3.5rem_1fr] md:min-w-[40rem] md:grid-cols-[3.5rem_repeat(var(--salas),minmax(10rem,1fr))]"
             style={{ "--salas": salas.length } as React.CSSProperties}
@@ -223,6 +231,7 @@ export function AgendaDia({ fecha, hoy, salas: todasSalas, salaFiltro, citas, pa
             ))}
           </div>
         </div>
+        </TransicionFiltro>
         </>
       )}
 

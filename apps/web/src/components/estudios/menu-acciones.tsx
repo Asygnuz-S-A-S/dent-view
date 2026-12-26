@@ -49,7 +49,7 @@ export function MenuAccionesEstudio(p: PropsMenu) {
         <DropdownMenuContent align="end">
           {p.puedeDescargar && (
             // Descarga directa: la ruta valida sesión, centro y rol, y responde con Content-Disposition: attachment.
-            <DropdownMenuItem asChild><a href={`/api/estudios/${p.estudioId}/descargar`} download><Download /> Descargar DICOM (zip)</a></DropdownMenuItem>
+            <DropdownMenuItem asChild><a href={`/api/estudios/${p.estudioId}/descargar`} download><Download /> Descargar imágenes originales (DICOM)</a></DropdownMenuItem>
           )}
           {puedeEnviar && <DropdownMenuItem onSelect={() => setDialogo("enviar")}><Send /> Enviar…</DropdownMenuItem>}
           {p.informeId
@@ -60,7 +60,7 @@ export function MenuAccionesEstudio(p: PropsMenu) {
           {p.gestion && p.estado !== "PUBLICADO" && <DropdownMenuItem onSelect={() => setDialogo("asignar")}><UserCheck /> Asignar</DropdownMenuItem>}
           {p.gestion && p.estado === "ASIGNADO" && <DropdownMenuItem onSelect={publicar}><Send /> Publicar</DropdownMenuItem>}
           {p.clinico && p.pacienteId && (
-            <DropdownMenuItem onSelect={() => setDialogo("vincular")}>{p.ordenId ? <Link2Off /> : <Link2 />} {p.ordenId ? "Cambiar orden" : "Vincular orden"}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setDialogo("vincular")}>{p.ordenId ? <Link2Off /> : <Link2 />} {p.ordenId ? "Cambiar orden" : "Asociar a una orden"}</DropdownMenuItem>
           )}
         </DropdownMenuContent>
       </DropdownMenu>

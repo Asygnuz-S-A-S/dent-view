@@ -16,7 +16,7 @@ test.describe("estudios: visor en pestaña nueva, descarga y envío", () => {
     await nueva.close();
 
     await page.getByRole("button", { name: "Más acciones" }).first().click();
-    const href = await page.getByRole("menuitem", { name: /Descargar DICOM/ }).getAttribute("href");
+    const href = await page.getByRole("menuitem", { name: /Descargar imágenes originales/ }).getAttribute("href");
     const r = await page.request.get(href!);
     expect(r.status()).toBe(200);
     expect(r.headers()["content-type"]).toContain("application/zip");

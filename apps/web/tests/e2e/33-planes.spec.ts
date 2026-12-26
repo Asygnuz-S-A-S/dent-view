@@ -116,11 +116,13 @@ test("atender la orden: saldo baja y el avance es 67 %", async () => {
   const page = recPage;
   const ordenId = sql(`select "ordenId" from "OrdenItem" where "planItemId" in (select id from "PlanItem" where "planId"='${planId}') limit 1`);
   await page.goto(`/ordenes/${ordenId}`);
-  await page.getByRole("button", { name: /Marcar como agendada/ }).click();
-  await expect(page.getByRole("button", { name: /Marcar como tomada/ })).toBeVisible();
+  await page.getByRole("button", { name: "Más", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Marcar como agendada" }).click();
+  await expect(page.locator("[data-slot=badge]").filter({ hasText: /^Agendada$/ })).toBeVisible();
   expect(estados()).toEqual(["EN_ORDEN", "EN_ORDEN", "PENDIENTE"]); // agendar no realiza
-  await page.getByRole("button", { name: /Marcar como tomada/ }).click();
-  await expect(page.getByRole("button", { name: /Marcar como informada/ })).toBeVisible();
+  await page.getByRole("button", { name: "Más", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Marcar como tomada" }).click();
+  await expect(page.getByText("Falta el informe")).toBeVisible(); // recepción ya no redacta: ve qué falta
   expect(estados()).toEqual(["REALIZADO", "REALIZADO", "PENDIENTE"]);
   await page.goto(`/planes/${planId}`);
   await expect(page.getByTestId("plan-avance")).toContainText("67 %");
@@ -133,7 +135,8 @@ test("cancelar la orden devuelve el ítem a pendiente", async () => {
   await page.getByRole("button", { name: "Crear orden" }).click();
   await page.waitForURL(/\/ordenes\/(?!nueva)[^/?]+$/);
   expect(estados()).toEqual(["REALIZADO", "REALIZADO", "EN_ORDEN"]);
-  await page.getByRole("button", { name: "Cancelar orden" }).first().click();
+  await page.getByRole("button", { name: "Más", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Cancelar orden" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Cancelar orden" }).click();
   await expect(page.getByText("Cancelada").first()).toBeVisible();
   await expect.poll(estados).toEqual(["REALIZADO", "REALIZADO", "PENDIENTE"]);
@@ -152,10 +155,12 @@ test("un ítem no puede estar en dos órdenes: el segundo reclamo falla", async 
   await b.close();
   // Al atender la última orden el plan se completa.
   const ordenId = a.url().split("/").pop()!;
-  await a.getByRole("button", { name: /Marcar como agendada/ }).click();
-  await expect(a.getByRole("button", { name: /Marcar como tomada/ })).toBeVisible();
-  await a.getByRole("button", { name: /Marcar como tomada/ }).click();
-  await expect(a.getByRole("button", { name: /Marcar como informada/ })).toBeVisible();
+  await a.getByRole("button", { name: "Más", exact: true }).click();
+  await a.getByRole("menuitem", { name: "Marcar como agendada" }).click();
+  await expect(a.locator("[data-slot=badge]").filter({ hasText: /^Agendada$/ })).toBeVisible();
+  await a.getByRole("button", { name: "Más", exact: true }).click();
+  await a.getByRole("menuitem", { name: "Marcar como tomada" }).click();
+  await expect(a.getByText("Falta el informe")).toBeVisible(); // recepción ya no redacta: ve qué falta
   expect(ordenId).toBeTruthy();
   await a.goto(`/planes/${planId}`);
   await expect(a.getByTestId("plan-avance")).toContainText("100 %");

@@ -25,7 +25,7 @@ export function BloqueFactura({
       <Card>
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
           <CardTitle>Cuenta de cobro</CardTitle>
-          {puedeFacturar && !vigente && <Button asChild size="sm"><Link href={`/facturacion/nueva?orden=${ordenId}`}><Receipt /> Crear cuenta de cobro</Link></Button>}
+          {puedeFacturar && !vigente && <Button asChild size="sm" variant="outline"><Link href={`/facturacion/nueva?orden=${ordenId}`}><Receipt /> Crear cuenta de cobro</Link></Button>}
         </CardHeader>
         <CardContent>
           {facturas.length === 0 ? (

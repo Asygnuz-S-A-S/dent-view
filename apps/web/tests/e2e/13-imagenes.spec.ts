@@ -68,9 +68,11 @@ test("incluir la imagen en un informe y bajar el PDF con el nombre del centro", 
   await page.getByRole("checkbox", { name: "Panorámica", exact: true }).check();
   await page.getByRole("button", { name: "Crear orden" }).click();
   await expect(page).toHaveURL(/\/ordenes\/(?!nueva)[^/]+$/);
-  await page.getByRole("button", { name: "Marcar como agendada" }).click();
-  await expect(page.getByText("Agendada", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Marcar como tomada" }).click();
+  await page.getByRole("button", { name: "Más", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Marcar como agendada" }).click();
+  await expect(page.locator("[data-slot=badge]").filter({ hasText: /^Agendada$/ })).toBeVisible();
+  await page.getByRole("button", { name: "Más", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Marcar como tomada" }).click();
   await expect(page.getByText("Orden tomada")).toBeVisible();
   await page.getByRole("button", { name: "Redactar informe" }).click();
   await expect(page).toHaveURL(/\/informes\/[^/]+$/);

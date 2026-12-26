@@ -49,7 +49,7 @@ import { fechaCorta, fechaDeEstudio, fechaHoraCompleta } from "@/lib/fechas";
 
 export const dynamic = "force-dynamic";
 
-const ESTUDIO = { POR_ASIGNAR: "Por asignar", ASIGNADO: "Asignado", PUBLICADO: "Publicado" } as const;
+const ESTUDIO = { POR_ASIGNAR: "Sin paciente", ASIGNADO: "Asignado", PUBLICADO: "Listo para entregar" } as const;
 const fecha = (d: Date | null) => fechaCorta(d);
 const editar = (p: { id: string; nombre: string; fechaNacimiento: Date | null; celular: string | null; correo: string | null; direccion: string | null; alertas: string | null; notas: string | null; persona: { tipoDocumento: string; numeroDocumento: string } }) => ({
   id: p.id,

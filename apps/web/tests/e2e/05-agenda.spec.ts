@@ -54,6 +54,9 @@ test("/agenda?paciente=<id> abre «Nueva cita» con ese paciente (botón «Agend
   const dlg = page.getByRole("dialog", { name: "Nueva cita" });
   await expect(dlg).toBeVisible();
   await expect(dlg.getByRole("combobox", { name: "Paciente" })).toContainText(new RegExp(nombre!, "i"));
+  // En un día sin citas propone la primera franja libre (07:00), no las 09:00 fijas.
+  await page.goto(`/agenda?fecha=2099-01-05&paciente=${pacienteId}`);
+  await expect(dlg.getByRole("combobox", { name: "Inicio" })).toHaveText("07:00");
   // Un id ajeno o inexistente no abre nada.
   await page.goto("/agenda?paciente=no-existe");
   await expect(page.getByRole("dialog", { name: "Nueva cita" })).toHaveCount(0);

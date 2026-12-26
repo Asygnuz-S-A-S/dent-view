@@ -22,6 +22,8 @@ import { calcularPagina } from "@/lib/paginacion";
 import { Paginacion } from "@/components/comunes/paginacion";
 import { EstadoVacio } from "@/components/comunes/estado-vacio";
 import { EncabezadoPagina } from "@/components/comunes/encabezado-pagina";
+import { FilaEnlace } from "@/components/comunes/fila-enlace";
+import { TransicionFiltro } from "@/components/comunes/transicion-filtro";
 
 export const dynamic = "force-dynamic";
 const PENDIENTES = ["SOLICITADA", "AGENDADA", "TOMADA"];
@@ -71,12 +73,14 @@ export default async function Pacientes({ searchParams }: { searchParams: Promis
         acciones={(GESTION as readonly string[]).includes(ctx.rol) && <PacienteDialog />}
       />
 
-      <FiltrosPacientesForm f={f} doctores={doctores} activos={activos} />
+      {/* key: al usar «Limpiar» los campos no controlados se vacían. */}
+      <FiltrosPacientesForm key={consultaFiltros(f)} f={f} doctores={doctores} activos={activos} />
 
       <p className="text-sm text-muted-foreground" aria-live="polite">
         {total === 0 ? "Sin resultados" : `${total} ${total === 1 ? "paciente" : "pacientes"}`}
       </p>
 
+      <TransicionFiltro>
       <Card className="py-0">
         <CardContent className="px-0">
           {pacientes.length === 0 ? (
@@ -103,7 +107,7 @@ export default async function Pacientes({ searchParams }: { searchParams: Promis
                                     const docs = [...new Map(p.ordenes.flatMap((o) => (o.doctorRemitente ? [[o.doctorRemitente.id, o.doctorRemitente] as const] : []))).values()];
                   const pendiente = p.ordenes.some((o) => PENDIENTES.includes(o.estado));
                   return (
-                    <TableRow key={p.id}>
+                    <FilaEnlace key={p.id}>
                       <TableCell className="max-w-[18rem] whitespace-normal pl-4 max-md:max-w-none font-medium md:pl-6">
                         <div className="flex items-center gap-3">
                           <Avatar className="size-9">
@@ -134,7 +138,7 @@ export default async function Pacientes({ searchParams }: { searchParams: Promis
                       <TableCell className="pr-4 text-right max-md:w-24 md:pr-6">
                         <div className="flex items-center justify-end gap-1">
                           <Button asChild size="sm" variant="outline" className="max-md:min-w-11">
-                            <Link href={`/pacientes/${p.id}`} aria-label={`Ver ficha de ${p.nombre}`}><Eye /> <span className="max-md:sr-only">Ver</span></Link>
+                            <Link href={`/pacientes/${p.id}`} data-enlace-fila aria-label={`Ver ficha de ${p.nombre}`}><Eye /> <span className="max-md:sr-only">Ver</span></Link>
                           </Button>
                           {(puedeAgendar || puedeOrdenar) && (
                             <DropdownMenu>
@@ -149,7 +153,7 @@ export default async function Pacientes({ searchParams }: { searchParams: Promis
                           )}
                         </div>
                       </TableCell>
-                    </TableRow>
+                    </FilaEnlace>
                   );
                 })}
               </TableBody>
@@ -157,6 +161,7 @@ export default async function Pacientes({ searchParams }: { searchParams: Promis
           )}
         </CardContent>
       </Card>
+      </TransicionFiltro>
 
       <Paginacion ruta="/pacientes" params={Object.fromEntries(new URLSearchParams(consultaFiltros(f)))} {...pg} total={total} />
     </div>

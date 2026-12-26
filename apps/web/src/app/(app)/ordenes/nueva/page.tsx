@@ -46,7 +46,7 @@ export default async function NuevaOrden({ searchParams }: { searchParams: Promi
 
   return (
     <div className="space-y-6">
-      <EncabezadoPagina titulo="Nueva orden de remisión" descripcion="Ficha digital de remisión: selecciona el paciente y los estudios solicitados." />
+      <EncabezadoPagina titulo="Nueva orden" descripcion="Selecciona el paciente y los estudios solicitados." />
       <OrdenForm
         esDoctor={esDoctor}
         remisionId={esDoctor ? undefined : remision}

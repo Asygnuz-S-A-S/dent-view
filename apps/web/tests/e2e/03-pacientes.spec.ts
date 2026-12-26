@@ -24,11 +24,48 @@ test("crear paciente nuevo, buscarlo y abrir su ficha", async ({ page }) => {
 
   await page.goto("/pacientes");
   await page.getByRole("textbox", { name: "Buscar paciente" }).fill(doc);
-  await page.getByRole("button", { name: "Aplicar filtros" }).click();
+  await page.getByRole("button", { name: "Buscar", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`q=${doc}`));
   await expect(page.getByRole("row", { name: new RegExp(nombre, "i") })).toBeVisible();
   await page.getByRole("link", { name: `Ver ficha de ${nombre}` }).click();
   await expect(page).toHaveURL(new RegExp(pacienteId));
+});
+
+test("la fila abre la ficha; el menú y el texto seleccionado no; Cmd/Ctrl abre otra pestaña", async ({ page, context }) => {
+  const { doc, nombre, pacienteId } = leerEstado();
+  const lista = `/pacientes?q=${doc}`;
+  const ficha = new RegExp(`/pacientes/${pacienteId}$`);
+  await page.goto(lista);
+  const celda = page.getByRole("row", { name: new RegExp(nombre!, "i") }).getByRole("cell", { name: `CC ${doc}` });
+  const sigueEnLista = async () => {
+    await page.waitForTimeout(500); // una navegación indebida tarda en reflejarse en la URL
+    expect(page.url()).toContain(lista);
+  };
+
+  const [otra] = await Promise.all([context.waitForEvent("page"), celda.click({ modifiers: ["ControlOrMeta"] })]);
+  await expect(otra).toHaveURL(ficha);
+  await otra.close();
+  await sigueEnLista();
+
+  const caja = (await celda.boundingBox())!;
+  await page.mouse.move(caja.x + 6, caja.y + caja.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(caja.x + caja.width - 6, caja.y + caja.height / 2, { steps: 5 });
+  await page.mouse.up();
+  expect(await page.evaluate(() => window.getSelection()!.toString())).not.toBe("");
+  await sigueEnLista();
+  await page.evaluate(() => window.getSelection()!.removeAllRanges());
+
+  // El menú va en un portal: ni su fondo ni sus opciones deben abrir la ficha.
+  await page.getByRole("button", { name: `Más acciones para ${nombre}` }).click();
+  await page.getByRole("menu").click({ position: { x: 40, y: 2 } });
+  await sigueEnLista();
+  await page.getByRole("menuitem", { name: "Agendar" }).click();
+  await expect(page).toHaveURL(new RegExp(`/agenda\\?paciente=${pacienteId}`));
+
+  await page.goto(lista);
+  await celda.click();
+  await expect(page).toHaveURL(ficha);
 });
 
 /** Odontograma, plan y notas clínicas viven en el módulo clínico (secundario). */

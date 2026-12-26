@@ -45,6 +45,9 @@ test("agenda?orden=<id> abre «Nueva cita» prellenada y «Llegó» marca la lle
   // El botón «Llegó» solo existe para citas de hoy, así que la cita se crea hoy. Las corridas repetidas el mismo día
   // van llenando la tarde: la búsqueda de franja libre puede tardar (hasta 24 intentos de ~4 s), por eso el tiempo extendido.
   test.setTimeout(180_000);
+  // En un día sin citas «?orden=» propone la primera franja libre (07:00), no las 09:00 fijas.
+  await page.goto(`/agenda?fecha=2099-01-05&orden=${ordenConvenioId}`);
+  await expect(page.getByRole("dialog", { name: "Nueva cita" }).getByRole("combobox", { name: "Inicio" })).toHaveText("07:00");
   await page.goto(`/agenda?orden=${ordenConvenioId}`);
   const dlg = page.getByRole("dialog", { name: "Nueva cita" });
   await expect(dlg).toBeVisible();
@@ -79,21 +82,21 @@ test("vínculo manual orden↔estudio y desvincular", async ({ page }) => {
   const titulo = await page.getByRole("heading", { level: 1, name: /Orden #/ }).innerText();
   const numero = titulo.match(/#\d+/)![0];
 
-  await page.goto("/estudios");
+  await page.goto("/estudios?q=DEMO-0001"); // la lista va paginada
   const fila = page.getByRole("row", { name: /paciente cbct demo/i });
   await fila.getByRole("button", { name: "Más acciones" }).click();
-  await page.getByRole("menuitem", { name: /^(Vincular|Cambiar) orden$/ }).click();
+  await page.getByRole("menuitem", { name: /^(Asociar a una|Cambiar) orden$/ }).click();
   const dlg = page.getByRole("dialog");
   await dlg.getByRole("combobox").click();
   await page.getByRole("option", { name: new RegExp(`${numero}\\b`) }).click();
-  await dlg.getByRole("button", { name: "Vincular", exact: true }).click();
-  await expect(page.getByText("Estudio vinculado")).toBeVisible();
+  await dlg.getByRole("button", { name: "Asociar", exact: true }).click();
+  await expect(page.getByText("Estudio asociado")).toBeVisible();
 
   await page.goto(ordenUrl);
   await page.getByRole("tab", { name: "Estudios y documentos" }).click();
-  await expect(page.getByText("Aún no hay estudios vinculados")).toHaveCount(0);
+  await expect(page.getByText("Aún no hay estudios asociados")).toHaveCount(0);
   await page.getByRole("button", { name: "Desvincular" }).click();
-  await expect(page.getByText("Aún no hay estudios vinculados")).toBeVisible();
+  await expect(page.getByText("Aún no hay estudios asociados")).toBeVisible();
 });
 
 test("búsqueda global Ctrl/⌘+K encuentra pacientes y navega a la ficha", async ({ page }) => {

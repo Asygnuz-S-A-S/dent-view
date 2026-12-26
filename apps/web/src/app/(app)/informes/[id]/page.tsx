@@ -84,10 +84,10 @@ export default async function DetalleInforme({ params, searchParams }: { params:
   return (
     <div className="space-y-6">
       <EncabezadoPagina
-        titulo={`Informe ${orden ? numeroOrden(orden.numero) : ""} · v${inf.version}`}
+        titulo={`Informe ${orden ? numeroOrden(orden.numero) : ""} · Versión ${inf.version}`}
         insignia={<>
           <Badge variant={inf.estado === "EMITIDO" ? "default" : "secondary"}>{ETIQUETA_ESTADO_INFORME[inf.estado as EstadoInforme]}</Badge>
-          {!inf.vigente && <Badge variant="outline">Sustituido por una versión posterior</Badge>}
+          {!inf.vigente && <Badge variant="outline">Reemplazado por una versión posterior</Badge>}
         </>}
         acciones={<>
           {estudio && (
@@ -136,7 +136,7 @@ export default async function DetalleInforme({ params, searchParams }: { params:
 
       {versiones.length > 1 && (
         <p className="text-sm text-muted-foreground">
-          Versiones: {versiones.map((v) => <Link key={v.id} className="mr-3 underline-offset-4 hover:underline" href={`/informes/${v.id}`}>v{v.version} ({ETIQUETA_ESTADO_INFORME[v.estado as EstadoInforme].toLowerCase()})</Link>)}
+          Versiones: {versiones.map((v) => <Link key={v.id} className="mr-3 underline-offset-4 hover:underline" href={`/informes/${v.id}`}>Versión {v.version} ({ETIQUETA_ESTADO_INFORME[v.estado as EstadoInforme].toLowerCase()})</Link>)}
         </p>
       )}
     </div>

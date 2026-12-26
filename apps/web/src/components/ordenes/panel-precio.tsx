@@ -27,7 +27,7 @@ export function PanelPrecio({
           Entrega {entrega === "IMPRESA" ? "impresa" : "digital"} · {convenio ? `Convenio ${convenio.nombre}` : "Sin convenio"}
           {facturada && <Badge variant="success" className="ml-2">Facturada: solo lectura</Badge>}
         </p>
-        {puedeFacturar && !facturada && <Button asChild><Link href={`/facturacion/nueva?orden=${ordenId}`}><Receipt /> Crear cuenta de cobro</Link></Button>}
+        {puedeFacturar && !facturada && <Button asChild variant="outline"><Link href={`/facturacion/nueva?orden=${ordenId}`}><Receipt /> Crear cuenta de cobro</Link></Button>}
       </div>
       <Card className="py-0">
         <CardContent className="px-0">

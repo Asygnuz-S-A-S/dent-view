@@ -1,48 +1,73 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
-import { useTransition } from "react";
+import { ArrowRight, Ban, Eye, FilePlus, MoreHorizontal } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, useTransition, type ReactNode } from "react";
 import { toast } from "sonner";
+import { crearInformeDeOrden } from "@/app/(app)/informes/actions";
 import { cambiarEstadoOrden } from "@/app/(app)/ordenes/actions";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
-  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { ETIQUETA_ESTADO_ORDEN, siguienteEstado, transicionValida, type EstadoOrden } from "@/lib/ordenes";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { PARTICIPIO_ESTADO_ORDEN, type EstadoOrden } from "@/lib/ordenes";
 
-export function AccionesOrden({ id, estado }: { id: string; estado: EstadoOrden }) {
+/** Acción principal (la de estado aquí, las demás como `children`) y «Más» con lo que no es el paso natural. */
+export function AccionesOrden({ id, transicion, principal, cancelar, redactar, informe, children }: {
+  id: string; transicion: EstadoOrden | null; principal: boolean; cancelar: boolean; redactar: boolean;
+  informe: { id: string; version: number } | null; children?: ReactNode;
+}) {
+  const router = useRouter();
   const [pendiente, iniciar] = useTransition();
-  const siguiente = siguienteEstado(estado);
+  const [confirmar, setConfirmar] = useState(false);
   const cambiar = (nuevo: EstadoOrden) =>
     iniciar(async () => {
       const r = await cambiarEstadoOrden(id, nuevo);
       if (r.error) toast.error(r.error);
-      else toast.success(`Orden ${ETIQUETA_ESTADO_ORDEN[nuevo].toLowerCase()}`);
+      else toast.success(`Orden ${PARTICIPIO_ESTADO_ORDEN[nuevo]}`);
     });
+  const informar = () =>
+    iniciar(async () => {
+      const r = await crearInformeDeOrden(id);
+      if (r.error || !r.id) toast.error(r.error ?? "No se pudo crear");
+      else router.push(`/informes/${r.id}`);
+    });
+  const marcar = transicion && `Marcar como ${PARTICIPIO_ESTADO_ORDEN[transicion]}`;
+  const enMenu = !principal && !!transicion;
 
   return (
-    <div className="flex flex-wrap gap-2">
-      {siguiente && (
-        <Button disabled={pendiente} onClick={() => cambiar(siguiente)}>
-          Marcar como {ETIQUETA_ESTADO_ORDEN[siguiente].toLowerCase()} <ArrowRight />
-        </Button>
+    <>
+      {principal && transicion && <Button disabled={pendiente} onClick={() => cambiar(transicion)}>{marcar} <ArrowRight /></Button>}
+      {children}
+      {(enMenu || cancelar || redactar || informe) && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" disabled={pendiente}><MoreHorizontal /> Más</Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {informe && <DropdownMenuItem asChild className="max-md:min-h-11"><Link href={`/informes/${informe.id}`}><Eye /> Ver informe (v{informe.version})</Link></DropdownMenuItem>}
+            {redactar && <DropdownMenuItem className="max-md:min-h-11" onSelect={informar}><FilePlus /> Redactar informe</DropdownMenuItem>}
+            {enMenu && <DropdownMenuItem className="max-md:min-h-11" onSelect={() => cambiar(transicion)}><ArrowRight /> {marcar}</DropdownMenuItem>}
+            {cancelar && (enMenu || redactar || informe) && <DropdownMenuSeparator />}
+            {cancelar && <DropdownMenuItem variant="destructive" className="max-md:min-h-11" onSelect={() => setConfirmar(true)}><Ban /> Cancelar orden</DropdownMenuItem>}
+          </DropdownMenuContent>
+        </DropdownMenu>
       )}
-      {transicionValida(estado, "CANCELADA") && (
-        <AlertDialog>
-          <AlertDialogTrigger asChild><Button variant="outline" disabled={pendiente}>Cancelar orden</Button></AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>¿Cancelar la orden?</AlertDialogTitle>
-              <AlertDialogDescription>Esta acción no se puede deshacer.</AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Volver</AlertDialogCancel>
-              <AlertDialogAction onClick={() => cambiar("CANCELADA")}>Cancelar orden</AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      )}
-    </div>
+      <AlertDialog open={confirmar} onOpenChange={setConfirmar}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Cancelar la orden?</AlertDialogTitle>
+            <AlertDialogDescription>Esta acción no se puede deshacer.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Volver</AlertDialogCancel>
+            <AlertDialogAction onClick={() => cambiar("CANCELADA")}>Cancelar orden</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }

@@ -25,13 +25,26 @@ test("crear orden con 2 servicios y entrega digital; el total suma los precios",
   await expect(page.getByRole("link", { name: nombre!.toLowerCase(), exact: false })).toBeVisible();
 });
 
+test("la fila de la lista abre la orden; con texto seleccionado no navega", async ({ page }) => {
+  const { ordenId, ordenNumero } = leerEstado();
+  await page.goto(`/ordenes?q=${ordenNumero!.replace("#", "")}`);
+  const celda = page.getByRole("row").filter({ hasText: ordenNumero! }).getByRole("cell").nth(2);
+  await celda.selectText();
+  await celda.dispatchEvent("click");
+  await expect(page).toHaveURL(/\/ordenes\?q=/);
+  await page.evaluate(() => window.getSelection()?.removeAllRanges());
+  await celda.click();
+  await expect(page).toHaveURL(new RegExp(`/ordenes/${ordenId}$`));
+});
+
 test("avanzar estados hasta Tomada", async ({ page }) => {
   await page.goto(`/ordenes/${leerEstado().ordenId}`);
-  await page.getByRole("button", { name: "Marcar como agendada" }).click();
-  await expect(page.getByText("Agendada", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Marcar como tomada" })).toBeVisible();
-  await page.getByRole("button", { name: "Marcar como tomada" }).click();
-  await expect(page.getByText("Tomada", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Más", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Marcar como agendada" }).click();
+  await expect(page.locator("[data-slot=badge]").filter({ hasText: /^Agendada$/ })).toBeVisible();
+  await page.getByRole("button", { name: "Más", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Marcar como tomada" }).click();
+  await expect(page.locator("[data-slot=badge]").filter({ hasText: /^Estudio tomado$/ })).toBeVisible();
   await expect(page.getByText("Orden tomada")).toBeVisible();
 });
 
