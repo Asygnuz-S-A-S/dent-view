@@ -245,16 +245,16 @@ test("órdenes: la paginación no aparece con una sola página", async ({ page }
   await expect(page.getByText(/Application error/i)).toHaveCount(0);
 });
 
-test.describe("escritorio 1280 px", () => {
-  test.use({ viewport: { width: 1280, height: 800 } });
-  for (const ruta of ["/pacientes", "/ordenes"]) {
+for (const ancho of [390, 768, 1024, 1280]) test.describe(`tablas a ${ancho} px`, () => {
+  test.use({ viewport: { width: ancho, height: 800 } });
+  for (const ruta of ["/pacientes", "/ordenes", "/ordenes?estado=TOMADA", "/estudios", "/informes", "/facturacion", "/cartera"]) {
     test(`${ruta}: la tabla no se desplaza en horizontal`, async ({ page }) => {
       await page.goto(ruta);
       await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
       await page.waitForLoadState("networkidle");
       const t = page.locator("[data-slot=table-container]").first();
-      await expect(t).toBeVisible();
-      expect(await t.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+      if (!ruta.includes("?")) await expect(t).toBeVisible(); // un estado puede no tener órdenes
+      if (await t.count()) expect(await t.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
     });
   }
 });

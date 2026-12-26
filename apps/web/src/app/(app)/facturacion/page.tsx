@@ -95,12 +95,12 @@ export default async function Facturacion({ searchParams }: { searchParams: Prom
               <TableHeader>
                 <TableRow>
                   <TableHead className="pl-4 md:pl-6">N.º</TableHead>
-                  <TableHead className="hidden lg:table-cell">Fecha</TableHead>
+                  <TableHead className="hidden xl:table-cell">Fecha</TableHead>
                   <TableHead>A cargo de</TableHead>
-                  <TableHead className="hidden text-right lg:table-cell">Total</TableHead>
-                  <TableHead className="hidden text-right lg:table-cell">Abonado</TableHead>
-                  <TableHead className="text-right">Saldo</TableHead>
-                  <TableHead className={emiteFev ? undefined : "pr-4 md:pr-6"}>Estado</TableHead>
+                  <TableHead className="hidden text-right xl:table-cell">Total</TableHead>
+                  <TableHead className="hidden text-right xl:table-cell">Abonado</TableHead>
+                  <TableHead className="text-right max-md:pr-4">Saldo</TableHead>
+                  <TableHead className={emiteFev ? "hidden md:table-cell" : "hidden md:table-cell md:pr-6"}>Estado</TableHead>
                   {emiteFev && <TableHead className="hidden whitespace-normal pr-4 md:table-cell md:pr-6">Factura electrónica (FEV)</TableHead>}
                 </TableRow>
               </TableHeader>
@@ -110,15 +110,16 @@ export default async function Facturacion({ searchParams }: { searchParams: Prom
                     <TableCell className="pl-4 font-medium md:pl-6">
                       <Link href={`/facturacion/${f.id}`} data-enlace-fila className="underline-offset-4 hover:underline">{numeroFactura(f.numero)}</Link>
                     </TableCell>
-                    <TableCell className="hidden lg:table-cell">{fecha(f.fecha)}</TableCell>
+                    <TableCell className="hidden xl:table-cell">{fecha(f.fecha)}</TableCell>
                     <TableCell className="max-w-[9rem] whitespace-normal capitalize">
                       <span className="block truncate capitalize">{aCargoDe(f, doctores, f.paciente?.nombre.toLowerCase() ?? "—")}</span>
-                      <span className="block text-xs text-muted-foreground lg:hidden">{fecha(f.fecha)} · {cop(f.total)}</span>
+                      <span className="block text-xs text-muted-foreground xl:hidden">{fecha(f.fecha)} · {cop(f.total)}</span>
+                      <span className="mt-1 block md:hidden"><BadgeCuenta estado={estadoCuenta(f)} /></span>
                     </TableCell>
-                    <TableCell className="hidden text-right lg:table-cell">{cop(f.total)}</TableCell>
-                    <TableCell className="hidden text-right lg:table-cell">{cop(totalPagado(f.pagos))}</TableCell>
-                    <TableCell className="text-right">{f.estado === "ANULADA" ? "—" : cop(saldo(f.total, f.pagos))}</TableCell>
-                    <TableCell className={emiteFev ? undefined : "pr-4 md:pr-6"}><BadgeCuenta estado={estadoCuenta(f)} /></TableCell>
+                    <TableCell className="hidden text-right xl:table-cell">{cop(f.total)}</TableCell>
+                    <TableCell className="hidden text-right xl:table-cell">{cop(totalPagado(f.pagos))}</TableCell>
+                    <TableCell className="text-right max-md:pr-4">{f.estado === "ANULADA" ? "—" : cop(saldo(f.total, f.pagos))}</TableCell>
+                    <TableCell className={emiteFev ? "hidden md:table-cell" : "hidden md:table-cell md:pr-6"}><BadgeCuenta estado={estadoCuenta(f)} /></TableCell>
                     {emiteFev && <TableCell className="hidden pr-4 md:table-cell md:pr-6">{estadoFev.get(f.id) ? <InsigniaFev estado={estadoFev.get(f.id)!} /> : <span className="text-muted-foreground">—</span>}</TableCell>}
                   </FilaEnlace>
                 ))}

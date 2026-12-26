@@ -91,6 +91,8 @@ export default async function Pacientes({ searchParams }: { searchParams: Promis
             />
           ) : (
             <Table className="max-md:table-fixed">
+              {/* En móvil la cabecera sale del flujo y los anchos de las celdas no aplican: los fija colgroup. */}
+              <colgroup className="md:hidden"><col /><col className="w-30" /></colgroup>
               <TableHeader className="max-md:sr-only">
                 <TableRow>
                   <TableHead className="pl-4 md:pl-6">Paciente</TableHead>
@@ -108,7 +110,7 @@ export default async function Pacientes({ searchParams }: { searchParams: Promis
                   const pendiente = p.ordenes.some((o) => PENDIENTES.includes(o.estado));
                   return (
                     <FilaEnlace key={p.id}>
-                      <TableCell className="max-w-[18rem] whitespace-normal pl-4 max-md:max-w-none font-medium md:pl-6">
+                      <TableCell className="max-w-[18rem] whitespace-normal pl-4 lg:max-xl:max-w-[14rem] max-md:max-w-none font-medium md:pl-6">
                         <div className="flex items-center gap-3">
                           <Avatar className="size-9">
                             {p.fotoKey && <AvatarImage src={`/pacientes/${p.id}/foto`} alt="" />}

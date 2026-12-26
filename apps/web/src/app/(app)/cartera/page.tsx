@@ -101,17 +101,17 @@ export default async function Cartera({ searchParams }: { searchParams: Promise<
               <TableHeader>
                 <TableRow>
                   <TableHead className="pl-4 md:pl-6">Responsable</TableHead>
-                  {TRAMOS.map((t) => <TableHead key={t} className="hidden text-right lg:table-cell">{t} días</TableHead>)}
+                  {TRAMOS.map((t) => <TableHead key={t} className="hidden text-right xl:table-cell">{t} días</TableHead>)}
                   <TableHead className="pr-4 md:pr-6 text-right">Total</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {grupos.map((g) => (
                   <TableRow key={g.clave}>
-                    <TableCell className="pl-4 md:pl-6 capitalize">
+                    <TableCell className="pl-4 md:pl-6 whitespace-normal capitalize">
                       <span className="font-medium capitalize">{nombre(g)}</span> <span className="text-xs text-muted-foreground">{TIPO[porId.get(g.filas[0].id)!.responsable]}</span>
                     </TableCell>
-                    {g.porTramo.map((v, i) => <TableCell key={i} className="hidden text-right lg:table-cell">{v ? cop(v) : "—"}</TableCell>)}
+                    {g.porTramo.map((v, i) => <TableCell key={i} className="hidden text-right xl:table-cell">{v ? cop(v) : "—"}</TableCell>)}
                     <TableCell className="pr-4 md:pr-6 text-right font-medium">{cop(g.total)}</TableCell>
                   </TableRow>
                 ))}
@@ -119,7 +119,7 @@ export default async function Cartera({ searchParams }: { searchParams: Promise<
               <TableFooter>
                 <TableRow>
                   <TableCell className="pl-4 md:pl-6">Total cartera</TableCell>
-                  {totales.map((v, i) => <TableCell key={i} className="hidden text-right lg:table-cell">{cop(v)}</TableCell>)}
+                  {totales.map((v, i) => <TableCell key={i} className="hidden text-right xl:table-cell">{cop(v)}</TableCell>)}
                   <TableCell className="pr-4 md:pr-6 text-right">{cop(totalCartera)}</TableCell>
                 </TableRow>
               </TableFooter>

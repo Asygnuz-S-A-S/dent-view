@@ -97,10 +97,10 @@ export default async function Estudios({ searchParams }: { searchParams: Promise
               <TableHeader className="max-md:sr-only">
                 <TableRow>
                   <TableHead className="pl-4 sm:pl-6">Paciente</TableHead>
-                  <TableHead className="hidden lg:table-cell">Documento</TableHead>
-                  <TableHead className="hidden lg:table-cell">Fecha</TableHead>
-                  <TableHead className="hidden lg:table-cell">Modalidad</TableHead>
-                  <TableHead className="hidden sm:table-cell">Estado</TableHead>
+                  <TableHead className="hidden xl:table-cell">Documento</TableHead>
+                  <TableHead className="hidden xl:table-cell">Fecha</TableHead>
+                  <TableHead className="hidden xl:table-cell">Modalidad</TableHead>
+                  <TableHead className="hidden xl:table-cell">Estado</TableHead>
                   <TableHead className="pr-4 text-right sm:pr-6">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
@@ -110,21 +110,21 @@ export default async function Estudios({ searchParams }: { searchParams: Promise
                   const inf = visibles.find((i) => i.estudioId === e.id || (i.ordenId && i.ordenId === e.ordenId));
                   return (
                     <TableRow key={e.id}>
-                      <TableCell className="max-w-[9rem] pl-4 sm:max-w-[18rem] sm:pl-6">
+                      <TableCell className="max-w-[9rem] pl-4 sm:max-w-[14rem] sm:pl-6 lg:max-w-[18rem]">
                         {e.paciente ? <div className="truncate font-medium capitalize">{e.paciente.nombre.toLowerCase()}</div> : <div className="font-medium text-muted-foreground">Sin paciente</div>}
                         {esDoctor && e.doctorRemitenteId !== ctx.usuario.id && <Badge variant="secondary" className="mb-0.5">Compartido contigo</Badge>}
                         {e.descripcion && <div className="truncate text-xs text-muted-foreground">{e.descripcion}</div>}
                         {/* En pantallas angostas el estado y los datos secundarios van bajo el paciente (así el menú de acciones cabe en 390 px). */}
-                        <Badge variant={est.variante} className="mt-0.5 sm:hidden">{est.etiqueta}</Badge>
-                        <div className="text-xs text-muted-foreground lg:hidden">{[e.modalidad, fecha(e.fechaEstudio)].filter(Boolean).join(" · ")}</div>
+                        <Badge variant={est.variante} className="mt-0.5 xl:hidden">{est.etiqueta}</Badge>
+                        <div className="text-xs text-muted-foreground xl:hidden">{[e.modalidad, fecha(e.fechaEstudio)].filter(Boolean).join(" · ")}</div>
                         {e.orden && clinico && <Link href={`/ordenes/${e.orden.id}`} className="text-xs text-muted-foreground underline-offset-4 hover:underline">Orden {numeroOrden(e.orden.numero)}</Link>}
                       </TableCell>
-                      <TableCell className="hidden text-muted-foreground lg:table-cell">
+                      <TableCell className="hidden text-muted-foreground xl:table-cell">
                         {e.paciente ? `${e.paciente.persona.tipoDocumento} ${e.paciente.persona.numeroDocumento}` : "—"}
                       </TableCell>
-                      <TableCell className="hidden lg:table-cell">{fecha(e.fechaEstudio)}</TableCell>
-                      <TableCell className="hidden lg:table-cell"><Badge variant="outline">{e.modalidad ?? "—"}</Badge></TableCell>
-                      <TableCell className="hidden sm:table-cell"><Badge variant={est.variante}>{est.etiqueta}</Badge></TableCell>
+                      <TableCell className="hidden xl:table-cell">{fecha(e.fechaEstudio)}</TableCell>
+                      <TableCell className="hidden xl:table-cell"><Badge variant="outline">{e.modalidad ?? "—"}</Badge></TableCell>
+                      <TableCell className="hidden xl:table-cell"><Badge variant={est.variante}>{est.etiqueta}</Badge></TableCell>
                       <TableCell className="pr-4 sm:pr-6">
                         <div className="flex items-center justify-end gap-2">
                           {/* Pestaña nueva: la cookie de sesión viaja igual y Caddy autoriza cada petición del visor. /visor lo sirve Caddy, no Next. */}

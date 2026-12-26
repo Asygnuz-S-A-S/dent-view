@@ -104,7 +104,7 @@ export default async function Ordenes({ searchParams }: { searchParams: Promise<
           etiqueta="Estado" valor={filtroEstado ?? ""}
           opciones={[{ valor: "", texto: "Todas", href: enlace() }, ...(conAgenda ? [{ valor: "POR_AGENDAR", texto: "Por agendar", href: enlace("POR_AGENDAR") }] : []), ...ESTADOS_ORDEN.map((e) => ({ valor: e, texto: ETIQUETA_ESTADO_ORDEN[e], href: enlace(e) }))]}
         />
-        <form className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto" role="search">
+        <form className="flex w-full items-center gap-2 sm:w-auto" role="search">
           {Object.entries({ ...(filtroEstado ? { estado: filtroEstado } : {}), ...extra, q: undefined }).map(([k, v]) => v && <input key={k} type="hidden" name={k} value={v} />)}
           <Input name="q" defaultValue={busqueda} placeholder="Paciente, documento o #" aria-label="Buscar orden" className="w-full sm:w-64" />
           <Button type="submit" size="icon" variant="outline" aria-label="Buscar"><Search /></Button>
@@ -138,6 +138,8 @@ export default async function Ordenes({ searchParams }: { searchParams: Promise<
             />
           ) : (
             <Table className="max-md:table-fixed">
+              {/* En móvil la cabecera sale del flujo y los anchos de las celdas no aplican: los fija colgroup. */}
+              <colgroup className="md:hidden"><col className="w-22" /><col /><col className="w-34" /></colgroup>
               <TableHeader className="max-md:sr-only">
                 <TableRow>
                   <TableHead className="pl-4 max-md:w-20 md:pl-6">N.º</TableHead>

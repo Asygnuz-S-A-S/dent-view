@@ -107,7 +107,7 @@ export default async function Informes({ searchParams }: { searchParams: Promise
         ) : (
           <Table>
             <TableHeader className="max-md:sr-only"><TableRow>
-              <TableHead className="pl-4 md:pl-6">Orden</TableHead><TableHead>Paciente</TableHead><TableHead className="hidden sm:table-cell">Versión</TableHead><TableHead className="hidden sm:table-cell">Estado</TableHead><TableHead className="hidden pr-6 sm:table-cell">Fecha</TableHead>
+              <TableHead className="pl-4 md:pl-6">Orden</TableHead><TableHead>Paciente</TableHead><TableHead className="hidden lg:table-cell">Versión</TableHead><TableHead className="hidden lg:table-cell">Estado</TableHead><TableHead className="hidden pr-6 lg:table-cell">Fecha</TableHead>
             </TableRow></TableHeader>
             <TableBody>
               {informes.map((i) => (
@@ -115,15 +115,15 @@ export default async function Informes({ searchParams }: { searchParams: Promise
                   <TableCell className="pl-4 font-medium md:pl-6"><Link data-enlace-fila className="underline-offset-4 hover:underline" href={`/informes/${i.id}`}>{i.ordenId && numero.has(i.ordenId) ? numeroOrden(numero.get(i.ordenId)!) : "Sin orden"}<PendienteEnlace className="ml-1 align-middle" /></Link></TableCell>
                   <TableCell className="max-w-[14rem] whitespace-normal">
                     <span className="block truncate capitalize">{nombre.get(i.pacienteId)?.toLowerCase() ?? "—"}</span>
-                    {/* En móvil se pliegan aquí el estado y la fecha. */}
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5 text-xs text-muted-foreground sm:hidden">
+                    {/* Hasta 1024 px se pliegan aquí el estado, la versión y la fecha. */}
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5 text-xs text-muted-foreground lg:hidden">
                       <Badge variant={i.estado === "EMITIDO" ? "default" : "secondary"}>{ETIQUETA_ESTADO_INFORME[i.estado as EstadoInforme]}</Badge>
-                      {fechaInforme(i)}
+                      Versión {i.version}{!i.vigente && " (reemplazada)"} · {fechaInforme(i)}
                     </span>
                   </TableCell>
-                  <TableCell className="hidden sm:table-cell">Versión {i.version}{!i.vigente && " (reemplazada)"}</TableCell>
-                  <TableCell className="hidden sm:table-cell"><Badge variant={i.estado === "EMITIDO" ? "default" : "secondary"}>{ETIQUETA_ESTADO_INFORME[i.estado as EstadoInforme]}</Badge></TableCell>
-                  <TableCell className="hidden pr-6 sm:table-cell">{fechaInforme(i)}</TableCell>
+                  <TableCell className="hidden lg:table-cell">Versión {i.version}{!i.vigente && " (reemplazada)"}</TableCell>
+                  <TableCell className="hidden lg:table-cell"><Badge variant={i.estado === "EMITIDO" ? "default" : "secondary"}>{ETIQUETA_ESTADO_INFORME[i.estado as EstadoInforme]}</Badge></TableCell>
+                  <TableCell className="hidden pr-6 lg:table-cell">{fechaInforme(i)}</TableCell>
                 </FilaEnlace>
               ))}
             </TableBody>

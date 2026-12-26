@@ -23,9 +23,9 @@ test.beforeAll(async ({ browser, baseURL }) => {
   base = baseURL!;
   for (const r of ["recepcion", "especialista", "especialistaOdonto", "recepcionLab", "doctor2"] as const) sesiones[r] = await sesionQa(browser, r, base);
   const [radex, odonto, lab] = [q("radex-demo"), q("qa-odonto"), q("qa-lab")];
-  const salaRadex = sql(`SELECT id FROM "Sala" WHERE "organizationId"='${radex}' LIMIT 1;`);
-  // Otra sala: una misma sala no admite citas que se traslapan.
-  const salaRadex2 = sql(`SELECT id FROM "Sala" WHERE "organizationId"='${radex}' AND id<>'${salaRadex}' LIMIT 1;`) || salaRadex;
+  // Salas propias: una sala no admite citas que se traslapan y otras pruebas dejan citas de hoy en las del centro.
+  const [salaRadex, salaRadex2] = [`s36a${S}`, `s36b${S}`];
+  sql(`INSERT INTO "Sala"(id,"organizationId",nombre) VALUES ('${salaRadex}','${radex}','QA36 A'),('${salaRadex2}','${radex}','QA36 B');`);
   const salaOdonto = sql(`SELECT id FROM "Sala" WHERE "organizationId"='${odonto}' LIMIT 1;`);
   const doctor2 = sql(`SELECT id FROM "User" WHERE email='qa-doctor2@radex.demo';`);
   const espOdonto = sql(`SELECT id FROM "User" WHERE email='qa-especialista@odonto.qa';`);
@@ -50,7 +50,7 @@ test.beforeAll(async ({ browser, baseURL }) => {
 
 test.afterAll(() => {
   sql(`DELETE FROM "Estudio" WHERE id IN ('e36a${S}','e36b${S}'); DELETE FROM "CasoLaboratorio" WHERE id LIKE 'l36_${S}'; DELETE FROM "Factura" WHERE id='f36${S}'; DELETE FROM "Informe" WHERE id='i36${S}';
-    DELETE FROM "Orden" WHERE id IN ('o36r${S}','o36d${S}'); DELETE FROM "Cita" WHERE id IN ('c36r${S}','c36o${S}','c36x${S}');
+    DELETE FROM "Orden" WHERE id IN ('o36r${S}','o36d${S}'); DELETE FROM "Cita" WHERE id IN ('c36r${S}','c36o${S}','c36x${S}'); DELETE FROM "Sala" WHERE id IN ('s36a${S}','s36b${S}');
     DELETE FROM "PacienteTenant" WHERE id IN (${[...Object.values(ids), `q36x${S}`].map((i) => `'${i}'`).join(",")});
     DELETE FROM "Persona" WHERE id IN (${[...Object.values(ids).map((i) => `p${i}`), `pq36x${S}`].map((i) => `'${i}'`).join(",")});`);
 });
