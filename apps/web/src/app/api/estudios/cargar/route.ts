@@ -86,7 +86,11 @@ export async function POST(req: Request) {
   // si ahora tiene fila (o no se puede saber), se conservan todas sus instancias.
   const retirar = async () => {
     const conservar = new Set<string>();
-    for (const [studyId, uid] of sinFila) if (await buscarEnBd(prisma, uid).catch(() => true)) conservar.add(studyId);
+    for (const [studyId, uid] of sinFila) {
+      const fila = await buscarEnBd(prisma, uid).catch(() => "desconocida" as const);
+      // La fila de otro centro no protege lo subido aquí: el worker la dejaría apuntando a estas imágenes.
+      if (fila === "desconocida" || fila?.organizationId === org) conservar.add(studyId);
+    }
     await Promise.all([...nuevas.values()].filter((i) => !conservar.has(i.ParentStudy)).map((i) => orthanc(`/instances/${i.ID}`, { method: "DELETE" }).catch(() => null)));
   };
 

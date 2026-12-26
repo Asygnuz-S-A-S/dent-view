@@ -142,9 +142,9 @@ describe("POST /api/estudios/cargar: todo o nada", () => {
     expect(borrados()).toEqual([]);
   });
   // La fila de uid1 no existe al subir su primera instancia y sí después (la crea el worker).
-  const filaDeUid1Aparece = (filaUid2: object | null = null) => {
+  const filaDeUid1Aparece = (filaUid2: object | null = null, organizationId = "O1") => {
     let consultas = 0;
-    enBd.mockImplementation(async ({ where }) => (where.studyInstanceUid === "uid2" ? filaUid2 : consultas++ ? { id: "E9", organizationId: "O1", pacienteId: "P1" } : null));
+    enBd.mockImplementation(async ({ where }) => (where.studyInstanceUid === "uid2" ? filaUid2 : consultas++ ? { id: "E9", organizationId, pacienteId: "P1" } : null));
   };
   const instanciasBorradas = () => llamadas.filter((l) => l.startsWith("DELETE /instances/"));
   it("si el worker registra s1 durante la subida y falla la segunda instancia, no se borra s1", async () => {
@@ -157,6 +157,11 @@ describe("POST /api/estudios/cargar: todo o nada", () => {
     filaDeUid1Aparece({ id: "E2", organizationId: "O1", pacienteId: "P9" });
     expect((await pedir()).status).toBe(409);
     expect(instanciasBorradas()).toEqual(["DELETE /instances/i2"]);
+  });
+  it("si la fila que aparece es de otro centro, lo subido aquí se retira", async () => {
+    filaDeUid1Aparece(null, "O2");
+    expect((await pedir()).status).toBe(409);
+    expect(instanciasBorradas()).toContain("DELETE /instances/i1");
   });
   it("de un estudio que ya tenía fila solo se retiran las instancias nuevas", async () => {
     enBd.mockResolvedValue({ id: "E0", organizationId: "O1", pacienteId: "P1", ordenId: null });
