@@ -15,7 +15,7 @@ const CASOS = [
   },
   {
     tipo: "Centro odontológico", slug: "odontologico",
-    con: ["Laboratorio", "Odontólogos", "Cartera", "Convenios y tarifas"], sin: ["Seguimiento de doctores", "Estaciones de ingesta"], bloqueada: "/seguimiento-doctores",
+    con: ["Laboratorio", "Odontólogos", "Cartera", "Convenios y tarifas"], sin: ["Seguimiento de doctores", "Equipos conectados"], bloqueada: "/seguimiento-doctores",
   },
   {
     tipo: "Clínica odontológica", slug: "clinica",

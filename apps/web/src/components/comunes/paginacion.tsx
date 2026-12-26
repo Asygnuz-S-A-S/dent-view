@@ -15,8 +15,8 @@ export function Paginacion({ ruta, params, pagina, paginas, total, desde, hasta 
     <nav aria-label="Paginación" className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
       <p aria-live="polite">Mostrando {desde}–{hasta} de {total} · página {pagina} de {paginas}</p>
       <div className="flex gap-2">
-        {pagina > 1 ? <Button asChild size="sm" variant="outline"><Link href={href(pagina - 1)} rel="prev"><ChevronLeft /> Anterior</Link></Button> : <Button size="sm" variant="outline" disabled><ChevronLeft /> Anterior</Button>}
-        {pagina < paginas ? <Button asChild size="sm" variant="outline"><Link href={href(pagina + 1)} rel="next">Siguiente <ChevronRight /></Link></Button> : <Button size="sm" variant="outline" disabled>Siguiente <ChevronRight /></Button>}
+        {pagina > 1 ? <Button asChild size="sm" variant="outline"><Link href={href(pagina - 1)} transitionTypes={["filtro"]} rel="prev"><ChevronLeft /> Anterior</Link></Button> : <Button size="sm" variant="outline" disabled><ChevronLeft /> Anterior</Button>}
+        {pagina < paginas ? <Button asChild size="sm" variant="outline"><Link href={href(pagina + 1)} transitionTypes={["filtro"]} rel="next">Siguiente <ChevronRight /></Link></Button> : <Button size="sm" variant="outline" disabled>Siguiente <ChevronRight /></Button>}
       </div>
     </nav>
   );

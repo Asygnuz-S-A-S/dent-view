@@ -133,7 +133,7 @@ Cada módulo tiene su ruta en `apps/web/src/app/(app)/` (pantallas), sus endpoin
 | **Pacientes** | `/pacientes`, `/pacientes/[id]`, `/pacientes/[id]/hoja-de-vida` | Ficha del paciente, hoja de vida, antecedentes, contactos de emergencia, foto | `lib/pacientes*`, `Persona`, `PacienteTenant`, `AlergiaPaciente`, `MedicacionPaciente`, `EnfermedadPaciente`, `ContactoEmergencia`, `RepresentanteLegal` |
 | **Órdenes** | `/ordenes`, `/ordenes/nueva`, `/ordenes/[id]` | Orden de servicio: el eje del flujo (agenda → estudio → informe → factura → RIPS) | `lib/ordenes*`, `lib/precio-orden`, `Orden`, `OrdenItem` |
 | **Estudios** | `/estudios`, `/estudios/[id]/superficie` | Lista de estudios de imagen, visor, descarga y superficie 3D (escaneo facial) | `lib/estudios-*`, `lib/imagenes*`, `Estudio`, `ImagenEstudio`, `Malla3D` |
-| **Ingesta** | `/ingesta` | Estaciones de ingesta (PC del centro) y estado de los envíos | `lib/ingesta*`, `EstacionIngesta`, `apps/agente-ingesta` |
+| **Ingesta** | `/ingesta` | Equipos conectados (PC del centro) y estado de los envíos | `lib/ingesta*`, `EstacionIngesta`, `apps/agente-ingesta` |
 | **Cargar** | `/cargar` | Carga manual de estudios (DICOM o ZIP) | `lib/estudios-carga`, `api/estudios/cargar` |
 | **Informes** | `/informes`, `/informes/[id]` | Informe radiológico/imagenológico con capturas y PDF | `lib/informes*`, `Informe`, `InformeImagen`; PDF en `api/informes/[id]/pdf` |
 | **Entrega** | (vía estudios) | Enlace de entrega de estudio y resultados por token | `lib/entrega*`, `EnlaceEntrega`; PDF en `api/resultados/[token]/pdf` |

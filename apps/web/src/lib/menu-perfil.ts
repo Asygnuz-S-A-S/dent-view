@@ -48,7 +48,7 @@ export const NAV: { grupo: string; items: ItemMenu[] }[] = [
       { href: "/convenios/beneficios", label: "Beneficios por volumen", icon: BadgePercent, roles: ["admin_tenant"] },
       { href: "/usuarios", label: "Usuarios del centro", icon: Users, roles: ["admin_tenant"] },
       { href: "/ajustes", label: "Salas y ajustes", icon: Settings2, roles: ["admin_tenant"] },
-      { href: "/ingesta", label: "Estaciones de ingesta", icon: HardDriveUpload, roles: ["admin_tenant"] },
+      { href: "/ingesta", label: "Equipos conectados", icon: HardDriveUpload, roles: ["admin_tenant"] },
       { href: "/integraciones", label: "Integraciones", icon: Plug, roles: ["admin_tenant"] },
       { href: "/notificaciones", label: "Notificaciones", icon: Bell, roles: ["admin_tenant"] },
       { href: "/cumplimiento", label: "Cumplimiento", icon: Scale, roles: ["admin_tenant"] },

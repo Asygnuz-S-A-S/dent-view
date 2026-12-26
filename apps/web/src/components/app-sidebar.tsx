@@ -3,7 +3,7 @@
 import { Building2, Check, ChevronRight, ChevronsUpDown, Ellipsis, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Fragment, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useSyncExternalStore } from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,7 +22,9 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
+  useSidebar,
 } from "@/components/ui/sidebar";
+import { PendienteEnlace } from "@/components/comunes/pendiente-enlace";
 import { Logo } from "@/components/marca/logo";
 import { authClient } from "@/lib/auth-client";
 import { menuPerfil, NAV, type ItemMenu } from "@/lib/menu-perfil";
@@ -34,6 +36,9 @@ export const ROL_ETIQUETA: Record<string, string> = {
   especialista: "Especialista",
   doctor_remitente: "Doctor remitente",
 };
+
+// Sobre el borde derecho del ítem, sin ocupar sitio; va antes del texto porque el botón recorta el último span.
+const PENDIENTE = "absolute right-2 group-data-[collapsible=icon]:right-0";
 
 // Ítem activo: peso medio e icono en el color del centro.
 const ACTIVO = "data-[active=true]:font-medium data-[active=true]:[&>svg]:text-sidebar-primary";
@@ -61,6 +66,11 @@ type Props = {
 export function AppSidebar({ orgs, activa, rol, superadmin, tipo, marca, version }: Props) {
   const router = useRouter();
   const pathname = usePathname();
+  // El layout persiste: sin esto la hoja del menú móvil queda tapando la página a la que se navegó.
+  const { setOpenMobile } = useSidebar();
+  useEffect(() => setOpenMobile(false), [pathname, setOpenMobile]);
+  // Tocar la página actual no cambia pathname.
+  const cerrarSiActual = (href: string) => () => { if (href === pathname) setOpenMobile(false); };
   // /convenios/beneficios tiene su propio ítem: no enciende también "Convenios y tarifas".
   const activo = (href: string) => (pathname === href || pathname.startsWith(`${href}/`)) && !(href === "/convenios" && pathname.startsWith("/convenios/beneficios"));
   const { principales, mas } = menuPerfil(rol, tipo);
@@ -77,8 +87,9 @@ export function AppSidebar({ orgs, activa, rol, superadmin, tipo, marca, version
     return (
       <SidebarMenuItem key={href}>
         <SidebarMenuButton asChild tooltip={label} isActive={activo(href)} className={ACTIVO}>
-          <Link href={href}>
+          <Link href={href} onClick={cerrarSiActual(href)}>
             <Icono />
+            <PendienteEnlace className={PENDIENTE} />
             <span>{label}</span>
           </Link>
         </SidebarMenuButton>
@@ -89,7 +100,7 @@ export function AppSidebar({ orgs, activa, rol, superadmin, tipo, marca, version
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
-        <Link href="/inicio" aria-label="Mesial Hub, inicio" className="flex h-10 max-md:h-11 items-center px-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+        <Link href="/inicio" onClick={cerrarSiActual("/inicio")} aria-label="Mesial Hub, inicio" className="flex h-10 max-md:h-11 items-center px-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
           <Logo className="h-5 group-data-[collapsible=icon]:hidden" />
           <Logo variante="simbolo" className="hidden size-6 group-data-[collapsible=icon]:inline-flex" />
         </Link>
@@ -169,8 +180,9 @@ export function AppSidebar({ orgs, activa, rol, superadmin, tipo, marca, version
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton asChild tooltip="Plataforma" isActive={activo("/plataforma")} className={ACTIVO}>
-                  <Link href="/plataforma">
+                  <Link href="/plataforma" onClick={cerrarSiActual("/plataforma")}>
                     <ShieldCheck />
+                    <PendienteEnlace className={PENDIENTE} />
                     <span>Plataforma</span>
                   </Link>
                 </SidebarMenuButton>

@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -15,16 +16,18 @@ export function FiltrosUrl({ filtros }: { filtros: FiltroUrl[] }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
+  const [cargando, iniciar] = useTransition();
+  const navegar = (url: string) => iniciar(() => router.push(url, { transitionTypes: ["filtro"] }));
   const ir = (clave: string, valor: string) => {
     const p = new URLSearchParams(params);
     valor ? p.set(clave, valor) : p.delete(clave);
     p.delete("pagina"); // otro filtro, otra lista: vuelve a la primera página
     const q = p.toString();
-    router.push(q ? `${pathname}?${q}` : pathname);
+    navegar(q ? `${pathname}?${q}` : pathname);
   };
   const activos = filtros.some((f) => params.get(f.clave));
   return (
-    <div className="flex flex-wrap items-end gap-3" role="group" aria-label="Filtros">
+    <div className="flex flex-wrap items-end gap-3 transition-opacity aria-busy:opacity-60 aria-busy:delay-150" role="group" aria-label="Filtros" aria-busy={cargando}>
       {filtros.map((f) =>
         f.tipo === "select" ? (
           <Select key={f.clave} value={params.get(f.clave) || "__todos"} onValueChange={(v) => ir(f.clave, v === "__todos" ? "" : v)}>
@@ -42,7 +45,7 @@ export function FiltrosUrl({ filtros }: { filtros: FiltroUrl[] }) {
         ),
       )}
       {activos && (
-        <Button variant="ghost" size="sm" onClick={() => router.push(pathname)}><X /> Limpiar filtros</Button>
+        <Button variant="ghost" size="sm" onClick={() => navegar(pathname)}><X /> Limpiar filtros</Button>
       )}
     </div>
   );

@@ -18,7 +18,7 @@ export default async function Ingesta() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Estaciones de ingesta</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Equipos conectados</h1>
         <p className="text-sm text-muted-foreground">
           Cada PC del centro que exporta estudios (tomógrafo, panorámico) se registra como estación y sube los DICOM automáticamente.
         </p>

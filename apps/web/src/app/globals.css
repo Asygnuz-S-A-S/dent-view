@@ -126,7 +126,7 @@
     --sidebar-accent-foreground: oklch(0.21 0.015 255);
     --sidebar-border: oklch(0.93 0.006 255);
     --sidebar-ring: var(--ring);
-    --vidrio-tinte: oklch(0.99 0.004 243 / 86%);
+    --vidrio-tinte: color-mix(in oklab, var(--primary) 4%, oklch(0.99 0.004 243 / 90%));
     --vidrio-borde: oklch(0.21 0.015 255 / 10%);
     --vidrio-brillo: oklch(1 0 0 / 70%);
     --fondo-marca-coral: oklch(0.705 0.187 33 / 8%);
@@ -185,7 +185,7 @@
     --sidebar-accent-foreground: oklch(0.985 0 0);
     --sidebar-border: oklch(1 0 0 / 6%);
     --sidebar-ring: var(--ring);
-    --vidrio-tinte: oklch(0.235 0.014 243 / 88%);
+    --vidrio-tinte: color-mix(in oklab, var(--primary) 4%, oklch(0.235 0.014 243 / 90%));
     --vidrio-borde: oklch(1 0 0 / 10%);
     --vidrio-brillo: oklch(1 0 0 / 14%);
     --fondo-marca-coral: oklch(0.705 0.187 33 / 8%);
@@ -218,11 +218,11 @@
     }
 }
 
-/* Liquid Glass: tinte con alfa minima fija (AA sobre blanco, negro y coral). Sin capa para ganar a los bg-*. */
+/* Liquid Glass: alfa >= 90 % y 4 % de --primary (AA sobre blanco, negro y coral). El brillo no pasa de 2 px: detrás del texto rompe AA. Sin capa para ganar a los bg-*. */
 .vidrio, .vidrio-grueso { background-color: var(--popover); }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .vidrio, .vidrio-grueso {
-    background: linear-gradient(var(--vidrio-brillo), var(--vidrio-brillo)) top / 100% 1px no-repeat, var(--vidrio-tinte);
+    background: linear-gradient(var(--vidrio-brillo), transparent) top / 100% 2px no-repeat, linear-gradient(var(--vidrio-borde), var(--vidrio-borde)) bottom / 100% 1px no-repeat, var(--vidrio-tinte);
     -webkit-backdrop-filter: blur(16px) saturate(170%);
     backdrop-filter: blur(16px) saturate(170%);
   }
@@ -249,6 +249,11 @@
 }
 html:has(.vidrio-grueso[data-state=open]) .vidrio,
 .vidrio-grueso[data-state=open] ~ .vidrio-grueso { background: var(--popover); -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* Fondo de hojas y diálogos desenfocado. */
+[data-slot$="overlay"] { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (prefers-reduced-motion: reduce) {
+  [data-slot$="overlay"] { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
 .fondo-marca {
   background-image:
     radial-gradient(60rem 28rem at 100% 0, var(--fondo-marca-coral), transparent 70%),
@@ -298,3 +303,5 @@ html:has(.vidrio-grueso[data-state=open]) .vidrio,
 /* Login de marca: tarjetas flotantes del panel y entrada de la tarjeta (se usan con motion-safe:). */
 @keyframes flotar { 50% { transform: translateY(-10px); } }
 @keyframes entrar { from { opacity: 0; transform: translateY(8px); } }
+/* Indicador de carga de un enlace: solo aparece si la navegación tarda (ver PendienteEnlace). */
+@keyframes aparecer { to { opacity: 1; } }

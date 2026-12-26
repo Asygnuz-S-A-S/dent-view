@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { temaMarca } from "./marca";
 
 const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
 const bloque = (sel: string) => css.match(new RegExp(`^${sel.replace(".", "\\.")} \\{([\\s\\S]*?)^\\}`, "m"))![1];
@@ -17,7 +18,9 @@ function oklch(v: string): { rgb: RGB; a: number } {
   const m = v.match(/oklch\(([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+)(%)?)?\)/)!;
   const [L, C, h] = [+m[1], +m[2], (+m[3] * Math.PI) / 180];
   const a = m[4] === undefined ? 1 : m[5] ? +m[4] / 100 : +m[4];
-  const A = C * Math.cos(h), B = C * Math.sin(h);
+  return { rgb: deOklab(L, C * Math.cos(h), C * Math.sin(h)), a };
+}
+function deOklab(L: number, A: number, B: number): RGB {
   const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
   const mm = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
   const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
@@ -26,18 +29,37 @@ function oklch(v: string): { rgb: RGB; a: number } {
     -1.2684380046 * l + 2.6097574011 * mm - 0.3413193965 * s,
     -0.0041960863 * l - 0.7034186147 * mm + 1.707614701 * s,
   ];
-  return { rgb: lin.map((x) => Math.min(1, Math.max(0, x))) as RGB, a };
+  return lin.map((x) => Math.min(1, Math.max(0, x))) as RGB;
+}
+// color-mix(in oklab, var(--x) N%, oklch(...)) con alfa premultiplicado, como lo calcula el navegador.
+function mezclaOklab(t: Record<string, string>, v: string): { rgb: RGB; a: number } | null {
+  const m = v.match(/^color-mix\(in oklab, var\(--([\w-]+)\) ([\d.]+)%, (oklch\(.*\))\)$/);
+  if (!m) return null;
+  const p = +m[2] / 100, x = plano(t, m[1]), y = oklch(m[3]);
+  const a = x.a * p + y.a * (1 - p);
+  const lx = aOklab(x.rgb), ly = aOklab(y.rgb);
+  return { rgb: deOklab(...(lx.map((c, i) => (c * x.a * p + ly[i] * y.a * (1 - p)) / a) as RGB)), a };
+}
+function plano(t: Record<string, string>, nombre: string): { rgb: RGB; a: number } {
+  let v = t[nombre];
+  while (v.startsWith("var(")) v = t[v.slice(6, -1)];
+  if (v.startsWith("#")) return { rgb: [1, 3, 5].map((i) => lineal(parseInt(v.slice(i, i + 2), 16) / 255)) as RGB, a: 1 };
+  return mezclaOklab(t, v) ?? oklch(v);
+}
+const lineal = (x: number) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+function aOklab([r, g, b]: RGB): RGB {
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
 }
 // Colores en luz lineal; el alfa se mezcla sobre `base`.
 function color(t: Record<string, string>, nombre: string, base?: RGB): RGB {
-  let v = t[nombre];
-  while (v.startsWith("var(")) v = t[v.slice(6, -1)];
-  const { rgb, a } = oklch(v);
+  const { rgb, a } = plano(t, nombre);
   const b = base ?? [0, 0, 0];
   // El navegador mezcla el alfa en sRGB codificado, no en luz lineal.
   const enc = (x: number) => (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055);
-  const dec = (x: number) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
-  return rgb.map((x, i) => dec(enc(x) * a + enc(b[i]) * (1 - a))) as RGB;
+  return rgb.map((x, i) => lineal(enc(x) * a + enc(b[i]) * (1 - a))) as RGB;
 }
 const lum = (c: RGB) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 const ratio = (a: RGB, b: RGB) => {
@@ -90,6 +112,20 @@ for (const [nombre, t] of Object.entries(temas)) {
         const v = color(t, "vidrio-tinte", fondo);
         for (const fg of ["foreground", "popover-foreground", "muted-foreground", "sidebar-foreground"]) par(fg, v, 4.5);
       }
+    });
+    it("vidrio con color de centro extremo (blanco y negro)", () => {
+      for (const hex of ["#ffffff", "#000000"]) {
+        const tema = temaMarca(hex);
+        const marcado = { ...t, primary: (nombre === "claro" ? tema.claro : tema.oscuro).primario };
+        for (const fondo of [[1, 1, 1], [0, 0, 0]] as RGB[]) {
+          const v = color(marcado, "vidrio-tinte", fondo);
+          for (const fg of ["foreground", "popover-foreground", "muted-foreground"]) par(fg, v, 4.5);
+        }
+      }
+    });
+    it("vidrio con alfa >= 90 % (translúcido)", () => {
+      const { a } = plano(t, "vidrio-tinte");
+      expect(a).toBeCloseTo(0.904, 3); // 4 % opaco + 96 % al 90 %: también prueba que se leyó el color-mix
     });
     it("item activo del menu: texto y icono sobre la pastilla", () => {
       const pill = color(t, "sidebar-accent");

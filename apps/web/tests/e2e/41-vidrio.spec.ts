@@ -138,3 +138,19 @@ test("movimiento reducido: solo fundido en las superficies", async ({ page }) =>
   expect(r.s).toBe("1");
   expect(r.y).toBe("0");
 });
+
+test.describe("menú móvil al navegar", () => {
+  test.use({ viewport: { width: 390, height: 800 } });
+
+  test("se cierra al ir a otra página y al tocar la actual", async ({ page }) => {
+    await page.goto("/pacientes");
+    await page.waitForLoadState("networkidle");
+    const menu = page.locator("[data-slot=sidebar][data-mobile=true]");
+    for (const nombre of ["Pacientes", "Órdenes"]) {
+      await page.getByRole("button", { name: "Toggle Sidebar" }).first().click();
+      await menu.getByRole("link", { name: nombre, exact: true }).click();
+      await expect(menu).toHaveCount(0);
+    }
+    await expect(page).toHaveURL(/\/ordenes$/);
+  });
+});

@@ -188,10 +188,10 @@ test.describe("B) login", () => {
 // ============================================================================================================
 // C) MENU Y MODULOS POR TIPO
 // ============================================================================================================
-const RADIO_SI = ["Seguimiento de doctores", "Doctores remitentes", "Estaciones de ingesta", "Convenios y tarifas"];
+const RADIO_SI = ["Seguimiento de doctores", "Doctores remitentes", "Equipos conectados", "Convenios y tarifas"];
 const RADIO_NO = ["Valoraciones virtuales", "CRM", "Laboratorio", "Odontólogos"];
 const ODONTO_SI = ["Valoraciones virtuales", "CRM", "Laboratorio", "Odontólogos"];
-const ODONTO_NO = ["Seguimiento de doctores", "Convenios y tarifas", "Estaciones de ingesta", "Doctores remitentes"];
+const ODONTO_NO = ["Seguimiento de doctores", "Convenios y tarifas", "Equipos conectados", "Doctores remitentes"];
 const ADMIN_NO = ["Catálogo y precios", "Convenios y tarifas", "Usuarios del centro", "Reportes", "Salas y ajustes"];
 const RUTAS_ADMIN = ["/catalogo", "/convenios", "/usuarios", "/reportes", "/ajustes"];
 const CASOS_MENU: { clave: Clave; si: string[]; no: string[]; bloqueadas: string[] }[] = [
