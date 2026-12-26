@@ -24,11 +24,13 @@ export function MenuUsuario({ nombre, correo }: { nombre: string; correo: string
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="min-h-11 min-w-11 gap-2 px-1 lg:pr-2" aria-label={`Cuenta de ${nombre}`}>
-          <Avatar className="size-8">
+        <Button variant="ghost" className="min-h-11 min-w-11 gap-2 px-1 lg:pr-2">
+          {/* El nombre accesible sale del texto: con aria-label no coincidía con lo que se ve (WCAG 2.5.3). */}
+          <span className="sr-only">Cuenta de </span>
+          <Avatar className="size-8" aria-hidden>
             <AvatarFallback>{iniciales(nombre)}</AvatarFallback>
           </Avatar>
-          <span className="hidden max-w-40 truncate lg:inline">{nombre}</span>
+          <span className="truncate max-lg:sr-only lg:max-w-40">{nombre}</span>
           <ChevronDown className="hidden text-muted-foreground lg:block" aria-hidden />
         </Button>
       </DropdownMenuTrigger>
