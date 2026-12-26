@@ -5,15 +5,15 @@ export const ROLES_TENANT_COMPLETO = ["admin_tenant", "recepcion", "especialista
 export type EstudioAcceso = { organizationId: string; doctorRemitenteId: string | null };
 
 const UID = /^[0-9]+(\.[0-9]+)*$/;
+const RUTA_PERMITIDA = /^\/dicom-web\/(?:(?:studies|series|instances)|studies(?:\/[\w,-]+(?:\.[\w,-]+)*)+)\/?$/;
 const RUTA_ESTUDIO = /^\/dicom-web\/studies\/([^/]+)(?:\/|$)/;
 // Lista blanca de parámetros QIDO (`accept` y `viewport` solo fijan formato y tamaño de la miniatura /rendered; no filtran): cualquier otro filtro (p. ej. el alias 0020000D) podría ampliar la búsqueda a otros estudios.
 const PARAMETROS_PERMITIDOS = new Set(["StudyInstanceUID", "SeriesInstanceUID", "includefield", "limit", "offset", "fuzzymatching", "accept", "viewport"]);
 
 /** UID del estudio desde el path `/dicom-web/studies/{uid}/…` o la query `StudyInstanceUID=`. */
 export function extraerEstudioUid(uri: string | null | undefined): string | null {
-  // Rechaza separadores codificados y segmentos . / .. para que nadie autorice un UID y lea otro.
-  // El %2F de la query (p. ej. accept=image%2Fjpeg) es inofensivo: solo el path se revisa.
-  if (!uri || /%(2f|5c|2e)/i.test(uri.split("?")[0]) || /\/\.{1,2}(\/|\?|$)/.test(uri)) return null;
+  // Lista blanca sobre la ruta cruda: Orthanc la normaliza después (%73tudies, //, «studies.») y entregaría otro estudio.
+  if (!uri || !RUTA_PERMITIDA.test(uri.split("?")[0]!)) return null;
   let url: URL;
   try {
     url = new URL(uri, "http://x");
@@ -47,9 +47,10 @@ export function puedeDescargarEstudio(usuarioId: string, rol: string | null, est
 
 /** Filtro Prisma de estudios visibles para un rol dentro de la organización activa. */
 export function filtroEstudios(organizationId: string, usuarioId: string, rol: string) {
-  return rol === "doctor_remitente"
-    ? { organizationId, doctorRemitenteId: usuarioId }
-    : { organizationId };
+  // Cualquier rol fuera de la lista queda acotado a lo que él remitió.
+  return (ROLES_TENANT_COMPLETO as readonly string[]).includes(rol)
+    ? { organizationId }
+    : { organizationId, doctorRemitenteId: usuarioId };
 }
 
 export type EntradaVisor = {

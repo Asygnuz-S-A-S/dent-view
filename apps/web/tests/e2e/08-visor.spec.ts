@@ -10,6 +10,10 @@ test.describe("visor DICOMweb protegido por centro", () => {
       const r = await request.get(URL);
       expect(r.status()).toBe(200);
     });
+    test("403 si la ruta va codificada para autorizar un estudio y leer otro", async ({ request }) => {
+      const r = await request.get(`/dicom-web/%73tudies/1.2.3/metadata?StudyInstanceUID=${CBCT_UID}`);
+      expect(r.status()).toBe(403);
+    });
   });
 
   test.describe("admin de otro centro", () => {

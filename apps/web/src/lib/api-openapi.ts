@@ -23,7 +23,7 @@ const seg = [{ bearer: [] }];
 const get = (summary: string, permiso: string, parameters: Obj[], ok: Obj, extra: Obj = {}) => ({
   get: { summary, "x-permiso": permiso, security: seg, parameters, responses: { "200": ok, "400": err("Invalida"), ...comunes, ...extra } },
 });
-const idem = { name: "Idempotency-Key", in: "header", description: "Hasta 80 caracteres. Mismo valor + misma petición devuelve la respuesta guardada (24 h); con otro cuerpo responde 422.", schema: { type: "string", maxLength: 80 } };
+const idem = { name: "Idempotency-Key", in: "header", description: "Hasta 80 caracteres. Mismo valor + misma petición devuelve la respuesta guardada (24 h); con otro cuerpo responde 422. Mientras la primera sigue en curso responde 409 `peticion_en_curso` con `Retry-After`.", schema: { type: "string", maxLength: 80 } };
 const cuerpo = (n: string) => ({ required: true, content: { "application/json": { schema: ref(n) } } });
 
 export const openapi = {
@@ -40,7 +40,7 @@ export const openapi = {
       ...get("Listar pacientes", "pacientes:leer", [...paramsLista, q("documento", "Número de documento exacto"), q("q", "Texto en nombre o inicio de documento")], resp("Página de pacientes", lista("Paciente"))),
       post: {
         summary: "Crear paciente (o devolver el existente si el documento ya está en el centro)", "x-permiso": "pacientes:escribir", security: seg, parameters: [idem], requestBody: cuerpo("PacienteNuevo"),
-        responses: { "200": resp("El documento ya existía en el centro", un("paciente", "Paciente", { creado: { const: false } })), "201": resp("Creado", un("paciente", "Paciente", { creado: { const: true } })), "422": err("Validacion"), ...comunes },
+        responses: { "200": resp("El documento ya existía en el centro", un("paciente", "Paciente", { creado: { const: false } })), "201": resp("Creado", un("paciente", "Paciente", { creado: { const: true } })), "409": err("EnCurso"), "422": err("Validacion"), ...comunes },
       },
     },
     "/pacientes/{id}": {
@@ -49,7 +49,7 @@ export const openapi = {
     },
     "/ordenes": {
       ...get("Listar órdenes", "ordenes:leer", [...paramsLista, q("estado", "Estado de la orden"), q("pacienteId", "Filtra por paciente")], resp("Página de órdenes", lista("Orden"))),
-      post: { summary: "Crear orden (el servidor calcula los precios)", "x-permiso": "ordenes:escribir", security: seg, parameters: [idem], requestBody: cuerpo("OrdenNueva"), responses: { "201": resp("Creada", un("orden", "Orden")), "422": err("Validacion"), ...comunes } },
+      post: { summary: "Crear orden (el servidor calcula los precios)", "x-permiso": "ordenes:escribir", security: seg, parameters: [idem], requestBody: cuerpo("OrdenNueva"), responses: { "201": resp("Creada", un("orden", "Orden")), "409": err("EnCurso"), "422": err("Validacion"), ...comunes } },
     },
     "/ordenes/{id}": get("Obtener orden con ítems y precios congelados", "ordenes:leer", [idPath], resp("Orden", un("orden", "Orden")), { "404": err("NoEncontrado") }),
     "/citas": {
@@ -79,7 +79,8 @@ export const openapi = {
       NoEncontrado: resp("No existe en este centro", ref("Error")),
       Invalida: resp("Parámetro de consulta inválido", ref("Error")),
       Validacion: resp("Cuerpo inválido, campo desconocido o Idempotency-Key reutilizada con otro cuerpo", ref("Error")),
-      Cruce: resp("Ya hay una cita en esa sala a esa hora", ref("Error")),
+      Cruce: resp("Ya hay una cita en esa sala a esa hora, o `peticion_en_curso` (misma Idempotency-Key todavía procesándose; reintenta tras `Retry-After`)", ref("Error")),
+      EnCurso: { description: "`peticion_en_curso`: otra petición con la misma Idempotency-Key todavía se está procesando.", headers: { "Retry-After": { schema: { type: "integer" } } }, content: { "application/json": { schema: ref("Error") } } },
       Limite: { description: "Límite de peticiones por token (120/min). Reintenta tras `Retry-After` segundos.", headers: { "Retry-After": { schema: { type: "integer" } } }, content: { "application/json": { schema: ref("Error") } } },
     },
     schemas: {

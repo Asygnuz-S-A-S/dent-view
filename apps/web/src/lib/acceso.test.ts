@@ -45,6 +45,29 @@ describe("extraerEstudioUid", () => {
     expect(extraerEstudioUid(`/dicom-web/studies/${UID}%2f..%2fx`)).toBeNull();
     expect(extraerEstudioUid(`/dicom-web/studies/1.2/../${UID}/series`)).toBeNull();
   });
+  it("rechaza rutas que Orthanc normaliza: se autorizaría un estudio y se entregaría otro", () => {
+    for (const ruta of [
+      "/dicom-web/%73tudies/9.9/metadata",
+      "/dicom-web//studies/9.9/metadata",
+      "/dicom-web/studies./9.9/metadata",
+      "/dicom-web/studies\\9.9/metadata",
+      "/dicom-web/servers",
+    ])
+      expect(extraerEstudioUid(`${ruta}?StudyInstanceUID=${UID}`), ruta).toBeNull();
+  });
+  it("acepta las rutas que usa el visor", () => {
+    const serie = `/dicom-web/studies/${UID}/series/1.2`;
+    for (const ruta of [
+      `${serie}/metadata`,
+      `${serie}/instances/1.3/frames/1,2`,
+      `${serie}/instances/1.3/bulkdata/7fe00010`,
+      `/dicom-web/studies/${UID}/series/`,
+      `/dicom-web/studies/${UID}/instances`,
+      `/dicom-web/series?StudyInstanceUID=${UID}`,
+      `/dicom-web/instances?StudyInstanceUID=${UID}`,
+    ])
+      expect(extraerEstudioUid(ruta), ruta).toBe(UID);
+  });
 });
 
 describe("decidirAccesoVisor", () => {
@@ -117,4 +140,6 @@ describe("filtroEstudios", () => {
     expect(filtroEstudios("o", "u", "doctor_remitente")).toEqual({ organizationId: "o", doctorRemitenteId: "u" }));
   it("otros roles ven todo el tenant", () =>
     expect(filtroEstudios("o", "u", "recepcion")).toEqual({ organizationId: "o" }));
+  it("un rol desconocido queda acotado a sus remisiones", () =>
+    expect(filtroEstudios("o", "u", "otro")).toEqual({ organizationId: "o", doctorRemitenteId: "u" }));
 });

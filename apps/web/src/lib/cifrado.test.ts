@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cifrar, descifrar, secretoCifrado } from "./cifrado";
 
+describe("descifrar", () => {
+  it("rechaza una etiqueta de autenticación truncada a 4 bytes", () => {
+    const [v, iv, tag, texto] = cifrar("dato", "s").split(".");
+    const corta = Buffer.from(tag!, "base64url").subarray(0, 4).toString("base64url");
+    expect(() => descifrar([v, iv, corta, texto].join("."), "s")).toThrow();
+  });
+});
+
 describe("secretoCifrado", () => {
   const antes = { c: process.env.CIFRADO_SECRETO, b: process.env.BETTER_AUTH_SECRET };
   afterEach(() => {

@@ -93,15 +93,37 @@ async function escribirIdempotente<S extends z.ZodType>(
   if (decision === "CONFLICTO") throw new ErrorApi(422, "idempotencia_conflicto", "Esa Idempotency-Key ya se usó con una petición distinta.");
   if (decision === "REPETIR" && guardado) return { status: guardado.estadoHttp, body: guardado.respuesta, cabeceras: { "Idempotent-Replayed": "true" } };
 
-  const res = await fn(r.data);
-  // shortcut: sin bloqueo entre "buscar" y "guardar"; dos peticiones simultáneas con la misma clave podrían ejecutarse ambas (la segunda no se guarda). Usar advisory lock si importa.
-  if (res.status < 300) {
-    await prisma.claveIdempotencia
-      .create({ data: { organizationId: org, tokenId: auth.token.id, clave, metodoRuta: huella, estadoHttp: res.status, respuesta: res.body as object } })
-      .catch(() => {});
+  if (decision === "EN_CURSO") throw enCurso();
+  if (guardado) await prisma.claveIdempotencia.deleteMany({ where: { id: guardado.id } });
+
+  // Se reclama la clave antes de ejecutar: el índice único deja pasar una sola petición.
+  const { id } = await prisma.claveIdempotencia
+    .create({ data: { organizationId: org, tokenId: auth.token.id, clave, metodoRuta: huella, estadoHttp: 0, respuesta: {} } })
+    .catch((e) => {
+      throw (e as { code?: string }).code === "P2002" ? enCurso() : e;
+    });
+  const liberar = () => prisma.claveIdempotencia.deleteMany({ where: { id } }).catch((e) => console.error("[api/v1] no se liberó la Idempotency-Key", e));
+
+  let res: RespuestaApi;
+  try {
+    res = await fn(r.data);
+  } catch (e) {
+    await liberar();
+    throw e;
+  }
+  if (res.status >= 300) {
+    await liberar();
+    return res;
+  }
+  try {
+    await prisma.claveIdempotencia.updateMany({ where: { id }, data: { estadoHttp: res.status, respuesta: res.body as object } });
+  } catch (e) {
+    console.error("[api/v1] no se guardó la respuesta de la Idempotency-Key", e); // la operación ya se hizo: se responde igual
   }
   return res;
 }
+
+const enCurso = () => new ErrorApi(409, "peticion_en_curso", "Hay una petición en curso con esa Idempotency-Key; reintenta en unos segundos.", { "Retry-After": "5" });
 
 /** `limite`, `cursor` y `actualizadoDesde` de las listas. 400 si alguno es inválido. */
 export function parametrosLista(url: URL): { limite: number; cursor: Cursor | null; desde: Date | null } {

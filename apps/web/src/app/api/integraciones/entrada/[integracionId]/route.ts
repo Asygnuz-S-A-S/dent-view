@@ -16,6 +16,8 @@ const noAutorizado = () => respuesta(401, { error: "No autorizado" });
 const esquema = z.strictObject({ id: z.string().min(1).max(100), tipo: z.enum(["paciente", "cita"]), datos: z.record(z.string(), z.unknown()) });
 
 // shortcut: contador en memoria por proceso (se reinicia al desplegar y no se comparte entre réplicas); pasar a Redis/BD si se escala a varias instancias.
+const EN_CURSO = "en_curso";
+const VIDA_EN_CURSO_MS = 5 * 60_000;
 const VENTANA_MS = 60_000;
 const MAX_POR_VENTANA = 120;
 const contadores = new Map<string, { n: number; hasta: number }>();
@@ -48,7 +50,7 @@ async function leerAcotado(req: Request): Promise<string | null> {
 export async function POST(req: Request, { params }: { params: Promise<{ integracionId: string }> }) {
   const { integracionId } = await params;
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "desconocida";
-  if (limitado(`ip:${ip}`) || limitado(`integ:${integracionId.slice(0, 100)}`)) return respuesta(429, { error: "Demasiadas peticiones" });
+  if (limitado(`ip:${ip}`)) return respuesta(429, { error: "Demasiadas peticiones" });
   const cuerpo = await leerAcotado(req);
   if (cuerpo === null) return respuesta(413, { error: "Cuerpo demasiado grande" });
 
@@ -60,6 +62,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ integra
     secreto = null;
   }
   if (!integ || !secreto || !verificarEntrada({ secreto, marca: req.headers.get(CABECERA_MARCA), firma: req.headers.get(CABECERA_FIRMA), cuerpo })) return noAutorizado();
+  // Después de la firma: peticiones falsas no agotan el cupo de la integración.
+  if (limitado(`integ:${integ.id}`)) return respuesta(429, { error: "Demasiadas peticiones" });
 
   let json: unknown;
   try {
@@ -71,11 +75,26 @@ export async function POST(req: Request, { params }: { params: Promise<{ integra
   if (!e.success) return respuesta(400, { error: "Evento no válido" });
 
   // Idempotencia por id de evento: el vínculo es único por (integración, entidad, id), así que reclamar el id es atómico.
+  // `idInterno` guarda el estado: "en_curso" mientras se procesa, "-" al terminar.
+  const reclamo = { integracionId: integ.id, entidad: "evento", idExterno: e.data.id };
+  // Marca del reclamo propio: al liberar, no se borra el que haya retomado otro proceso.
+  let creadoEn = new Date();
   try {
-    await prisma.vinculoExterno.create({ data: { integracionId: integ.id, entidad: "evento", idInterno: "-", idExterno: e.data.id } });
+    await prisma.vinculoExterno.create({ data: { ...reclamo, idInterno: EN_CURSO, creadoEn } });
   } catch (err) {
-    if ((err as { code?: string }).code === "P2002") return respuesta(200, { ok: true, duplicado: true });
-    return respuesta(500, { error: "Error interno" });
+    if ((err as { code?: string }).code !== "P2002") return respuesta(500, { error: "Error interno" });
+    try {
+      const previo = await prisma.vinculoExterno.findUnique({ where: { integracionId_entidad_idExterno: reclamo } });
+      if (previo && previo.idInterno !== EN_CURSO) return respuesta(200, { ok: true, duplicado: true });
+      // Un reclamo abandonado se retoma; la condición sobre `creadoEn` deja pasar un solo reintento.
+      const retomado =
+        previo && Date.now() - previo.creadoEn.getTime() >= VIDA_EN_CURSO_MS
+          ? await prisma.vinculoExterno.updateMany({ where: { ...reclamo, idInterno: EN_CURSO, creadoEn: previo.creadoEn }, data: { creadoEn: (creadoEn = new Date()) } })
+          : null;
+      if (retomado?.count !== 1) return respuesta(409, { error: "Evento en curso" });
+    } catch {
+      return respuesta(500, { error: "Error interno" });
+    }
   }
   const conteos = conteosVacios();
   try {
@@ -87,9 +106,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ integra
       c ? await aplicarCita(integ, c, conteos) : conteos.omitidos++;
     }
     await prisma.evento.create({ data: { organizationId: integ.organizationId, tipo: "integracion.entrada", detalle: { integracionId: integ.id, proveedor: integ.proveedor, evento: e.data.tipo, ...conteos } } });
+    await prisma.vinculoExterno.updateMany({ where: reclamo, data: { idInterno: "-" } });
   } catch {
     // Libera el id para que el proveedor pueda reintentar el mismo evento.
-    await prisma.vinculoExterno.deleteMany({ where: { integracionId: integ.id, entidad: "evento", idExterno: e.data.id } }).catch(() => {});
+    await prisma.vinculoExterno.deleteMany({ where: { ...reclamo, idInterno: EN_CURSO, creadoEn } }).catch((err) => console.error("[integraciones/entrada] no se liberó el evento", err));
     return respuesta(500, { error: "Error interno" });
   }
   return respuesta(200, { ok: true });

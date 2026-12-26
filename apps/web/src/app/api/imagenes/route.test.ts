@@ -5,11 +5,13 @@ let rol = "recepcion";
 const ordenFind = vi.fn();
 const crear = vi.fn();
 const guardarS3 = vi.fn();
+const evento = vi.fn();
+const tx = { imagenEstudio: { create: (a: unknown) => crear(a) } };
 vi.mock("@dent-view/db", () => ({
-  prisma: { pacienteTenant: { findFirst: async () => ({ id: "P1" }) }, orden: { findFirst: (a: unknown) => ordenFind(a) }, estudio: { findFirst: async () => null }, imagenEstudio: { create: (a: unknown) => crear(a) } },
+  prisma: { pacienteTenant: { findFirst: async () => ({ id: "P1" }) }, orden: { findFirst: (a: unknown) => ordenFind(a) }, estudio: { findFirst: async () => null }, $transaction: (f: (t: typeof tx) => unknown) => f(tx) },
 }));
 vi.mock("@/lib/imagenes-servidor", () => ({ contextoCarga: async () => ({ usuario: { id: "U-img" }, organizationId: "O1", rol }), mismoOrigen: () => true, guardarS3: (...a: unknown[]) => guardarS3(...a), borrarS3: vi.fn() }));
-vi.mock("@/lib/eventos", () => ({ registrarEvento: vi.fn() }));
+vi.mock("@/lib/eventos", () => ({ registrarEvento: (...a: unknown[]) => evento(...a) }));
 
 const { POST } = await import("./route");
 const pedir = (cl?: string) => {
@@ -72,5 +74,6 @@ describe("POST /api/imagenes: PDF y doctor remitente", () => {
     formData.mockResolvedValue(form({ pacienteId: "P1", ordenId: "O-1", categoria: "orden" }, [pdf()]));
     expect((await pedir("1000")).status).toBe(200);
     expect(crear).toHaveBeenCalledOnce();
+    expect(evento).toHaveBeenCalledWith(expect.objectContaining({ tipo: "documento.cargado" }), tx);
   });
 });

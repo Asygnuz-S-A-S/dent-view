@@ -45,9 +45,8 @@ export function centroDeEtiquetas(etiquetas: string[] | undefined): string | nul
  * porque ya está registrado en la BD) es un choque de StudyInstanceUID y no se etiqueta.
  */
 export function decidirEstudio(p: { etiquetas: string[] | undefined; organizationIdBd: string | null; organizationId: string }) {
-  const porEtiqueta = centroDeEtiquetas(p.etiquetas);
-  const dueno = porEtiqueta ?? p.organizationIdBd;
-  return dueno && dueno !== p.organizationId ? "conflicto" : "etiquetar";
+  // Se miran ambas fuentes: una etiqueta propia no tapa que la fila de la BD sea de otro centro.
+  return [centroDeEtiquetas(p.etiquetas), p.organizationIdBd].some((d) => d && d !== p.organizationId) ? "conflicto" : "etiquetar";
 }
 
 export function estadoEstacion(e: { activa: boolean; ultimoContacto: Date | null }, ahora = new Date()) {

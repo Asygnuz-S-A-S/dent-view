@@ -62,10 +62,13 @@ export async function POST(req: Request) {
       // shortcut: el PDF no tiene miniatura (la UI muestra un ícono); rasterizar la primera página requeriría una librería nueva.
       const p = pdf ? null : await procesarImagen(bytes, mime as Parameters<typeof procesarImagen>[1]);
       await Promise.all([guardarS3(original, bytes, mime), ...(p ? [guardarS3(llaves[1]!, p.web, "image/jpeg"), guardarS3(llaves[2]!, p.thumb, "image/jpeg")] : [])]);
-      await prisma.imagenEstudio.create({
-        data: { id, organizationId: org, pacienteId, ordenId: orden?.id ?? null, estudioId: estudio?.id ?? null, claveS3: original, nombreOriginal: f.name.slice(0, 200), mime, bytes: bytes.length, ancho: p?.ancho, alto: p?.alto, subidoPorId: ctx.usuario.id },
+      // Registro y evento juntos: si el evento falla no queda una fila apuntando a objetos que el catch borra.
+      await prisma.$transaction(async (tx) => {
+        await tx.imagenEstudio.create({
+          data: { id, organizationId: org, pacienteId, ordenId: orden?.id ?? null, estudioId: estudio?.id ?? null, claveS3: original, nombreOriginal: f.name.slice(0, 200), mime, bytes: bytes.length, ancho: p?.ancho, alto: p?.alto, subidoPorId: ctx.usuario.id },
+        });
+        await registrarEvento({ organizationId: org, pacienteId, actorId: ctx.usuario.id, tipo: esDocumento(categoria) ? "documento.cargado" : "imagen.subida", detalle: { imagenId: id, categoria, ordenId: orden?.id ?? null, estudioId: estudio?.id ?? null } }, tx);
       });
-      await registrarEvento({ organizationId: org, pacienteId, actorId: ctx.usuario.id, tipo: esDocumento(categoria) ? "documento.cargado" : "imagen.subida", detalle: { imagenId: id, categoria, ordenId: orden?.id ?? null, estudioId: estudio?.id ?? null } });
       subidas++;
     } catch (e) {
       console.error("Subida de imagen fallida", e);

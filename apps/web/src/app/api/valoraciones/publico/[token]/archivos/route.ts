@@ -67,12 +67,12 @@ export async function POST(req: Request, { params }: P) {
     }
     // Repetir un ángulo único reemplaza la foto anterior.
     const previas = existentes.filter((m) => m.tipo === "FOTO" && m.angulo === angulo && !esVideo && angulo !== "OTRO");
-    await prisma.$transaction([
-      prisma.valoracionMedia.deleteMany({ where: { id: { in: previas.map((m) => m.id) }, valoracionId: v.id } }),
-      prisma.valoracionMedia.create({ data: { id, organizationId: org, valoracionId: v.id, angulo: angulo as Angulo, bytes: bytes.length, ...datosMedia } }),
-    ]);
+    await prisma.$transaction(async (tx) => {
+      await tx.valoracionMedia.deleteMany({ where: { id: { in: previas.map((m) => m.id) }, valoracionId: v.id } });
+      await tx.valoracionMedia.create({ data: { id, organizationId: org, valoracionId: v.id, angulo: angulo as Angulo, bytes: bytes.length, ...datosMedia } });
+      await registrarEvento({ organizationId: org, pacienteId: v.pacienteId, tipo: "valoracion.archivo_subido", detalle: { valoracionId: v.id, medioId: id, angulo, tipo: datosMedia.tipo } }, tx);
+    });
     await Promise.all(previas.flatMap((m) => [m.claveS3, claveCopia(m.claveS3, "web"), claveCopia(m.claveS3, "thumb")].filter((k) => claveValida(k, org, v.id)).map(borrarS3)));
-    await registrarEvento({ organizationId: org, pacienteId: v.pacienteId, tipo: "valoracion.archivo_subido", detalle: { valoracionId: v.id, medioId: id, angulo, tipo: datosMedia.tipo } });
     return Response.json({ id, angulo, tipo: datosMedia.tipo, bytes: bytes.length });
   } catch (e) {
     console.error("Subida de valoración fallida", e);
