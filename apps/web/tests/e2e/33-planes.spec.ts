@@ -117,10 +117,6 @@ test("atender la orden: saldo baja y el avance es 67 %", async () => {
   const ordenId = sql(`select "ordenId" from "OrdenItem" where "planItemId" in (select id from "PlanItem" where "planId"='${planId}') limit 1`);
   await page.goto(`/ordenes/${ordenId}`);
   await page.getByRole("button", { name: "Más acciones de la orden" }).click();
-  await page.getByRole("menuitem", { name: "Marcar como agendada" }).click();
-  await expect(page.locator("[data-slot=badge]").filter({ hasText: /^Agendada$/ })).toBeVisible();
-  expect(estados()).toEqual(["EN_ORDEN", "EN_ORDEN", "PENDIENTE"]); // agendar no realiza
-  await page.getByRole("button", { name: "Más acciones de la orden" }).click();
   await page.getByRole("menuitem", { name: "Marcar como tomada" }).click();
   await expect(page.getByText("Falta el informe")).toBeVisible(); // recepción ya no redacta: ve qué falta
   expect(estados()).toEqual(["REALIZADO", "REALIZADO", "PENDIENTE"]);
@@ -155,9 +151,6 @@ test("un ítem no puede estar en dos órdenes: el segundo reclamo falla", async 
   await b.close();
   // Al atender la última orden el plan se completa.
   const ordenId = a.url().split("/").pop()!;
-  await a.getByRole("button", { name: "Más acciones de la orden" }).click();
-  await a.getByRole("menuitem", { name: "Marcar como agendada" }).click();
-  await expect(a.locator("[data-slot=badge]").filter({ hasText: /^Agendada$/ })).toBeVisible();
   await a.getByRole("button", { name: "Más acciones de la orden" }).click();
   await a.getByRole("menuitem", { name: "Marcar como tomada" }).click();
   await expect(a.getByText("Falta el informe")).toBeVisible(); // recepción ya no redacta: ve qué falta

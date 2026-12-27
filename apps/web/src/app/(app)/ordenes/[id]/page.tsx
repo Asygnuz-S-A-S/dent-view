@@ -133,7 +133,7 @@ export default async function DetalleOrden({ params }: { params: Promise<{ id: s
         </CardContent>
       </Card>
 
-      {orden.observaciones && (
+      {(verClinica || esDoctor) && orden.observaciones && (
         <Card>
           <CardHeader><CardTitle>Observaciones clínicas</CardTitle></CardHeader>
           <CardContent className="whitespace-pre-wrap text-sm">{orden.observaciones}</CardContent>

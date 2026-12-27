@@ -107,7 +107,7 @@ export default async function DetalleInforme({ params, searchParams }: { params:
           {inf.emitidoEn && <> · emitido {inf.emitidoEn.toLocaleString("es-CO", { timeZone: "America/Bogota", dateStyle: "medium", timeStyle: "short" })} por {inf.firmanteNombre}</>}
           {inf.codigo && <> · código <span className="font-mono">{inf.codigo}</span></>}
         </p>
-        {inf.motivoCorreccion && <p className="text-sm">Motivo de la corrección: {inf.motivoCorreccion}</p>}
+        {(medico || esDoctor) && inf.motivoCorreccion && <p className="text-sm">Motivo de la corrección: {inf.motivoCorreccion}</p>}
       </EncabezadoPagina>
 
       <AlertasClinicas alertas={alertas} />
@@ -125,6 +125,8 @@ export default async function DetalleInforme({ params, searchParams }: { params:
         <div className="rounded-xl bg-card p-4 shadow-xs sm:p-6">
           <EditorInforme id={inf.id} paciente={pac?.nombre} disponibles={disponibles} capturasIniciales={capturasIniciales} inicial={{ motivo: inf.motivo ?? "", tecnica: inf.tecnica ?? "", hallazgos: inf.hallazgos, impresion: inf.impresion, recomendaciones: inf.recomendaciones ?? "" }} />
         </div>
+      ) : !medico && !esDoctor ? (
+        <p className="text-sm text-muted-foreground">El contenido clínico solo lo ve el equipo médico.</p>
       ) : (
         <Card>
           <CardHeader><CardTitle>Contenido</CardTitle></CardHeader>

@@ -45,7 +45,8 @@ const CANCELABLES: EstadoOrden[] = ["SOLICITADA", "AGENDADA", "TOMADA"];
 export const siguienteEstado = (e: EstadoOrden) => AVANCE[e] ?? null;
 
 export function transicionValida(de: EstadoOrden, a: EstadoOrden) {
-  return a === "CANCELADA" ? CANCELABLES.includes(de) : AVANCE[de] === a;
+  if (a === "CANCELADA") return CANCELABLES.includes(de);
+  return AVANCE[de] === a || (de === "SOLICITADA" && a === "TOMADA"); // paciente que llega sin cita
 }
 
 export type InformeOrden = "ninguno" | "borrador" | "emitido" | "correccion";
@@ -73,7 +74,9 @@ export function siguientePaso({ estado, rol, tipoCentro, cita, informe, entrega,
   const medico = (MEDICOS as readonly string[]).includes(rol);
   const sinCobrar = gestion && !facturada && estado !== "CANCELADA";
   const citaFutura = estado === "AGENDADA" && typeof cita === "object" && moduloHabilitado(tipoCentro, "agenda");
-  const transicion = remitente || citaFutura ? null : siguienteEstado(estado);
+  // Con agenda, «agendada» la pone la cita; a mano solo se registra al paciente atendido sin cita.
+  const sinCita = estado === "SOLICITADA" && moduloHabilitado(tipoCentro, "agenda");
+  const transicion = remitente || citaFutura ? null : sinCita ? "TOMADA" : siguienteEstado(estado);
   const paso = (accion: AccionOrden | null, espera: string | null = null) => ({ accion, espera, transicion, cobro: sinCobrar && accion !== "cobrar" });
   const manual = () => paso(remitente ? null : "marcar");
 

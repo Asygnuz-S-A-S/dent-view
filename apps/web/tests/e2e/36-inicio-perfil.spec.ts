@@ -109,6 +109,24 @@ test("recepción: agenda, llegadas y cobros; el HTML de /inicio no tiene conteni
   });
 });
 
+test("orden e informe: recepción no recibe el contenido clínico; el especialista sí", async ({ browser }) => {
+  const orden = `/ordenes/o36r${S}`, informe = `/informes/i36${S}`;
+  const clinico: [string, string][] = [[orden, `QA-M5-OBS-${S}`], [informe, `QA-M5-HALL-${S}`], [informe, `QA-M5-IMP-${S}`]];
+  await con(browser, sesiones.recepcion!, async (c) => {
+    for (const [ruta, marca] of clinico) {
+      const r = await c.request.get(ruta);
+      expect(r.status(), ruta).toBe(200);
+      expect(await r.text(), marca).not.toContain(marca);
+    }
+    const page = await c.newPage();
+    await page.goto(informe);
+    await expect(page.getByText("El contenido clínico solo lo ve el equipo médico.")).toBeVisible();
+  });
+  await con(browser, sesiones.especialista!, async (c) => {
+    for (const [ruta, marca] of clinico) expect(await (await c.request.get(ruta)).text(), marca).toContain(marca);
+  });
+});
+
 test("admin: indicadores y gestión sin perder ítems del menú", async ({ browser }) => {
   await con(browser, authFile("admin"), async (c) => {
     const page = await c.newPage();

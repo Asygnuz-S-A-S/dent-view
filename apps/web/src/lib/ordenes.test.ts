@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import { conReintentoNumero, ESTADOS_ORDEN, numeroOrden, filtroPorAgendar, siguienteEstado, siguientePaso, transicionValida, type DatosPaso } from "./ordenes";
 
 describe("transicionValida", () => {
-  it("permite solo el avance siguiente", () => {
+  it("permite el avance siguiente y tomar sin cita", () => {
     expect(transicionValida("SOLICITADA", "AGENDADA")).toBe(true);
-    expect(transicionValida("SOLICITADA", "TOMADA")).toBe(false);
+    expect(transicionValida("SOLICITADA", "TOMADA")).toBe(true);
+    expect(transicionValida("SOLICITADA", "INFORMADA")).toBe(false);
+    expect(transicionValida("CANCELADA", "TOMADA")).toBe(false);
     expect(transicionValida("INFORMADA", "ENTREGADA")).toBe(true);
     expect(transicionValida("TOMADA", "AGENDADA")).toBe(false);
   });
@@ -105,9 +107,10 @@ describe("siguientePaso", () => {
 
   it("transición manual: la siguiente, salvo remitente o cita futura", () => {
     for (const estado of ESTADOS_ORDEN) {
-      expect(siguientePaso({ ...base, estado, rol: "admin_tenant" }).transicion).toBe(siguienteEstado(estado));
+      expect(siguientePaso({ ...base, estado, rol: "admin_tenant" }).transicion).toBe(estado === "SOLICITADA" ? "TOMADA" : siguienteEstado(estado));
       expect(siguientePaso({ ...base, estado, rol: "doctor_remitente" }).transicion).toBeNull();
     }
+    expect(siguientePaso({ ...base, estado: "SOLICITADA", rol: "admin_tenant", tipoCentro: "LABORATORIO_DENTAL" }).transicion).toBe("AGENDADA");
     expect(siguientePaso({ ...base, estado: "AGENDADA", cita: el, rol: "admin_tenant" }).transicion).toBeNull();
     expect(siguientePaso({ ...base, estado: "AGENDADA", cita: el, rol: "admin_tenant", tipoCentro: "LABORATORIO_DENTAL" }).transicion).toBe("TOMADA");
   });

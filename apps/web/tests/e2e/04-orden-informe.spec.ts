@@ -37,11 +37,8 @@ test("la fila de la lista abre la orden; con texto seleccionado no navega", asyn
   await expect(page).toHaveURL(new RegExp(`/ordenes/${ordenId}$`));
 });
 
-test("avanzar estados hasta Tomada", async ({ page }) => {
+test("marcar como tomada sin cita", async ({ page }) => {
   await page.goto(`/ordenes/${leerEstado().ordenId}`);
-  await page.getByRole("button", { name: "Más acciones de la orden" }).click();
-  await page.getByRole("menuitem", { name: "Marcar como agendada" }).click();
-  await expect(page.locator("[data-slot=badge]").filter({ hasText: /^Agendada$/ })).toBeVisible();
   await page.getByRole("button", { name: "Más acciones de la orden" }).click();
   await page.getByRole("menuitem", { name: "Marcar como tomada" }).click();
   await expect(page.locator("[data-slot=badge]").filter({ hasText: /^Estudio tomado$/ })).toBeVisible();
