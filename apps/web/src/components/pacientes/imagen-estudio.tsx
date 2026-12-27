@@ -21,10 +21,10 @@ export function ImagenEstudio({ imagenes, superficie }: { imagenes: ImagenFicha[
   return (
     <section aria-label="Imagen del paciente" className="space-y-2">
       {im && <p className="sr-only" aria-live="polite">Imagen {indice + 1} de {imagenes.length}</p>}
-      <div className={`relative isolate aspect-[16/10] w-full overflow-hidden rounded-2xl shadow-sm ${rota ? "bg-muted" : "bg-black"}`}>
+      <div className={`relative isolate w-full overflow-hidden rounded-3xl shadow-md ${im ? "aspect-[16/10]" : "aspect-[16/7]"} ${rota ? "bg-linear-to-br from-[oklch(0.33_0.08_274)] to-[oklch(0.2_0.04_250)]" : "bg-black"}`}>
         <ViewTransition key={im?.id ?? "vacio"} default="none" enter="vt-fundido" exit="vt-fundido">
           {rota ? (
-            <div className="flex size-full flex-col items-center justify-center gap-2 rounded-[inherit] text-muted-foreground">
+            <div className="flex size-full flex-col items-center justify-center gap-2 rounded-[inherit] text-white/85">
               <ImageIcon className="size-8" aria-hidden />
               <p className="text-sm">{im ? "No se pudo cargar la vista previa" : "Sin imágenes todavía"}</p>
             </div>

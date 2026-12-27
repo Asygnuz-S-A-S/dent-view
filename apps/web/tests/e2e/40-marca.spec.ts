@@ -75,7 +75,7 @@ test.describe("admin", () => {
     await page.locator('[data-sidebar=trigger]').first().click();
     await expect(simbolo).toBeVisible();
     await expect(horizontal).toBeHidden();
-    await expect.poll(async () => (await lateral.boundingBox())?.width).toBe(48); // espera el fin de la transición
+    await expect.poll(async () => (await lateral.boundingBox())?.width).toBe(66); // espera el fin de la transición
     const [a, caja] = [await simbolo.boundingBox(), await lateral.boundingBox()];
     expect(a!.x).toBeGreaterThanOrEqual(0);
     expect(a!.x + a!.width).toBeLessThanOrEqual(caja!.x + caja!.width);

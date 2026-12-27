@@ -75,13 +75,13 @@
     --marca-coral: oklch(0.705 0.187 33);
     --marca-coral-ink: var(--marca-tinta);
     --marca-coral-texto: oklch(0.53 0.17 33);
-    --background: oklch(0.965 0.005 255);
+    --background: oklch(0.955 0.014 268);
     --foreground: oklch(0.21 0.015 255);
     --card: oklch(1 0 0);
     --card-foreground: oklch(0.21 0.015 255);
     --popover: oklch(1 0 0);
     --popover-foreground: oklch(0.21 0.015 255);
-    --primary: var(--marca-tinta);
+    --primary: oklch(0.3 0.075 274);
     --primary-foreground: oklch(0.985 0 0);
     --secondary: oklch(0.955 0.006 255);
     --secondary-foreground: oklch(0.27 0.015 255);
@@ -92,7 +92,7 @@
     --destructive: oklch(0.577 0.245 27.325);
     --border: oklch(0.93 0.006 255);
     --input: oklch(0.62 0.012 255);
-    --ring: oklch(0.55 0.04 243);
+    --ring: oklch(0.52 0.13 274);
     --chart-1: var(--primary);
     --chart-2: oklch(0.78 0.01 255); /* gris de comparación: periodo anterior, resto */
     --chart-3: var(--marca-coral);
@@ -105,9 +105,9 @@
     --warning: oklch(0.74 0.15 80);
     --warning-soft: oklch(0.955 0.045 80);
     --warning-ink: oklch(0.44 0.112 80);
-    --info: oklch(0.55 0.04 243);
-    --info-soft: oklch(0.955 0.012 243);
-    --info-ink: oklch(0.36 0.04 243);
+    --info: oklch(0.55 0.15 252);
+    --info-soft: oklch(0.945 0.035 252);
+    --info-ink: oklch(0.4 0.12 252);
     --danger: oklch(0.6 0.2 27);
     --danger-soft: oklch(0.955 0.045 27);
     --danger-ink: oklch(0.42 0.150 27);
@@ -115,9 +115,9 @@
     --violet-soft: oklch(0.955 0.045 300);
     --violet-ink: oklch(0.42 0.135 300);
     --radius: 0.75rem;
-    --sombra-xs: 0 0 0 1px oklch(0.21 0.015 255 / 4%), 0 1px 2px oklch(0.21 0.015 255 / 6%);
-    --sombra-sm: 0 1px 3px oklch(0.21 0.015 255 / 8%), 0 4px 12px oklch(0.21 0.015 255 / 5%);
-    --sombra-md: 0 2px 6px oklch(0.21 0.015 255 / 6%), 0 12px 32px oklch(0.21 0.015 255 / 10%);
+    --sombra-xs: 0 0 0 1px oklch(0.3 0.075 274 / 5%), 0 1px 2px oklch(0.3 0.075 274 / 5%), 0 10px 28px -12px oklch(0.3 0.075 274 / 16%);
+    --sombra-sm: 0 0 0 1px oklch(0.3 0.075 274 / 5%), 0 2px 6px oklch(0.3 0.075 274 / 7%), 0 16px 36px -14px oklch(0.3 0.075 274 / 24%);
+    --sombra-md: 0 0 0 1px oklch(0.3 0.075 274 / 5%), 0 4px 10px oklch(0.3 0.075 274 / 8%), 0 26px 52px -16px oklch(0.3 0.075 274 / 32%);
     --sidebar: var(--card);
     --sidebar-foreground: oklch(0.21 0.015 255);
     --sidebar-primary: var(--primary);
@@ -131,6 +131,10 @@
     --vidrio-brillo: oklch(1 0 0 / 70%);
     --fondo-marca-coral: oklch(0.705 0.187 33 / 8%);
     --fondo-marca-tinta: oklch(0.215 0.029 243 / 6%);
+    --malla-menta: oklch(0.93 0.045 178);
+    --malla-lila: oklch(0.9 0.055 288);
+    --malla-durazno: oklch(0.935 0.035 45);
+    --malla-cielo: oklch(0.92 0.04 245);
 }
 
 .dark {
@@ -168,9 +172,9 @@
     --warning: oklch(0.74 0.15 80);
     --warning-soft: oklch(0.3 0.06 80);
     --warning-ink: oklch(0.86 0.1 80);
-    --info: oklch(0.74 0.04 243);
-    --info-soft: oklch(0.3 0.02 243);
-    --info-ink: oklch(0.86 0.03 243);
+    --info: oklch(0.74 0.12 252);
+    --info-soft: oklch(0.3 0.06 252);
+    --info-ink: oklch(0.87 0.07 252);
     --danger: oklch(0.74 0.2 27);
     --danger-soft: oklch(0.3 0.06 27);
     --danger-ink: oklch(0.86 0.1 27);
@@ -190,6 +194,10 @@
     --vidrio-brillo: oklch(1 0 0 / 14%);
     --fondo-marca-coral: oklch(0.705 0.187 33 / 8%);
     --fondo-marca-tinta: oklch(0.94 0.01 243 / 6%);
+    --malla-menta: oklch(0.3 0.06 175);
+    --malla-lila: oklch(0.3 0.09 292);
+    --malla-durazno: oklch(0.28 0.06 45);
+    --malla-cielo: oklch(0.3 0.07 250);
 }
 
 @layer base {
@@ -260,6 +268,49 @@ html:has(.vidrio-grueso[data-state=open]) .vidrio,
     radial-gradient(50rem 28rem at 0 0, var(--fondo-marca-tinta), transparent 70%);
 }
 
+/* Fondo de la app: malla de color fija; es lo que el vidrio del menú y la barra deja ver. */
+.fondo-app { position: relative; isolation: isolate; }
+.fondo-app::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(42rem 34rem at 0 0, var(--malla-menta), transparent 72%),
+    radial-gradient(52rem 34rem at 100% 0, var(--malla-lila), transparent 72%),
+    radial-gradient(46rem 36rem at 100% 100%, var(--malla-durazno), transparent 72%),
+    radial-gradient(46rem 40rem at 0 100%, var(--malla-cielo), transparent 72%),
+    var(--background);
+}
+/* Vidrio de la barra y del menú: más translúcido que el de los menús flotantes; el texto secundario se oscurece para seguir en AA. */
+.vidrio-barra {
+  --vidrio-tinte: oklch(0.99 0.004 274 / 72%);
+  --muted-foreground: oklch(0.38 0.03 274);
+}
+.vidrio-panel {
+  --vidrio-tinte: oklch(1 0 0 / 52%);
+  --muted-foreground: oklch(0.4 0.03 274);
+  box-shadow: inset 0 0 0 1px oklch(1 0 0 / 65%), var(--sombra-sm);
+}
+.dark .vidrio-barra { --vidrio-tinte: oklch(0.2 0.02 274 / 72%); --muted-foreground: oklch(0.9 0.01 274); }
+.dark .vidrio-panel { --vidrio-tinte: oklch(0.24 0.02 274 / 60%); --muted-foreground: oklch(0.82 0.014 274); box-shadow: inset 0 0 0 1px oklch(1 0 0 / 10%), var(--sombra-sm); }
+/* Superficie irisada (portada de Inicio y carné del paciente) con una luz que se desplaza despacio. */
+.irisado {
+  position: relative; isolation: isolate; overflow: hidden;
+  background: linear-gradient(115deg, var(--malla-menta), var(--card) 34%, var(--malla-lila) 68%, var(--malla-durazno));
+}
+.irisado::before {
+  content: ""; position: absolute; inset: -40%; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side, oklch(1 0 0 / 75%), transparent) 20% 40% / 45% 60% no-repeat;
+  animation: luz 14s ease-in-out infinite alternate;
+}
+.dark .irisado::before { opacity: 0.08; }
+@keyframes luz { to { transform: translate(38%, 12%); } }
+/* Entrada escalonada del contenido al abrir una página. El encabezado no se anima: ahí llega el nombre que viaja. */
+@media (prefers-reduced-motion: no-preference) {
+  #contenido > * > :not(header) { animation: entrar 480ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  #contenido > * > :nth-child(3) { animation-delay: 70ms; }
+  #contenido > * > :nth-child(4) { animation-delay: 140ms; }
+  #contenido > * > :nth-child(n + 5) { animation-delay: 210ms; }
+}
+
 /* Movimiento reducido: sin desplazamientos ni animaciones; los cambios de color/opacidad quedan casi instantáneos. */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {
@@ -277,9 +328,9 @@ html:has(.vidrio-grueso[data-state=open]) .vidrio,
 }
 /* View Transitions (React <ViewTransition default="none">): nunca bloquean el clic. */
 ::view-transition { pointer-events: none; }
-::view-transition-group(.vt-fundido), ::view-transition-old(.vt-fundido), ::view-transition-new(.vt-fundido) { animation-duration: 200ms; }
+::view-transition-group(.vt-fundido), ::view-transition-old(.vt-fundido), ::view-transition-new(.vt-fundido) { animation-duration: 260ms; }
 ::view-transition-group(.vt-viaje), ::view-transition-old(.vt-viaje), ::view-transition-new(.vt-viaje) {
-  animation-duration: 350ms;
+  animation-duration: 450ms;
   animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 /* Encabezado anclado: queda quieto y por encima de lo que viaja. */
@@ -302,6 +353,6 @@ html:has(.vidrio-grueso[data-state=open]) .vidrio,
 }
 /* Login de marca: tarjetas flotantes del panel y entrada de la tarjeta (se usan con motion-safe:). */
 @keyframes flotar { 50% { transform: translateY(-10px); } }
-@keyframes entrar { from { opacity: 0; transform: translateY(8px); } }
+@keyframes entrar { from { opacity: 0; transform: translateY(16px); } }
 /* Indicador de carga de un enlace: solo aparece si la navegación tarda (ver PendienteEnlace). */
 @keyframes aparecer { to { opacity: 1; } }

@@ -47,7 +47,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <TooltipProvider>
     {css && <style dangerouslySetInnerHTML={{ __html: css }} />}
-    <SidebarProvider>
+    <SidebarProvider className="fondo-app">
       <AppSidebar
         orgs={orgs.map((o) => ({ id: o.id, name: o.name }))}
         activa={ctx?.organizationId ?? ""}
@@ -57,12 +57,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         marca={{ nombre: marca?.nombre || activa?.name || "Sin centro", logo: marca?.logo ?? null }}
         version={`${versionApp().version} · ${versionApp().sha}`}
       />
-      <SidebarInset className="min-w-0 fondo-marca">
+      <SidebarInset className="min-w-0 bg-transparent">
         {sesion?.session.impersonatedBy && <BannerSuplantacion centro={activa?.name ?? "el centro"} />}
         {invitaciones.length > 0 && (
           <AvisoInvitaciones invitaciones={invitaciones.map((i) => ({ id: i.id, centro: i.organization.name, rol: ETIQUETA_ROL[i.role ?? ""] ?? "miembro" }))} />
         )}
-        <header className="encabezado-anclado sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 vidrio px-4 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-3 after:bg-linear-to-b after:from-background/60 after:to-transparent">
+        <header className="encabezado-anclado sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 vidrio vidrio-barra px-4">
           <SidebarTrigger className="-ml-1" />
           <Separator orientation="vertical" className="mr-2 max-md:hidden data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
           {/* En móvil, el logo del centro (data URL validado al guardarlo); sin logo, su nombre. En escritorio ya está en el menú. */}

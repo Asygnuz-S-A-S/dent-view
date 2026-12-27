@@ -15,7 +15,7 @@ export function SiguientePaciente({ cita, accion, hrefAgenda }: {
   cita?: CitaSiguiente; accion?: { href: string; label: string }; hrefAgenda?: string;
 }) {
   return (
-    <section aria-labelledby="titulo-siguiente" className="rounded-2xl bg-card p-5 shadow-xs sm:p-6">
+    <section aria-labelledby="titulo-siguiente" className="rounded-3xl bg-card bg-linear-to-br from-info-soft to-transparent to-60% p-5 shadow-sm sm:p-6">
       <h2 id="titulo-siguiente" className="text-sm font-medium text-muted-foreground">Siguiente paciente</h2>
       {cita ? (
         <div className="mt-2 flex flex-wrap items-end justify-between gap-4">

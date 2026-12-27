@@ -160,11 +160,11 @@ export async function TableroPaciente({ organizationId: org, paciente: p, edad, 
           </Tarjeta>
         )}
         <Tarjeta titulo="Datos del paciente" orden="order-3">
-          <div className="flex items-center gap-3">
+          <div className="irisado flex items-center gap-4 rounded-2xl p-4 shadow-xs">
             <FotoPaciente pacienteId={p.id} nombre={p.nombre} tieneFoto={!!p.fotoKey} editable={false} />
             <div className="min-w-0">
               <p className="text-xl font-semibold break-words">{p.persona.tipoDocumento} {p.persona.numeroDocumento}</p>
-              {edad !== null && <p className="text-muted-foreground">{edad} años</p>}
+              {edad !== null && <p className="text-foreground/80">{edad} años</p>}
             </div>
           </div>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3">

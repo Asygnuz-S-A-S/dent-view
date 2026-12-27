@@ -11,7 +11,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { idsPacientesPorNombre } from "@/lib/busqueda";
-import { iniciales } from "@/lib/pacientes";
+import { iniciales, tonoAvatar } from "@/lib/pacientes";
 import { construirWhere, consultaFiltros, leerFiltros, ordenarPor } from "@/lib/pacientes-filtro";
 import { CLINICOS, GESTION } from "@/lib/roles";
 import { puedeAbrir } from "@/lib/menu-perfil";
@@ -114,7 +114,7 @@ export default async function Pacientes({ searchParams }: { searchParams: Promis
                         <div className="flex items-center gap-3">
                           <Avatar className="size-9">
                             {p.fotoKey && <AvatarImage src={`/pacientes/${p.id}/foto`} alt="" />}
-                            <AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">{iniciales(p.nombre)}</AvatarFallback>
+                            <AvatarFallback className={`text-xs font-semibold ${tonoAvatar(p.nombre)}`}>{iniciales(p.nombre)}</AvatarFallback>
                           </Avatar>
                           <div className="min-w-0">
                             <ViewTransition name={`paciente-${p.id}`} default="none" share="vt-viaje">

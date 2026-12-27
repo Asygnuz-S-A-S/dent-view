@@ -32,4 +32,7 @@ export function calcularEdad(nacimiento: Date, hoy: Date = new Date()) {
 }
 
 /** Iniciales (máx. 2) para el avatar de respaldo. */
+const TONOS_AVATAR = ["bg-info-soft text-info-ink", "bg-violet-soft text-violet-ink", "bg-success-soft text-success-ink", "bg-warning-soft text-warning-ink", "bg-danger-soft text-danger-ink"];
+/** Color estable del avatar según el nombre (solo ayuda a reconocer la fila; no significa nada). */
+export const tonoAvatar = (nombre: string) => TONOS_AVATAR[[...nombre].reduce((t, c) => t + c.charCodeAt(0), 0) % TONOS_AVATAR.length]!;
 export const iniciales = (nombre: string) => nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]!.toUpperCase()).join("");

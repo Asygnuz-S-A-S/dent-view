@@ -139,7 +139,7 @@ export default async function Inicio() {
     const filasEstudios = estudios.map((e) => ({ nombre: ESTADOS_ESTUDIO[e.estado], valor: String(e._count), n: e._count, href: abre("/estudios") ? `/estudios?estado=${e.estado}` : undefined }));
     return (
       <div className="space-y-6">
-        <EncabezadoPagina
+        <EncabezadoPagina portada
           titulo={saludo(ctx.usuario.name, ahora)}
           descripcion={`${fechaLarga(ahora)}. El avance de tus órdenes y estudios.`}
           acciones={<>
@@ -192,7 +192,7 @@ export default async function Inicio() {
     const cuenta = new Map(porEstado.map((e) => [e.estado, e._count]));
     return (
       <div className="space-y-8">
-        <EncabezadoPagina titulo={saludo(ctx.usuario.name, ahora)} descripcion={`${fechaLarga(ahora)}. Tus trabajos por estado.`} acciones={abre("/laboratorio") && <Button asChild><Link href="/laboratorio">Ver trabajos</Link></Button>} />
+        <EncabezadoPagina portada titulo={saludo(ctx.usuario.name, ahora)} descripcion={`${fechaLarga(ahora)}. Tus trabajos por estado.`} acciones={abre("/laboratorio") && <Button asChild><Link href="/laboratorio">Ver trabajos</Link></Button>} />
         {cumplimiento && <AvisoCumplimiento items={cumplimiento} />}
         <section aria-label="Trabajos por estado" className="grid grid-cols-2 gap-4 lg:grid-cols-5">
           {ESTADOS_LAB.map((e) => (
@@ -250,7 +250,7 @@ export default async function Inicio() {
     const llegadas = recepcionCitas.filter((c) => ["PROGRAMADA", "CONFIRMADA"].includes(c.estado)).length;
     return (
       <div className="space-y-6 sm:space-y-8">
-        <EncabezadoPagina
+        <EncabezadoPagina portada
           titulo={saludo(ctx.usuario.name, ahora)}
           descripcion={`${fechaLarga(ahora)}. Llegadas, órdenes y cobros de hoy.`}
           acciones={<>
@@ -294,7 +294,7 @@ export default async function Inicio() {
       : undefined;
     return (
       <div className="space-y-8">
-        <EncabezadoPagina titulo={saludo(ctx.usuario.name, ahora)} descripcion={`${fechaLarga(ahora)}. Tu día de un vistazo.`} />
+        <EncabezadoPagina portada titulo={saludo(ctx.usuario.name, ahora)} descripcion={`${fechaLarga(ahora)}. Tu día de un vistazo.`} />
         <SiguientePaciente cita={siguiente} accion={accion} hrefAgenda={abre("/agenda") ? "/agenda" : undefined} />
         <div className="grid gap-4 lg:grid-cols-5">
           <div className="min-w-0 lg:col-span-3">
@@ -381,7 +381,7 @@ export default async function Inicio() {
 
   return (
     <div className="space-y-8">
-      <EncabezadoPagina
+      <EncabezadoPagina portada
         titulo={saludo(ctx.usuario.name, ahora)}
         descripcion={`${fechaLarga(ahora)}. Lo que tu centro tiene para hoy.`}
         acciones={gestion && <>
@@ -395,7 +395,7 @@ export default async function Inicio() {
       <section aria-label="Pendientes de hoy" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Kpi titulo="Citas de hoy" valor={citasHoy.length} nota={citasHoy.length ? `${pendientesCitas} por atender` : "Ver agenda"} href="/agenda" icono={CalendarDays} tono="info" />
         {radiologico ? (
-          <Kpi titulo="Doctores sin envíos (60 días)" valor={inactivos.length} nota={inactivos.length ? "Más de 60 días sin remitir" : "Todos activos"} href="/seguimiento-doctores" icono={UserRoundSearch} tono={inactivos.length ? "warning" : "primary"} />
+          <Kpi titulo="Doctores sin envíos (60 días)" valor={inactivos.length} nota={inactivos.length ? "Más de 60 días sin remitir" : <span className="text-muted-foreground">Todos activos</span>} href="/seguimiento-doctores" icono={UserRoundSearch} tono="warning" />
         ) : (
           <Kpi titulo="Pacientes" valor={pacientes} nota={totalPorAgendar ? `${totalPorAgendar} órdenes por agendar` : "Ver pacientes"} href="/pacientes" icono={UserRound} />
         )}
@@ -411,8 +411,8 @@ export default async function Inicio() {
       </div>
 
       <section aria-label="Dinero" className="grid grid-cols-2 gap-4">
-        <Kpi titulo="Ingresos del mes" valor={cop(ingresosMes)} nota="Pagos recibidos" href={abre("/facturacion") ? "/facturacion" : undefined} icono={Receipt} />
-        {abre("/cartera") && <Kpi titulo="Cartera" valor={cop(cartera)} nota="Saldo por cobrar" href="/cartera" icono={Wallet} />}
+        <Kpi titulo="Ingresos del mes" valor={cop(ingresosMes)} nota="Pagos recibidos" href={abre("/facturacion") ? "/facturacion" : undefined} icono={Receipt} tono="success" />
+        {abre("/cartera") && <Kpi titulo="Cartera" valor={cop(cartera)} nota="Saldo por cobrar" href="/cartera" icono={Wallet} tono="info" />}
       </section>
 
       <Accesos titulo="Gestión" accesos={accesos([["/usuarios", "Usuarios del centro", Users], ["/catalogo", "Catálogo y precios", Tags], ["/ajustes", "Salas y ajustes", Settings2], ["/reportes", "Reportes", ChartColumn]])} />

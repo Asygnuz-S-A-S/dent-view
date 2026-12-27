@@ -6,7 +6,7 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { iniciales } from "@/lib/pacientes";
+import { iniciales, tonoAvatar } from "@/lib/pacientes";
 import { FOTO_MAX_BYTES } from "@/lib/pacientes-foto";
 
 /** Foto de perfil: solo se pide por la ruta autenticada (nunca URL pública). Subir/quitar solo con `editable`. */
@@ -42,9 +42,9 @@ export function FotoPaciente({ pacienteId, nombre, tieneFoto, editable }: { paci
 
   return (
     <div className="flex shrink-0 flex-col items-center gap-2">
-      <Avatar className="size-20 text-xl">
-        {tieneFoto && <AvatarImage src={url} alt={`Foto de ${nombre}`} />}
-        <AvatarFallback className="bg-primary/10 font-semibold text-foreground">{iniciales(nombre)}</AvatarFallback>
+      <Avatar className="size-20 rounded-2xl text-xl shadow-md after:rounded-2xl">
+        {tieneFoto && <AvatarImage className="rounded-2xl" src={url} alt={`Foto de ${nombre}`} />}
+        <AvatarFallback className={`rounded-2xl text-2xl font-semibold ${tonoAvatar(nombre)}`}>{iniciales(nombre)}</AvatarFallback>
       </Avatar>
       {editable && (
         <div className="flex gap-1">
