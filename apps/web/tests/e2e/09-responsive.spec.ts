@@ -183,7 +183,7 @@ test.describe("axe en /inicio por perfil", () => {
     ];
     for (const [nombre, estado] of perfiles) {
       for (const esquema of ["light", "dark"] as const) {
-        const ctx = await browser.newContext({ storageState: estado, baseURL, viewport: { width: 390, height: 844 }, colorScheme: esquema });
+        const ctx = await browser.newContext({ storageState: estado, baseURL, viewport: { width: 390, height: 844 }, colorScheme: esquema, reducedMotion: "reduce" }); // axe no debe medir a media animación de entrada
         const page = await ctx.newPage();
         await page.goto("/inicio");
         await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();

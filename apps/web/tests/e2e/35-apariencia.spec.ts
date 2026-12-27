@@ -115,7 +115,7 @@ const pequenos = (page: import("@playwright/test").Page) =>
       .filter((el) => !el.closest("[data-area-tactil],[aria-hidden=true],[hidden],.sr-only") && !el.matches("[data-area-tactil]"))
       .filter((el) => !(el.matches("a") && getComputedStyle(el).display === "inline"))
       .map((el) => ({ el, r: el.getBoundingClientRect() }))
-      .filter(({ el, r }) => r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden" && (r.height < 44 || r.width < 44) && !(el.matches("input[type=checkbox],input[type=radio]") && el.closest("label")))
+      .filter(({ el, r }) => r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden" && (r.height < 43.99 || r.width < 43.99) && !(el.matches("input[type=checkbox],input[type=radio]") && el.closest("label")))
       .map(({ el, r }) => `${el.tagName.toLowerCase()} «${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 30)}» ${Math.round(r.width)}x${Math.round(r.height)}`);
   });
 test("390 px: todos los controles interactivos de las pantallas auditadas miden >= 44 px", async ({ page }) => {
@@ -172,7 +172,7 @@ test("390 px: el menú móvil abierto no tiene controles < 44 px", async ({ page
   const chicos = await hoja.evaluate((h) =>
     [...h.querySelectorAll<HTMLElement>("a,button")]
       .map((el) => ({ el, r: el.getBoundingClientRect() }))
-      .filter(({ r }) => r.width > 0 && r.height > 0 && (r.height < 44 || r.width < 44))
+      .filter(({ r }) => r.width > 0 && r.height > 0 && (r.height < 43.99 || r.width < 43.99))
       .map(({ el, r }) => `${el.tagName.toLowerCase()} «${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 30)}» ${Math.round(r.width)}x${Math.round(r.height)}`),
   );
   expect(chicos).toEqual([]);

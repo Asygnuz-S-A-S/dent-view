@@ -301,7 +301,7 @@ test.describe("pantallas: accesibilidad, claro/oscuro y móvil", () => {
   test.use({ storageState: authFile("admin") });
   for (const tema of ["light", "dark"] as const) {
     test(`axe sin violaciones serias ni críticas (${tema})`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme: tema });
+      await page.emulateMedia({ colorScheme: tema, reducedMotion: "reduce" }); // axe no debe medir a media animación de entrada
       for (const ruta of ["/remisiones", "/remisiones?vista=recibidas", "/remisiones/vinculos", `/remisiones/${r2}`]) {
         await page.goto(ruta);
         await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();

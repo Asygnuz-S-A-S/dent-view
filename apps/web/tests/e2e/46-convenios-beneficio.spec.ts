@@ -175,6 +175,7 @@ test("filtros por estado, mes y servicio; el CSV trae lo mismo y los totales cua
 });
 
 test("pantallas accesibles y sin scroll horizontal en móvil", async ({ page, browser, baseURL }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" }); // axe no debe medir a media animación de entrada
   for (const ruta of [`/convenios/${id("conv")}`, "/convenios/beneficios", `/convenios/beneficios/${id("conv")}`]) {
     await page.goto(ruta);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
