@@ -25,7 +25,7 @@ export default async function Fidelizacion({ searchParams }: { searchParams: Pro
   return (
     <div className="space-y-6">
       <EncabezadoPagina titulo="Fidelización" descripcion="Cuida a tus pacientes: detecta quién se está alejando y haz seguimiento antes de perderlo." />
-      <section className="space-y-3 rounded-lg border bg-card p-4" aria-label="Configuración"><h2 className="flex items-center gap-2 text-base font-semibold"><HeartHandshake className="size-4 text-muted-foreground" aria-hidden /> Configuración</h2>
+      <section className="space-y-3 rounded-2xl bg-card shadow-xs p-4" aria-label="Configuración"><h2 className="flex items-center gap-2 text-base font-semibold"><HeartHandshake className="size-4 text-muted-foreground" aria-hidden /> Configuración</h2>
         <ConfigFidelizacionForm inicial={{ activa: cfg?.activa ?? false, diasControl: cfg?.diasControl ?? 180, recordarCumpleanos: cfg?.recordarCumpleanos ?? true }} puedeEditar={(ADMIN as readonly string[]).includes(ctx.rol)} /></section>
       <section aria-labelledby="segmentos" className="space-y-3">
         <h2 id="segmentos" className="text-base font-semibold">Segmentos <span className="font-normal text-muted-foreground">({seg.total} pacientes)</span></h2>

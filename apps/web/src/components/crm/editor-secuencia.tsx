@@ -49,7 +49,7 @@ export function EditorSecuencia({ id, inicial, disparadores }: { id: string | nu
 
   return (
     <div className="space-y-6">
-      <section className="grid gap-4 rounded-lg border bg-card p-4 sm:grid-cols-2" aria-label="Datos de la secuencia">
+      <section className="grid gap-4 rounded-2xl bg-card shadow-xs p-4 sm:grid-cols-2" aria-label="Datos de la secuencia">
         <Campo id="sec-nombre" etiqueta="Nombre"><Input id="sec-nombre" value={s.nombre} onChange={(e) => setS({ ...s, nombre: e.target.value })} maxLength={80} /></Campo>
         <Campo id="sec-disparador" etiqueta="¿Cuándo se inscribe a alguien?" ayuda={info.ayuda}>
           <SelectNativo id="sec-disparador" value={s.disparador} onChange={(e) => setS({ ...s, disparador: e.target.value as Disparador })}>{[...new Set([...disparadores, inicial.disparador])].map((d) => <option key={d} value={d}>{INFO_DISPARADOR[d].texto}</option>)}</SelectNativo>
@@ -75,7 +75,7 @@ export function EditorSecuencia({ id, inicial, disparadores }: { id: string | nu
         <h2 className="text-lg font-semibold">Pasos</h2>
         <ol className="space-y-3">
           {s.pasos.map((p, i) => (
-            <li key={i} className="space-y-3 rounded-lg border bg-card p-4" data-testid="paso">
+            <li key={i} className="space-y-3 rounded-2xl bg-card shadow-xs p-4" data-testid="paso">
               <div className="flex flex-wrap items-end gap-3">
                 <span className="mb-2 text-sm font-semibold">Paso {i + 1}</span>
                 <Campo id={`p${i}-dias`} etiqueta="Esperar (días)"><Input id={`p${i}-dias`} className="w-24" inputMode="numeric" value={p.esperaDias} onChange={(e) => setPaso(i, { esperaDias: Number(e.target.value.replace(/\D/g, "")) || 0 })} /></Campo>

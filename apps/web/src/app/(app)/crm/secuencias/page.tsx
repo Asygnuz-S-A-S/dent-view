@@ -36,7 +36,7 @@ export default async function Secuencias() {
           {secuencias.map((s) => {
             const e = stats.get(s.id) ?? { inscritos: 0, activas: 0, enviados: 0, omitidos: 0, respuestas: 0 };
             return (
-              <li key={s.id} className="space-y-3 rounded-lg border bg-card p-4" data-testid="secuencia">
+              <li key={s.id} className="space-y-3 rounded-2xl bg-card shadow-xs p-4" data-testid="secuencia">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <Link href={`/crm/secuencias/${s.id}`} className="font-semibold hover:underline">{s.nombre}</Link>
@@ -58,7 +58,7 @@ export default async function Secuencias() {
         <div><h2 id="plantillas" className="text-lg font-semibold">Plantillas predefinidas</h2><p className="text-sm text-muted-foreground">Se instalan inactivas con un clic; puedes editarlas antes de activarlas. Los textos no incluyen datos clínicos.</p></div>
         <ul className="grid gap-3 md:grid-cols-2">
           {PLANTILLAS_SECUENCIA.filter((p) => disparadores.includes(p.disparador)).map((p) => (
-            <li key={p.clave} className="flex items-start justify-between gap-3 rounded-lg border p-4">
+            <li key={p.clave} className="flex items-start justify-between gap-3 rounded-2xl bg-card p-4 shadow-xs">
               <div className="min-w-0 space-y-1"><p className="font-medium">{p.nombre}</p><p className="text-sm text-pretty text-muted-foreground">{p.descripcion}</p><p className="text-xs text-muted-foreground">{ETIQUETA_DISPARADOR[p.disparador]} · {p.pasos.length} pasos</p></div>
               <InstalarPlantilla clave={p.clave} nombre={p.nombre} />
             </li>

@@ -33,7 +33,7 @@ export function Tablero({ leads, puedeMover }: { leads: TarjetaLead[]; puedeMove
             onDragOver={(e) => { if (puedeMover && etapa !== "PERDIDO") { e.preventDefault(); setSobre(etapa); } }}
             onDragLeave={() => setSobre((s) => (s === etapa ? null : s))}
             onDrop={(e) => { e.preventDefault(); setSobre(null); const id = e.dataTransfer.getData("text/lead"); if (id && etapa !== "PERDIDO") mover(id, etapa); }}
-            className={cn("flex w-64 shrink-0 flex-col rounded-lg border bg-muted/40 p-2 transition-colors", sobre === etapa && "border-primary bg-primary/5")}
+            className={cn("flex w-64 shrink-0 flex-col rounded-2xl bg-card/60 p-2 transition-colors", sobre === etapa && "bg-primary/10 ring-2 ring-primary")}
           >
             <header className="flex items-baseline justify-between gap-2 px-1 pb-2">
               <h3 className="text-sm font-semibold">{ETIQUETA_ETAPA[etapa]} <span className="font-normal text-muted-foreground tabular-nums">{items.length}</span></h3>
@@ -44,7 +44,7 @@ export function Tablero({ leads, puedeMover }: { leads: TarjetaLead[]; puedeMove
               {items.map((l) => (
                 <li
                   key={l.id} draggable={puedeMover} onDragStart={(e) => e.dataTransfer.setData("text/lead", l.id)}
-                  className={cn("space-y-2 rounded-md border bg-card p-3 text-sm shadow-xs", puedeMover && "cursor-grab active:cursor-grabbing")}
+                  className={cn("space-y-2 rounded-xl bg-card p-3 text-sm shadow-xs", puedeMover && "cursor-grab active:cursor-grabbing")}
                 >
                   <Link href={`/crm/leads/${l.id}`} className="block font-medium outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring">{l.nombre}</Link>
                   <p className="text-xs text-muted-foreground">{[l.interes, etiquetaOrigen(l.origen)].filter(Boolean).join(" · ")}</p>

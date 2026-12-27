@@ -61,7 +61,7 @@ export default async function Tareas({ searchParams }: { searchParams: Promise<{
           return items.length ? (
             <section key={clave} aria-labelledby={`g-${clave}`} className="space-y-2">
               <h2 id={`g-${clave}`} className="text-sm font-semibold">{titulo} <span className="font-normal text-muted-foreground tabular-nums">{items.length}</span></h2>
-              <ul className="divide-y rounded-lg border bg-card">
+              <ul className="divide-y rounded-2xl bg-card shadow-xs">
                 {items.map((t) => (
                   <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
                     <TareaCheck id={t.id} titulo={t.titulo} hecha={false} />

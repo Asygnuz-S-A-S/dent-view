@@ -35,7 +35,7 @@ export function ListaSegmento({ filas, secuencias }: { filas: FilaPaciente[]; se
     <div className="space-y-3">
       <div className="grid max-w-md gap-1.5"><Label htmlFor="seg-sec">Secuencia para inscribir</Label>
         <SelectNativo id="seg-sec" value={sec} onChange={(e) => setSec(e.target.value)}><option value="">{secuencias.length ? "Elige una secuencia" : "No hay secuencias: crea una primero"}</option>{secuencias.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}</SelectNativo></div>
-      <ul className="divide-y rounded-lg border bg-card">
+      <ul className="divide-y rounded-2xl bg-card shadow-xs">
         {filas.map((p) => (
           <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm">
             <span className="min-w-0"><Link href={`/pacientes/${p.id}`} className="font-medium hover:underline">{p.nombre}</Link><span className="block text-xs text-muted-foreground">Última visita: {p.ultimaVisitaEn ? fechaCorta(new Date(p.ultimaVisitaEn)) : "sin registro"}{p.proximoControlEn ? ` · control: ${fechaCorta(new Date(p.proximoControlEn))}` : ""}</span></span>

@@ -1,4 +1,4 @@
-import { Search } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import Link from "next/link";
 import { prisma } from "@dent-view/db";
 import { AltaLead, ImportarCsv } from "@/components/crm/alta-lead";
@@ -71,17 +71,22 @@ export default async function Leads({ searchParams }: { searchParams: Promise<Fi
           <Input name="q" defaultValue={p.q ?? ""} placeholder="Nombre, correo, teléfono o interés" aria-label="Buscar lead" />
           <Button type="submit" variant="secondary"><Search /> Buscar</Button>
         </form>
-        <FiltrosUrl filtros={[
+        <details open={!!(p.etapa || p.responsable || p.origen || p.interes || p.sinContacto || p.desde)} className="group">
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-lg text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+            Más filtros <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
+          </summary>
+          <FiltrosUrl filtros={[
           { tipo: "select", clave: "etapa", etiqueta: "Etapa", todos: "Todas las etapas", opciones: ETAPAS.map((e) => ({ valor: e, texto: ETIQUETA_ETAPA[e] })) },
           ...(gestion ? [{ tipo: "select" as const, clave: "responsable", etiqueta: "Responsable", todos: "Todos los responsables", opciones: [{ valor: "sin", texto: "Sin responsable" }, ...responsables.map((r) => ({ valor: r.id, texto: r.nombre }))], ancho: "w-52" }] : []),
           { tipo: "select", clave: "origen", etiqueta: "Origen", todos: "Todos los orígenes", opciones: ORIGENES.map((o) => ({ valor: o, texto: etiquetaOrigen(o) })) },
           { tipo: "select", clave: "interes", etiqueta: "Interés", todos: "Todos los intereses", opciones: intereses.map((i) => ({ valor: i.interes!, texto: i.interes! })), ancho: "w-52" },
           { tipo: "select", clave: "sinContacto", etiqueta: "Sin contacto", todos: "Sin filtro de contacto", opciones: [3, 7, 14, 30].map((n) => ({ valor: String(n), texto: `Sin contacto hace ${n}+ días` })), ancho: "w-56" },
           { tipo: "fecha", clave: "desde", etiqueta: "Creados desde" },
-        ]} />
-        <div role="group" aria-label="Tipo de vista" className="inline-flex rounded-lg border p-0.5 text-sm">
+          ]} />
+        </details>
+        <div role="group" aria-label="Tipo de vista" className="flex w-fit gap-1 rounded-full bg-card p-1 text-sm shadow-xs">
           {(["tablero", "lista"] as const).map((v) => (
-            <Link key={v} href={enlace({ vista: v, pagina: "" })} aria-current={vista === v ? "true" : undefined} className={`rounded-md px-3 py-1 ${vista === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>{v === "tablero" ? "Tablero" : "Lista"}</Link>
+            <Link key={v} href={enlace({ vista: v, pagina: "" })} aria-current={vista === v ? "true" : undefined} className={`inline-flex items-center rounded-full px-3 py-1 font-medium max-md:h-11 ${vista === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>{v === "tablero" ? "Tablero" : "Lista"}</Link>
           ))}
         </div>
       </div>
@@ -95,7 +100,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<Fi
         </>
       ) : (
         <>
-          <div className="overflow-x-auto rounded-lg border">
+          <div className="overflow-x-auto rounded-2xl bg-card shadow-xs">
             <Table>
               <TableHeader><TableRow><TableHead>Nombre</TableHead><TableHead>Etapa</TableHead><TableHead>Origen</TableHead><TableHead>Interés</TableHead><TableHead>Responsable</TableHead><TableHead className="text-right">Valor</TableHead><TableHead>Último contacto</TableHead><TableHead>Creado</TableHead></TableRow></TableHeader>
               <TableBody>
