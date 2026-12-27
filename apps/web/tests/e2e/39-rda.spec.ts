@@ -138,6 +138,7 @@ test.describe("especialista", () => {
   test("390 px y oscuro: sin desborde, el botón recibe foco visible y axe no ve violaciones serias", async ({ browser }) => {
     const ctx = await browser.newContext({ storageState: SESION_ESP, viewport: { width: 390, height: 844 }, colorScheme: "dark" });
     const page = await ctx.newPage();
+    await page.emulateMedia({ reducedMotion: "reduce" }); // axe no debe medir a media animación
     await page.goto(urlOrden());
     const boton = page.getByRole("button", { name: "Exportar RDA (FHIR)" }).first();
     await expect(boton).toBeVisible();

@@ -7,7 +7,7 @@ test.use({ storageState: authFile("admin") });
 const RUTAS: [string, string][] = [
   ["/inicio", "Buen"], ["/pacientes", "Pacientes"], ["/ordenes", "Órdenes"], ["/agenda", "Agenda"], ["/remisiones", "Remisiones"],
   ["/estudios", "Estudios"], ["/cargar", "Cargar"], ["/presupuestos", "Presupuestos"], ["/informes", "Informes"], ["/seguimiento", "Seguimiento"],
-  ["/doctores", "Doctores"], ["/seguimiento-doctores", "Seguimiento"], ["/facturacion", "Facturación"],
+  ["/doctores", "Doctores"], ["/crm", "CRM"], ["/seguimiento-doctores", "Seguimiento"], ["/facturacion", "Facturación"],
   ["/cartera", "Cartera"], ["/reportes", "Reportes"], ["/catalogo", "Catálogo"], ["/usuarios", "Usuarios"],
   ["/ajustes", "Salas"], ["/notificaciones", "Notificaciones"], ["/proteccion-datos", "Protección"], ["/cumplimiento", "Cumplimiento"],
   ["/convenios", "Convenios"], ["/convenios/beneficios", "Beneficios"], ["/ingesta", "Equipos conectados"], ["/integraciones", "Integraciones"], ["/integraciones/api", "Integraciones"], ["/integraciones/webhooks", "Integraciones"], ["/integraciones/conectores", "Integraciones"], ["/integraciones/pasarelas", "Integraciones"], ["/integraciones/facturacion", "Integraciones"], ["/perfil", "perfil"], ["/ordenes/nueva", "Nueva orden"], ["/facturacion/nueva", "cobro"],

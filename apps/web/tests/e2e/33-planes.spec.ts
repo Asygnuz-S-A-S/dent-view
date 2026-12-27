@@ -180,7 +180,7 @@ test("plan manual desde la ficha del paciente", async () => {
 });
 
 test("a11y y móvil: sin violaciones serias y sin desborde horizontal", async ({ browser, baseURL }) => {
-  const movil = await browser.newContext({ storageState: await sesionQa(browser, "recepcion", baseURL!), baseURL: baseURL!, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const movil = await browser.newContext({ storageState: await sesionQa(browser, "recepcion", baseURL!), baseURL: baseURL!, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" }); // axe no debe medir a media animación
   const page = await movil.newPage();
   await page.goto(`/planes/${planId}`);
   await expect(page.getByRole("progressbar", { name: "Avance del plan" })).toHaveAttribute("aria-valuenow", "100");

@@ -242,6 +242,7 @@ test.describe("móvil 390 px y modo oscuro", () => {
   test("sin desborde horizontal y sin violaciones graves de accesibilidad", async ({ browser, baseURL }) => {
     const ctx = await browser.newContext({ storageState: SESION_ESP, baseURL, viewport: { width: 390, height: 844 }, colorScheme: "dark" });
     const page = await ctx.newPage();
+    await page.emulateMedia({ reducedMotion: "reduce" }); // axe no debe medir a media animación
     await page.goto(urlOrden());
     await expect(page.getByText("Folio 1", { exact: true })).toBeVisible();
     expect(await sinDesborde(page)).toBe(true);
