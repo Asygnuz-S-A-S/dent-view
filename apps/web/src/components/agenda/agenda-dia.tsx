@@ -162,14 +162,14 @@ export function AgendaDia({ fecha, hoy, salas: todasSalas, salaFiltro, citas, pa
           )}
         </div>
         <TransicionFiltro>
-        <div className="max-h-[75svh] overflow-auto rounded-xl bg-card shadow-xs transition-opacity aria-busy:opacity-60 aria-busy:delay-150" aria-busy={cargando}>
+        <div className="max-h-[75svh] overflow-auto rounded-2xl bg-card shadow-xs transition-opacity aria-busy:opacity-60 aria-busy:delay-150" aria-busy={cargando}>
           <div
             className="grid max-md:grid-cols-[3.5rem_1fr] md:min-w-[40rem] md:grid-cols-[3.5rem_repeat(var(--salas),minmax(10rem,1fr))]"
             style={{ "--salas": salas.length } as React.CSSProperties}
           >
             <div className="sticky top-0 z-20 border-b border-border/50 bg-card" />
             {salas.map((s) => (
-              <div key={s.id} className={cn("sticky top-0 z-20 flex items-center gap-2 border-b border-l border-border/50 bg-card px-3 py-2 text-sm font-medium", s.id !== salaVista && "max-md:hidden")}>
+              <div key={s.id} className={cn("sticky top-0 z-20 flex items-center gap-2 border-b border-l border-border/50 bg-card px-3 py-3 text-sm font-semibold", s.id !== salaVista && "max-md:hidden")}>
                 <span className={cn("size-3 rounded-full", COLORES_SALA[s.color] ?? "bg-zinc-400")} aria-hidden /> {s.nombre}
               </div>
             ))}
@@ -190,7 +190,7 @@ export function AgendaDia({ fecha, hoy, salas: todasSalas, salaFiltro, citas, pa
                     data-area-tactil
                     aria-label={`Agendar en ${s.nombre} a las ${horaTexto(m)}`}
                     onClick={(e) => abrirDesde({ salaId: s.id, inicioMin: m, pacienteId: "", ordenId: "", duracion: 30, notas: "", estado: "PROGRAMADA" }, e.currentTarget)}
-                    className={cn("block w-full cursor-pointer hover:bg-muted/60 focus-visible:bg-muted", m % 60 === 0 && "border-t border-border/50")}
+                    className={cn("block w-full cursor-pointer hover:bg-primary/5 focus-visible:bg-muted", m % 60 === 0 && "border-t border-border/50")}
                     style={{ height: ALTO }}
                   />
                 ))}
@@ -199,7 +199,7 @@ export function AgendaDia({ fecha, hoy, salas: todasSalas, salaFiltro, citas, pa
                   return (
                     <div
                       key={c.id}
-                      className={cn("absolute inset-x-1 overflow-hidden rounded-lg text-xs", COLOR_ESTADO_CITA[c.estado as EstadoCita])}
+                      className={cn("absolute inset-x-1 overflow-hidden rounded-xl text-xs shadow-xs", COLOR_ESTADO_CITA[c.estado as EstadoCita])}
                       style={{ top: ((c.inicioMin - INICIO_DIA_MIN) / PASO_MIN) * ALTO + 1, height: (c.duracion / PASO_MIN) * ALTO - 2 }}
                     >
                       <button

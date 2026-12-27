@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DESTINOS, ETIQUETA_DESTINO, type CampoPlantilla, type Destino } from "@/lib/evolucion";
 
-const sel = "h-8 w-full rounded-lg border border-input bg-transparent px-2 text-sm dark:bg-input/30";
+const sel = "h-8 w-full rounded-lg border border-input bg-card px-2 text-sm dark:bg-input/30";
 const clave = (etiqueta: string, usadas: Set<string>) => {
   const base = etiqueta.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 30) || "campo";
   let k = base, i = 2;

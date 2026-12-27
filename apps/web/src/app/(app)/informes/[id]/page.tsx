@@ -86,7 +86,7 @@ export default async function DetalleInforme({ params, searchParams }: { params:
       <EncabezadoPagina
         titulo={`Informe ${orden ? numeroOrden(orden.numero) : ""} · Versión ${inf.version}`}
         insignia={<>
-          <Badge variant={inf.estado === "EMITIDO" ? "default" : "secondary"}>{ETIQUETA_ESTADO_INFORME[inf.estado as EstadoInforme]}</Badge>
+          <Badge variant={inf.estado === "EMITIDO" ? "success" : "secondary"}>{ETIQUETA_ESTADO_INFORME[inf.estado as EstadoInforme]}</Badge>
           {!inf.vigente && <Badge variant="outline">Reemplazado por una versión posterior</Badge>}
         </>}
         acciones={<>

@@ -71,7 +71,7 @@ export default async function Informes({ searchParams }: { searchParams: Promise
             <h2 className="text-lg font-semibold">Por informar</h2>
             <p className="text-sm text-muted-foreground">{pendientes.length === 1 ? "1 orden tomada sin informe" : `${pendientes.length} órdenes tomadas sin informe`}</p>
           </div>
-          <div>
+          <Card className="py-1"><CardContent>
             <ul className="divide-y">
               {pendientes.map((o) => (
                 <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-sm">
@@ -80,7 +80,7 @@ export default async function Informes({ searchParams }: { searchParams: Promise
                 </li>
               ))}
             </ul>
-          </div>
+          </CardContent></Card>
         </section>
       )}
 
@@ -117,12 +117,12 @@ export default async function Informes({ searchParams }: { searchParams: Promise
                     <span className="block truncate capitalize">{nombre.get(i.pacienteId)?.toLowerCase() ?? "—"}</span>
                     {/* Hasta 1024 px se pliegan aquí el estado, la versión y la fecha. */}
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5 text-xs text-muted-foreground lg:hidden">
-                      <Badge variant={i.estado === "EMITIDO" ? "default" : "secondary"}>{ETIQUETA_ESTADO_INFORME[i.estado as EstadoInforme]}</Badge>
+                      <Badge variant={i.estado === "EMITIDO" ? "success" : "secondary"}>{ETIQUETA_ESTADO_INFORME[i.estado as EstadoInforme]}</Badge>
                       Versión {i.version}{!i.vigente && " (reemplazada)"} · {fechaInforme(i)}
                     </span>
                   </TableCell>
                   <TableCell className="hidden lg:table-cell">Versión {i.version}{!i.vigente && " (reemplazada)"}</TableCell>
-                  <TableCell className="hidden lg:table-cell"><Badge variant={i.estado === "EMITIDO" ? "default" : "secondary"}>{ETIQUETA_ESTADO_INFORME[i.estado as EstadoInforme]}</Badge></TableCell>
+                  <TableCell className="hidden lg:table-cell"><Badge variant={i.estado === "EMITIDO" ? "success" : "secondary"}>{ETIQUETA_ESTADO_INFORME[i.estado as EstadoInforme]}</Badge></TableCell>
                   <TableCell className="hidden pr-6 lg:table-cell">{fechaInforme(i)}</TableCell>
                 </FilaEnlace>
               ))}

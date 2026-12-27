@@ -74,7 +74,7 @@ export function ImportarCsv() {
         </DialogHeader>
         <div className="grid gap-3">
           <div className="grid gap-1.5"><Label htmlFor="csv-archivo">Archivo .csv</Label><Input id="csv-archivo" type="file" accept=".csv,text/csv" onChange={async (e) => { const a = e.target.files?.[0]; if (a) setTexto(await a.text()); }} /></div>
-          <div className="grid gap-1.5"><Label htmlFor="csv-texto">O pega el contenido</Label><textarea id="csv-texto" className="min-h-28 w-full rounded-lg border border-input bg-transparent p-2 font-mono text-xs" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={"nombre,telefono,correo,origen\nAna Pérez,3001234567,ana@correo.co,WEB"} /></div>
+          <div className="grid gap-1.5"><Label htmlFor="csv-texto">O pega el contenido</Label><textarea id="csv-texto" className="min-h-28 w-full rounded-lg border border-input bg-card p-2 font-mono text-xs" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={"nombre,telefono,correo,origen\nAna Pérez,3001234567,ana@correo.co,WEB"} /></div>
           {errores.length > 0 && (
             <ul role="alert" className="max-h-32 space-y-1 overflow-auto rounded-md bg-danger-soft p-2 text-xs text-danger-ink">
               {errores.slice(0, 20).map((e) => <li key={e.fila}>{e.fila ? `Fila ${e.fila}: ` : ""}{e.motivo}</li>)}

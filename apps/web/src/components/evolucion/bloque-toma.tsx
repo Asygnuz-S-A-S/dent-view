@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
-const sel = "h-8 w-full rounded-lg border border-input bg-transparent px-2 text-sm dark:bg-input/30";
+const sel = "h-8 w-full rounded-lg border border-input bg-card px-2 text-sm dark:bg-input/30";
 
 /** Formulario del registro de toma (radiología): solo inserta; el técnico es quien lo registra. */
 export function FormularioToma({ ordenId: ordenFija, ordenes, salas }: { ordenId?: string; ordenes?: { id: string; etiqueta: string }[]; salas: { id: string; nombre: string }[] }) {

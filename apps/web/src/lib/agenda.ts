@@ -18,13 +18,13 @@ export const ETIQUETA_ESTADO_CITA: Record<EstadoCita, string> = {
 };
 /** Clases Tailwind de la tarjeta por estado. */
 export const COLOR_ESTADO_CITA: Record<EstadoCita, string> = {
-  PROGRAMADA: "bg-info-soft text-info-ink",
-  CONFIRMADA: "bg-emerald-50 text-emerald-950 dark:bg-emerald-950/60 dark:text-emerald-100",
-  LLEGO: "bg-amber-50 text-amber-950 dark:bg-amber-950/60 dark:text-amber-100",
-  EN_ATENCION: "bg-violet-50 text-violet-950 dark:bg-violet-950/60 dark:text-violet-100",
-  ATENDIDA: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200",
-  NO_ASISTIO: "bg-red-50 text-red-950 dark:bg-red-950/60 dark:text-red-100",
-  CANCELADA: "bg-zinc-50 text-zinc-500 line-through dark:bg-zinc-900 dark:text-zinc-400",
+  PROGRAMADA: "border-l-4 border-sky-500 bg-info-soft text-info-ink",
+  CONFIRMADA: "border-l-4 border-emerald-500 bg-emerald-100 text-emerald-950 dark:bg-emerald-950/60 dark:text-emerald-100",
+  LLEGO: "border-l-4 border-amber-500 bg-amber-100 text-amber-950 dark:bg-amber-950/60 dark:text-amber-100",
+  EN_ATENCION: "border-l-4 border-violet-500 bg-violet-100 text-violet-950 dark:bg-violet-950/60 dark:text-violet-100",
+  ATENDIDA: "border-l-4 border-zinc-400 bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200",
+  NO_ASISTIO: "border-l-4 border-red-500 bg-red-100 text-red-950 dark:bg-red-950/60 dark:text-red-100",
+  CANCELADA: "border-l-4 border-zinc-300 bg-zinc-100 text-zinc-600 line-through dark:bg-zinc-900 dark:text-zinc-400",
 };
 
 /** Paleta de salas (valor guardado en Sala.color → punto de color). */

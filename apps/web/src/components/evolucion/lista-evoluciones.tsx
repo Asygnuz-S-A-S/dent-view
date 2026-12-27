@@ -73,7 +73,7 @@ export function ListaEvoluciones({ evoluciones, puedeFirmar, pideCodigo, filtros
   const ordenes = useMemo(() => [...new Map(evoluciones.flatMap((e) => (e.ordenId && e.ordenNumero ? [[e.ordenId, e.ordenNumero] as const] : []))).entries()], [evoluciones]);
   const visibles = evoluciones.filter((e) => (!profesional || e.profesionalId === profesional) && (!orden || e.ordenId === orden)
     && (!desde || e.firmadaIso.slice(0, 10) >= desde) && (!hasta || e.firmadaIso.slice(0, 10) <= hasta));
-  const sel = "h-8 w-full rounded-lg border border-input bg-transparent px-2 text-sm dark:bg-input/30";
+  const sel = "h-8 w-full rounded-lg border border-input bg-card px-2 text-sm dark:bg-input/30";
   return (
     <div className="space-y-3">
       {filtros && evoluciones.length > 0 && (

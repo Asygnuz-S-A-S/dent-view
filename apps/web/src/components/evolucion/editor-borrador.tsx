@@ -16,7 +16,7 @@ import type { DatosEditor } from "@/lib/evolucion-servidor";
 import { DialogoFirma } from "./dialogo-firma";
 
 const AUTOGUARDADO_MS = 10_000;
-const sel = "h-8 w-full rounded-lg border border-input bg-transparent px-2 text-sm dark:bg-input/30";
+const sel = "h-8 w-full rounded-lg border border-input bg-card px-2 text-sm dark:bg-input/30";
 
 export function NuevaEvolucion({ pacienteId, ordenId }: { pacienteId: string; ordenId: string | null }) {
   const router = useRouter();

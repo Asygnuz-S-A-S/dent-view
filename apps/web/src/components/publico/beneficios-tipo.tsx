@@ -13,9 +13,9 @@ export function BeneficiosTipo() {
   }
   return (
     <Tabs defaultValue={BENEFICIOS[0]!.id} onValueChange={elegir} className="gap-4">
-      <TabsList aria-label="Beneficios por tipo de centro" className="h-auto w-full flex-wrap justify-start gap-1 overflow-visible bg-transparent p-0 group-data-horizontal/tabs:h-auto">
+      <TabsList aria-label="Beneficios por tipo de centro" className="h-auto w-full flex-wrap justify-start gap-1 overflow-visible bg-transparent p-0 shadow-none group-data-horizontal/tabs:h-auto">
         {BENEFICIOS.map((b) => (
-          <TabsTrigger key={b.id} value={b.id} className="h-11 flex-none px-4 text-white/80 data-[state=active]:bg-white/15 data-[state=active]:text-white">{b.pestana}</TabsTrigger>
+          <TabsTrigger key={b.id} value={b.id} className="h-11 flex-none px-4 text-white/80 data-[state=active]:bg-white/15! data-[state=active]:text-white!">{b.pestana}</TabsTrigger>
         ))}
       </TabsList>
       {BENEFICIOS.map((b) => (
