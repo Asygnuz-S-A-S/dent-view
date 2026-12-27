@@ -15,13 +15,14 @@ export async function cargarResponsables(organizationId: string) {
   return m.map((x) => ({ id: x.userId, nombre: x.user.name }));
 }
 
-export type FiltrosLeads = { etapa?: string; responsable?: string; origen?: string; interes?: string; desde?: string; sinContacto?: string; q?: string };
+export type FiltrosLeads = { etapa?: string; responsable?: string; origen?: string; interes?: string; desde?: string; sinContacto?: string; q?: string; tipo?: string };
 const esFechaIso = (s?: string) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
 
 export function dondeLeads(ctx: Ctx, f: FiltrosLeads, ahora = new Date()): Prisma.LeadWhereInput {
   const and: Prisma.LeadWhereInput[] = [];
   if (f.etapa && (ETAPAS_ABIERTAS as readonly string[]).concat(["GANADO", "PERDIDO"]).includes(f.etapa)) and.push({ etapa: f.etapa as Etapa });
   if (f.responsable) and.push(f.responsable === "sin" ? { responsableId: null } : { responsableId: f.responsable });
+  if (f.tipo === "PACIENTE" || f.tipo === "DOCTOR") and.push({ tipo: f.tipo });
   if (f.origen) and.push({ origen: f.origen });
   if (f.interes) and.push({ interes: f.interes });
   if (esFechaIso(f.desde)) and.push({ creadoEn: { gte: new Date(`${f.desde}T00:00:00-05:00`) } });
@@ -44,7 +45,7 @@ export const SELECT_TARJETA = {
 export type PanelCrm = Awaited<ReturnType<typeof panelCrm>>;
 export async function panelCrm(organizationId: string, dias: number, ahora = new Date()) {
   const fin = ahora, ini = new Date(ahora.getTime() - dias * DIA), iniAnt = new Date(ini.getTime() - dias * DIA);
-  const sel = { id: true, etapa: true, origen: true, pacienteId: true, creadoEn: true } as const;
+  const sel = { id: true, etapa: true, origen: true, creadoEn: true } as const;
   const [actual, anterior, abiertos, vencidas, secuencias, inscActivas] = await Promise.all([
     prisma.lead.findMany({ where: { organizationId, creadoEn: { gte: ini, lte: fin } }, select: sel, take: 10_000 }),
     prisma.lead.findMany({ where: { organizationId, creadoEn: { gte: iniAnt, lt: ini } }, select: sel, take: 10_000 }),
@@ -62,11 +63,11 @@ export async function panelCrm(organizationId: string, dias: number, ahora = new
   const [respAct, respAnt] = await Promise.all([primerosContactos(actual), primerosContactos(anterior)]);
   const porEtapa: Partial<Record<Etapa, number>> = {};
   for (const l of actual) porEtapa[l.etapa as Etapa] = (porEtapa[l.etapa as Etapa] ?? 0) + 1;
-  const convertidos = (ls: typeof actual) => ls.filter((l) => l.pacienteId).length;
+  const convertidos = (ls: typeof actual) => ls.filter((l) => l.etapa === "GANADO").length;
   const origenes = new Map<string, { total: number; convertidos: number }>();
   for (const l of actual) {
     const o = origenes.get(l.origen) ?? { total: 0, convertidos: 0 };
-    o.total++; if (l.pacienteId) o.convertidos++;
+    o.total++; if (l.etapa === "GANADO") o.convertidos++;
     origenes.set(l.origen, o);
   }
   return {

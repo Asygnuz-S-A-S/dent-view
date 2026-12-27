@@ -6,16 +6,18 @@ import { Tablero, type TarjetaLead } from "@/components/crm/tablero";
 import { EncabezadoPagina } from "@/components/comunes/encabezado-pagina";
 import { EstadoVacio } from "@/components/comunes/estado-vacio";
 import { FiltrosUrl } from "@/components/comunes/filtros-url";
+import { SegmentadoEnlaces } from "@/components/comunes/segmentado-enlaces";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ETAPAS, ETIQUETA_ETAPA, etiquetaOrigen, ORIGENES, type Etapa } from "@/lib/crm";
-import { cargarResponsables, dondeLeads, esGestion, SELECT_TARJETA, type FiltrosLeads } from "@/lib/crm-datos";
+import { alcanceLeads, cargarResponsables, dondeLeads, esGestion, SELECT_TARJETA, type FiltrosLeads } from "@/lib/crm-datos";
 import { fechaCorta } from "@/lib/fechas";
 import { cop } from "@/lib/formato";
 import { CLINICOS } from "@/lib/roles";
 import { exigirContexto } from "@/lib/sesion";
+import { tipoDeCentro } from "@/lib/tipo-centro-servidor";
 
 export const dynamic = "force-dynamic";
 const POR_PAGINA = 50;
@@ -29,11 +31,12 @@ export default async function Leads({ searchParams }: { searchParams: Promise<Fi
   const gestion = esGestion(ctx.rol);
   const p = await searchParams;
   const vista = p.vista === "lista" ? "lista" : "tablero";
+  const radiologia = (await tipoDeCentro(ctx.organizationId)) === "CENTRO_RADIOLOGICO";
   const donde = dondeLeads(ctx, p);
   const pagina = Math.max(1, Number(p.pagina) || 1);
   const [responsables, intereses, total, leads] = await Promise.all([
     cargarResponsables(ctx.organizationId),
-    prisma.lead.findMany({ where: { organizationId: ctx.organizationId, interes: { not: null } }, distinct: ["interes"], select: { interes: true }, orderBy: { interes: "asc" }, take: 40 }),
+    prisma.lead.findMany({ where: { ...alcanceLeads(ctx), interes: { not: null } }, distinct: ["interes"], select: { interes: true }, orderBy: { interes: "asc" }, take: 40 }),
     prisma.lead.count({ where: donde }),
     prisma.lead.findMany({
       where: donde, select: SELECT_TARJETA, orderBy: { creadoEn: "desc" },
@@ -54,9 +57,15 @@ export default async function Leads({ searchParams }: { searchParams: Promise<Fi
       <EncabezadoPagina
         titulo="Leads"
         descripcion={gestion ? "Personas interesadas en tus servicios. Muévelas de etapa, registra cada contacto y deja que las secuencias hagan el seguimiento." : "Los leads que tienes asignados. Puedes consultarlos y agregar notas."}
-        acciones={gestion ? <><ImportarCsv /><AltaLead responsables={responsables} /></> : undefined}
+        acciones={gestion ? <><ImportarCsv /><AltaLead responsables={responsables} conTipo={radiologia} /></> : undefined}
       />
       <div className="space-y-3">
+        {radiologia && (
+          <SegmentadoEnlaces
+            etiqueta="Tipo de lead" valor={p.tipo ?? ""}
+            opciones={[["", "Todos"], ["PACIENTE", "Pacientes"], ["DOCTOR", "Doctores"]].map(([valor, texto]) => ({ valor: valor!, texto: texto!, href: enlace({ tipo: valor!, pagina: "" }) }))}
+          />
+        )}
         <form className="flex max-w-md gap-2" role="search">
           {(Object.keys(p) as (keyof typeof p)[]).filter((k) => k !== "q" && k !== "pagina" && p[k]).map((k) => <input key={k} type="hidden" name={k} value={p[k]} />)}
           <Input name="q" defaultValue={p.q ?? ""} placeholder="Nombre, correo, teléfono o interés" aria-label="Buscar lead" />

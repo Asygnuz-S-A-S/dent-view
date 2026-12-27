@@ -282,6 +282,9 @@ model Cita {
   sala                Sala               @relation(fields: [salaId], references: [id])
   pacienteId          String?
   paciente            PacienteTenant?    @relation(fields: [pacienteId], references: [id])
+  // Lead del CRM al que pertenece la cita: lo fija la sincronización, nunca el cliente ni la API.
+  leadId              String?
+  lead                Lead?              @relation(fields: [leadId], references: [id], onDelete: SetNull)
   ordenId             String?
   orden               Orden?             @relation(fields: [ordenId], references: [id])
   inicio              DateTime           @db.Timestamptz(3)
@@ -303,6 +306,7 @@ model Cita {
   // Además: restricción EXCLUDE (btree_gist) por sala y por profesional, creada a mano en la migración agenda_publica.
   @@index([organizationId, inicio])
   @@index([profesionalId, inicio])
+  @@index([leadId])
 }
 
 // Odontograma: una condición por diente (FDI) y superficie opcional.

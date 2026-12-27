@@ -91,6 +91,11 @@ describe("pasos, claves y cancelación", () => {
     expect(motivoCancelacionPorEtapa("LEAD_NUEVO", "GANADO")).toBe("ganado");
     expect(motivoCancelacionPorEtapa("MANUAL", "PERDIDO")).toBe("perdido");
   });
+  it("agendar cancela «lead nuevo» y no las demás secuencias de lead", () => {
+    expect(motivoCancelacionPorEtapa("LEAD_NUEVO", "VALORACION_AGENDADA", "NUEVO")).toBe("respondio");
+    expect(motivoCancelacionPorEtapa("LEAD_NUEVO", "VALORACION_REALIZADA", "CONTACTADO")).toBe("respondio");
+    expect(motivoCancelacionPorEtapa("MANUAL", "VALORACION_AGENDADA", "NUEVO")).toBeNull();
+  });
 });
 
 describe("cumpleaños", () => {

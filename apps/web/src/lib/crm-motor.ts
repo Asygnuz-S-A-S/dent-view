@@ -126,6 +126,8 @@ export function motivoCancelacionPorEtapa(disparador: Disparador, nueva: Etapa, 
   if (nueva === "GANADO") return "ganado";
   if (nueva === "PERDIDO") return "perdido";
   if (disparador === "LEAD_SIN_RESPUESTA" && nueva !== "NUEVO" && anterior !== nueva) return "respondio";
+  // Quien ya agendó no debe seguir recibiendo «lead nuevo».
+  if (disparador === "LEAD_NUEVO" && (nueva === "VALORACION_AGENDADA" || nueva === "VALORACION_REALIZADA")) return "respondio";
   return null;
 }
 /** Motivos de fin que cuentan como "respuesta o conversión" en las estadísticas de la secuencia. */

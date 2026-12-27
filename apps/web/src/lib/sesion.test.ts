@@ -15,7 +15,7 @@ describe("exigirModulo / respuestaSinModulo", () => {
   beforeEach(() => { tipo.actual = "CENTRO_RADIOLOGICO"; });
   it("módulo deshabilitado para el tipo: 404 en acciones y en rutas API", async () => {
     await expect(exigirModulo(ctx, "valoraciones")).rejects.toThrow("NEXT_NOT_FOUND");
-    await expect(exigirModulo(ctx, "crm")).rejects.toThrow("NEXT_NOT_FOUND");
+    await expect(exigirModulo(ctx, "crm")).resolves.toBeUndefined();
     expect((await respuestaSinModulo(ctx, "valoraciones"))?.status).toBe(404);
   });
   it("módulo habilitado: sigue", async () => {

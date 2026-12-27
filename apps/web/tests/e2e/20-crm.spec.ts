@@ -27,7 +27,7 @@ async function correos(para: string) {
 test.describe.serial("CRM", () => {
   test.use({ storageState: authFile("admin") });
   let secuenciaId = "";
-  test.beforeAll(() => { fs.mkdirSync(CAPTURAS, { recursive: true }); sql(`UPDATE "ConfigCentro" SET "tipoCentro"='CENTRO_ODONTOLOGICO' WHERE "organizationId"=(SELECT id FROM "Organization" WHERE slug='radex-demo');`); }); // el CRM no existe en un centro radiológico
+  test.beforeAll(() => { fs.mkdirSync(CAPTURAS, { recursive: true }); sql(`UPDATE "ConfigCentro" SET "tipoCentro"='CENTRO_ODONTOLOGICO' WHERE "organizationId"=(SELECT id FROM "Organization" WHERE slug='radex-demo');`); }); // estos casos son de odontología; radiología se prueba en 49-crm-citas
   test.afterAll(() => {
     sql(`UPDATE "ConfigCentro" SET "tipoCentro"='CENTRO_RADIOLOGICO' WHERE "organizationId"=(SELECT id FROM "Organization" WHERE slug='radex-demo');
 

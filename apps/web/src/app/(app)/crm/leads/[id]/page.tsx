@@ -1,4 +1,5 @@
 import { prisma } from "@dent-view/db";
+import { CalendarPlus } from "lucide-react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { BotonWhatsapp, Convertir, EditarLead, CambiarEtapa, InscribirSecuencia, NotaForm, Perdido, Preferencias, RegistrarContacto, TareaCheck, TareaForm, type DatosLead } from "@/components/crm/ficha-lead";
@@ -7,6 +8,7 @@ import { BadgePresupuesto } from "@/components/presupuestos/badge-presupuesto";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ETIQUETA_ESTADO_CITA, type EstadoCita } from "@/lib/agenda";
 import { ETIQUETA_ACTIVIDAD, ETIQUETA_ETAPA, etiquetaOrigen, type Etapa, type TipoActividad } from "@/lib/crm";
 import { alcanceLeads, cargarResponsables, esGestion } from "@/lib/crm-datos";
 import { fechaCorta, fechaHoraCompleta, fechaIso } from "@/lib/fechas";
@@ -15,6 +17,7 @@ import { estadoVisible, numeroPresupuesto, type EstadoPres } from "@/lib/presupu
 import { ambitoPresupuestos } from "@/lib/presupuestos-servidor";
 import { CLINICOS } from "@/lib/roles";
 import { exigirContexto } from "@/lib/sesion";
+import { tipoDeCentro } from "@/lib/tipo-centro-servidor";
 
 export const dynamic = "force-dynamic";
 const ESTADO_INSC = { ACTIVA: "En curso", COMPLETADA: "Completada", PAUSADA: "Pausada", CANCELADA: "Cancelada" } as const;
@@ -26,7 +29,7 @@ export default async function FichaLead({ params }: { params: Promise<{ id: stri
   const lead = await prisma.lead.findFirst({ where: { id, ...alcanceLeads(ctx) }, include: { responsable: { select: { name: true } } } });
   if (!lead) notFound();
   const org = ctx.organizationId;
-  const [actividades, tareas, inscripciones, secuencias, responsables, centro, cotizacion] = await Promise.all([
+  const [actividades, tareas, inscripciones, secuencias, responsables, centro, cotizacion, citas, tipoCentro] = await Promise.all([
     prisma.actividadLead.findMany({ where: { organizationId: org, leadId: id }, orderBy: { creadoEn: "desc" }, take: 100 }),
     prisma.tareaCRM.findMany({ where: { organizationId: org, leadId: id }, orderBy: [{ estado: "asc" }, { vence: "asc" }], include: { asignado: { select: { name: true } } }, take: 50 }),
     prisma.inscripcionSecuencia.findMany({ where: { organizationId: org, leadId: id }, orderBy: { creadoEn: "desc" }, include: { secuencia: { select: { nombre: true } } }, take: 20 }),
@@ -34,24 +37,36 @@ export default async function FichaLead({ params }: { params: Promise<{ id: stri
     gestion ? cargarResponsables(org) : [],
     prisma.configCentro.findUnique({ where: { organizationId: org }, select: { nombre: true } }).then(async (c) => c?.nombre || (await prisma.organization.findUnique({ where: { id: org }, select: { name: true } }))?.name || "nuestro centro"),
     prisma.presupuesto.findFirst({ where: { AND: [ambitoPresupuestos(ctx), { OR: [{ leadId: id }, ...(lead.pacienteId ? [{ pacienteId: lead.pacienteId }] : [])] }] }, orderBy: { creadoEn: "desc" }, select: { id: true, numero: true, estado: true, validoHasta: true } }),
+    // Sin notas ni orden: recepción y CRM solo necesitan cuándo y en qué va.
+    prisma.cita.findMany({ where: { organizationId: org, leadId: id }, orderBy: { inicio: "desc" }, select: { id: true, inicio: true, estado: true }, take: 20 }),
+    tipoDeCentro(org),
   ]);
   const autores = new Map((await prisma.user.findMany({ where: { id: { in: [...new Set(actividades.flatMap((a) => (a.autorId ? [a.autorId] : [])))] } }, select: { id: true, name: true } })).map((u) => [u.id, u.name]));
   const datos: DatosLead = {
-    id: lead.id, nombre: lead.nombre, telefono: lead.telefono, correo: lead.correo, ciudad: lead.ciudad, interes: lead.interes, etapa: lead.etapa as Etapa,
+    id: lead.id, tipo: lead.tipo, nombre: lead.nombre, telefono: lead.telefono, correo: lead.correo, ciudad: lead.ciudad, interes: lead.interes, etapa: lead.etapa as Etapa,
     valorEstimado: lead.valorEstimado, responsableId: lead.responsableId, proximoContacto: lead.proximoContacto ? fechaIso(lead.proximoContacto) : null,
     noContactar: lead.noContactar, consentimientoMercadeo: lead.consentimientoMercadeo, pacienteId: lead.pacienteId,
   };
   const cerrado = lead.etapa === "GANADO" || lead.etapa === "PERDIDO";
+  const esDoctor = lead.tipo === "DOCTOR";
 
   return (
     <div className="space-y-6">
       <EncabezadoPagina
         titulo={lead.nombre}
-        insignia={<><Badge variant={lead.etapa === "GANADO" ? "success" : lead.etapa === "PERDIDO" ? "danger" : "info"}>{ETIQUETA_ETAPA[lead.etapa as Etapa]}</Badge>{cotizacion && <Link href={`/presupuestos/${cotizacion.id}`} aria-label={`Cotización ${numeroPresupuesto(cotizacion.numero)}`} className="inline-flex items-center gap-1.5 text-xs"><span className="text-muted-foreground">Cotización {numeroPresupuesto(cotizacion.numero)}</span><BadgePresupuesto estado={estadoVisible({ estado: cotizacion.estado as EstadoPres, validoHasta: cotizacion.validoHasta })} /></Link>}</>}
+        insignia={<>{esDoctor && <Badge variant="secondary">Doctor</Badge>}<Badge variant={lead.etapa === "GANADO" ? "success" : lead.etapa === "PERDIDO" ? "danger" : "info"}>{ETIQUETA_ETAPA[lead.etapa as Etapa]}</Badge>{cotizacion && <Link href={`/presupuestos/${cotizacion.id}`} aria-label={`Cotización ${numeroPresupuesto(cotizacion.numero)}`} className="inline-flex items-center gap-1.5 text-xs"><span className="text-muted-foreground">Cotización {numeroPresupuesto(cotizacion.numero)}</span><BadgePresupuesto estado={estadoVisible({ estado: cotizacion.estado as EstadoPres, validoHasta: cotizacion.validoHasta })} /></Link>}</>}
         descripcion={`${etiquetaOrigen(lead.origen)}${lead.interes ? ` · ${lead.interes}` : ""} · creado el ${fechaCorta(lead.creadoEn)}`}
-        acciones={<><Button asChild variant="outline"><Link href={`/presupuestos/nuevo?lead=${lead.id}`}>Crear cotización</Link></Button>{gestion && <><EditarLead lead={datos} responsables={responsables} />{!lead.pacienteId && lead.etapa !== "PERDIDO" && <Convertir id={lead.id} />}</>}</>}
+        acciones={<>
+          {!esDoctor && <Button asChild variant="outline"><Link href={`/presupuestos/nuevo?lead=${lead.id}`}>Crear cotización</Link></Button>}
+          {gestion && <>
+            <EditarLead lead={datos} responsables={responsables} conTipo={tipoCentro === "CENTRO_RADIOLOGICO"} />
+            {!esDoctor && lead.etapa !== "PERDIDO" && (lead.pacienteId
+              ? <Button asChild size="sm"><Link href={`/agenda?paciente=${lead.pacienteId}`}><CalendarPlus /> Agendar cita</Link></Button>
+              : <><Convertir id={lead.id} paraAgendar /><Convertir id={lead.id} /></>)}
+          </>}
+        </>}
       />
-      {lead.pacienteId && <p className="text-sm">Este lead ya es paciente: <Link className="underline" href={`/pacientes/${lead.pacienteId}`}>ver ficha del paciente</Link>.</p>}
+      {lead.pacienteId && <p className="text-sm">Ya tiene ficha de paciente: <Link className="underline" href={`/pacientes/${lead.pacienteId}`}>ver ficha del paciente</Link>.</p>}
       {lead.noContactar && <p role="status" className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger-ink">Marcado como «no contactar»: no se le envía ningún correo automático.</p>}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -77,6 +92,9 @@ export default async function FichaLead({ params }: { params: Promise<{ id: stri
         </div>
 
         <aside className="space-y-6">
+          {citas.length > 0 && <Card><CardHeader><CardTitle>Citas</CardTitle></CardHeader><CardContent>
+            <ul className="text-sm">{citas.map((c) => <li key={c.id}><Link href={`/agenda?fecha=${fechaIso(c.inicio)}`} className="flex min-h-11 items-center justify-between gap-2 rounded-md hover:underline"><span>{fechaHoraCompleta(c.inicio)}</span><span className="shrink-0 text-muted-foreground">{ETIQUETA_ESTADO_CITA[c.estado as EstadoCita]}</span></Link></li>)}</ul>
+          </CardContent></Card>}
           {gestion && <Card><CardContent className="space-y-4 pt-4">
             <CambiarEtapa id={lead.id} etapa={datos.etapa} />
             <RegistrarContacto id={lead.id} />
@@ -93,7 +111,7 @@ export default async function FichaLead({ params }: { params: Promise<{ id: stri
             {!lead.noContactar && !cerrado && <InscribirSecuencia ref_={{ leadId: lead.id }} secuencias={secuencias} />}
           </CardContent></Card>}
           {gestion && <Card><CardHeader><CardTitle>Contacto y consentimiento</CardTitle></CardHeader><CardContent><Preferencias id={lead.id} noContactar={lead.noContactar} consentimiento={lead.consentimientoMercadeo} /></CardContent></Card>}
-          {gestion && lead.etapa !== "PERDIDO" && !lead.pacienteId && <Card><CardContent className="pt-4"><Perdido id={lead.id} /></CardContent></Card>}
+          {gestion && !cerrado && <Card><CardContent className="pt-4"><Perdido id={lead.id} /></CardContent></Card>}
         </aside>
       </div>
     </div>

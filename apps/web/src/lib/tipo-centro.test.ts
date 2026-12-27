@@ -7,7 +7,7 @@ vi.mock("react", () => ({ cache: <T,>(f: T) => f }));
 
 describe("matriz de módulos", () => {
   it("radiológico: flujo completo sin laboratorio; seguimiento de doctores solo aquí", () => {
-    const SIN = ["laboratorio", "valoraciones", "crm", "evolucion", "planes"]; // exclusivos de odontología (evolucion: historia clínica)
+    const SIN = ["laboratorio", "valoraciones", "evolucion", "planes"]; // exclusivos de odontología (evolucion: historia clínica)
     for (const m of SIN) expect(moduloHabilitado("CENTRO_RADIOLOGICO", m as never)).toBe(false);
     for (const m of MODULOS.filter((m) => !SIN.includes(m))) expect(moduloHabilitado("CENTRO_RADIOLOGICO", m)).toBe(true);
     for (const t of ["CENTRO_ODONTOLOGICO", "CLINICA_ODONTOLOGICA", "ODONTOLOGO_PARTICULAR"] as const) {

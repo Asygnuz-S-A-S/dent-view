@@ -13,6 +13,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { ConfirmarAccion } from "@/components/comunes/confirmar-accion";
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -258,22 +259,27 @@ function CitaDialog({ inicial, fecha, salas, pacientes, ordenes, alertas, puedeO
   const router = useRouter();
   const movil = useIsMobile();
   const [b, setB] = useState(inicial);
+  const [dia, setDia] = useState(fecha); // se puede agendar o mover a otro día sin salir del diálogo
   const [confirmando, setConfirmando] = useState(false);
   const [mas, setMas] = useState(!!inicial.ordenId || !!inicial.notas);
   const [pendiente, iniciar] = useTransition();
   const set = (p: Partial<Borrador>) => setB((x) => ({ ...x, ...p }));
   const delPaciente = ordenes.filter((o) => o.pacienteId === b.pacienteId);
-  const sucio = JSON.stringify({ ...b, buscar: 0 }) !== JSON.stringify({ ...inicial, buscar: 0 });
+  const sucio = dia !== fecha || JSON.stringify({ ...b, buscar: 0 }) !== JSON.stringify({ ...inicial, buscar: 0 });
+
+  // El servidor la reprograma; aquí solo se avisa.
+  const reprograma = !!b.id && (inicial.estado === "NO_ASISTIO" || inicial.estado === "CANCELADA") && b.estado === inicial.estado && (dia !== fecha || b.inicioMin !== inicial.inicioMin);
 
   const guardar = () =>
     iniciar(async () => {
       const r = await guardarCita({
-        id: b.id, salaId: b.salaId, pacienteId: b.pacienteId, ordenId: b.ordenId || null, fecha,
+        id: b.id, salaId: b.salaId, pacienteId: b.pacienteId, ordenId: b.ordenId || null, fecha: dia,
         inicioMin: b.inicioMin, duracion: b.duracion, notas: b.notas, estado: b.id ? (b.estado as EstadoCita) : undefined,
       });
       if (r.error) return void toast.error(r.error);
       toast.success(b.id ? "Cita actualizada" : "Cita creada");
-      router.refresh();
+      if (dia !== fecha) router.push(`/agenda?fecha=${dia}`, { transitionTypes: ["filtro"] });
+      else router.refresh();
       cerrar();
     });
 
@@ -299,6 +305,11 @@ function CitaDialog({ inicial, fecha, salas, pacientes, ordenes, alertas, puedeO
               <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden /> <span><strong>Alerta del paciente:</strong> {alertas[b.pacienteId]}</span>
             </p>
           )}
+          <div className="space-y-2">
+            <Label htmlFor="cita-fecha">Fecha de la cita</Label>
+            <Input id="cita-fecha" type="date" required value={dia} onChange={(e) => setDia(e.target.value)} />
+          </div>
+          {reprograma && <p role="status" className="text-sm text-muted-foreground">Al cambiar fecha u hora, la cita vuelve a «Programada».</p>}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label htmlFor="cita-inicio">Inicio</Label>
@@ -355,7 +366,7 @@ function CitaDialog({ inicial, fecha, salas, pacientes, ordenes, alertas, puedeO
         </div>
         <SheetFooter className="mt-0 flex-row flex-wrap justify-end border-t border-(--vidrio-borde)">
           <Button variant="outline" onClick={() => (sucio ? setConfirmando(true) : cerrar())}>Cancelar</Button>
-          <Button disabled={pendiente || !b.pacienteId} onClick={guardar}>{pendiente ? "Guardando…" : "Guardar"}</Button>
+          <Button disabled={pendiente || !b.pacienteId || !dia} onClick={guardar}>{pendiente ? "Guardando…" : "Guardar"}</Button>
         </SheetFooter>
       </SheetContent>
     </Sheet>

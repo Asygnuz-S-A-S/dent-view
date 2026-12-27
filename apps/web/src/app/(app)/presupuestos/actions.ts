@@ -35,15 +35,21 @@ const ETAPAS_ANTERIORES = ["NUEVO", "CONTACTADO", "VALORACION_AGENDADA", "VALORA
 // --- Origen: paciente, lead o valoración ---
 async function resolverOrigen(ctx: ContextoPres, d: z.output<typeof esquemaPresupuesto>): Promise<D<{ pacienteId: string; leadId: string | null; valoracionId: string | null }>> {
   const org = ctx.organizationId;
-  let pacienteId = d.pacienteId ?? null, leadId = d.leadId ?? null, valoracionId: string | null = null;
+  let pacienteId = d.pacienteId ?? null, leadId = d.leadId ?? null, valoracionId: string | null = null, leadDeValoracion = false;
   if (d.valoracionId) {
     const v = await prisma.valoracion.findFirst({ where: { id: d.valoracionId, ...filtroValoraciones(org, ctx.usuario.id, ctx.rol), estado: "COMPLETADA" }, select: { id: true, pacienteId: true, leadId: true } });
     if (!v) return { error: "Valoración no encontrada o aún no completada" };
-    valoracionId = v.id; pacienteId = v.pacienteId ?? pacienteId; leadId = v.leadId ?? leadId;
+    valoracionId = v.id; pacienteId = v.pacienteId ?? pacienteId; leadId = v.leadId ?? leadId; leadDeValoracion = !!v.leadId;
+  }
+  // Con paciente y lead a la vez, el lead que manda el cliente tiene que ser de este centro y de ese paciente.
+  if (pacienteId && leadId && !leadDeValoracion) {
+    const lead = await prisma.lead.findFirst({ where: { id: leadId, ...alcanceLeads(ctx) }, select: { pacienteId: true } });
+    if (lead?.pacienteId !== pacienteId) return { error: "El lead no corresponde a ese paciente" };
   }
   if (!pacienteId && leadId) {
     const lead = await prisma.lead.findFirst({ where: { id: leadId, ...(valoracionId ? { organizationId: org } : alcanceLeads(ctx)) } });
     if (!lead) return { error: "Lead no encontrado" };
+    if (lead.tipo === "DOCTOR") return { error: "No se cotiza a un lead de doctor" };
     if (lead.pacienteId) pacienteId = lead.pacienteId;
     else {
       // La cotización cuelga de un paciente: el lead se registra como tal con su documento, sin cambiar su etapa.

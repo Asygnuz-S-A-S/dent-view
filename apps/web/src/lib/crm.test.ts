@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { claveTelefono, coincideFiltro, embudo, enlaceWhatsapp, leerFiltro, numeroWhatsapp, parsearCsvLeads, PLANTILLAS_SECUENCIA, segmentosDe, textoDuracion, tiempoMedioRespuestaHoras } from "./crm";
+import { claveTelefono, coincideFiltro, embudo, enlaceWhatsapp, leerFiltro, numeroWhatsapp, parsearCsvLeads, disparadoresDe, etapaSegunCitas, ETAPAS, type Etapa, PLANTILLAS_SECUENCIA, segmentosDe, textoDuracion, tiempoMedioRespuestaHoras } from "./crm";
 
 describe("WhatsApp manual", () => {
   it("normaliza celulares colombianos", () => {
@@ -91,5 +91,33 @@ describe("plantillas predefinidas", () => {
     }
     expect(PLANTILLAS_SECUENCIA.find((p) => p.disparador === "VALORACION_COMPLETADA")?.filtro?.transaccional).toBe(true);
     expect(new Set(PLANTILLAS_SECUENCIA.map((p) => p.clave)).size).toBe(PLANTILLAS_SECUENCIA.length);
+  });
+});
+
+describe("la etapa sigue a las citas", () => {
+  // Por cada etapa de partida, en el orden de ETAPAS: NUEVO, CONTACTADO, AGENDADA, REALIZADA, PROPUESTA, GANADO, PERDIDO.
+  const N = "NUEVO", C = "CONTACTADO", A = "VALORACION_AGENDADA", R = "VALORACION_REALIZADA", P = "PROPUESTA", G = "GANADO", X = "PERDIDO";
+  const casos: [string, string[], boolean, boolean, Etapa[]][] = [
+    ["atendida, radiología", ["ATENDIDA"], true, false, [G, G, G, G, G, G, X]],
+    ["atendida, odontología", ["ATENDIDA"], false, false, [R, R, R, R, P, G, X]],
+    ["atendida y luego otra cita", ["ATENDIDA", "PROGRAMADA"], false, true, [R, R, R, R, P, G, X]],
+    ["activa, etapa manual", ["PROGRAMADA"], true, false, [A, A, A, R, P, G, X]],
+    ["activa, corrección de una etapa puesta por cita", ["LLEGO"], true, true, [A, A, A, A, P, A, X]],
+    ["ni activa ni atendida", ["NO_ASISTIO", "CANCELADA"], true, false, [N, C, C, R, P, G, X]],
+    ["ni activa ni atendida, corrección", ["NO_ASISTIO"], true, true, [N, C, C, C, P, C, X]],
+    ["sin citas (se quitó del lead)", [], false, false, [N, C, C, R, P, G, X]],
+  ];
+  it.each(casos)("%s", (_, estados, radiologia, porCita, esperadas) => {
+    expect(ETAPAS.map((etapa) => etapaSegunCitas({ etapa, estados, radiologia, porCita }))).toEqual(esperadas);
+  });
+});
+
+describe("disparadores por tipo de centro", () => {
+  it("radiología no ofrece valoraciones ni tratamientos; odontología sí", () => {
+    for (const d of ["VALORACION_COMPLETADA", "TRATAMIENTO_TERMINADO"] as const) {
+      expect(disparadoresDe("CENTRO_RADIOLOGICO")).not.toContain(d);
+      expect(disparadoresDe("CENTRO_ODONTOLOGICO")).toContain(d);
+    }
+    expect(disparadoresDe("CENTRO_RADIOLOGICO")).toContain("LEAD_NUEVO");
   });
 });

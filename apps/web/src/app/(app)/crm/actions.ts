@@ -3,7 +3,7 @@
 import { prisma } from "@dent-view/db";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { esEtapa, ORIGENES, parsearCsvLeads, TIPOS_CONTACTO, MAX_FILAS_CSV, MAX_BYTES_CSV, claveTelefono } from "@/lib/crm";
+import { esEtapa, ORIGENES, parsearCsvLeads, TIPOS_CONTACTO, MAX_FILAS_CSV, MAX_BYTES_CSV, claveTelefono, TIPOS_LEAD } from "@/lib/crm";
 import { esGestion } from "@/lib/crm-datos";
 import { cambiarEtapaLead, cancelarInscripciones, inscribirManual } from "@/lib/crm-motor-datos";
 import { registrarEvento } from "@/lib/eventos";
@@ -28,6 +28,7 @@ async function responsableValido(organizationId: string, id: string | null) {
 }
 
 const esquemaLead = z.object({
+  tipo: z.enum(TIPOS_LEAD).default("PACIENTE"),
   nombre: z.string().trim().min(2, "Escribe el nombre").max(120),
   telefono: opc(30), correo: correoOpc, ciudad: opc(80), interes: opc(120),
   origen: z.enum(ORIGENES), valorEstimado: valor, responsableId: opc(80), proximoContacto: fecha,
@@ -88,6 +89,7 @@ export async function marcarPerdido(leadId: string, motivo: string): Promise<R> 
 }
 
 const esquemaEdicion = z.object({
+  tipo: z.enum(TIPOS_LEAD).optional(),
   nombre: z.string().trim().min(2).max(120), telefono: opc(30), correo: correoOpc, ciudad: opc(80), interes: opc(120),
   valorEstimado: valor, responsableId: opc(80), proximoContacto: fecha,
 });
@@ -97,8 +99,11 @@ export async function actualizarLead(leadId: string, entrada: z.input<typeof esq
   const p = esquemaEdicion.safeParse(entrada);
   if (!p.success) return { error: p.error.issues[0]?.message ?? "Datos inválidos" };
   if (!(await responsableValido(ctx.organizationId, p.data.responsableId))) return { error: "Responsable inválido" };
-  const { count } = await prisma.lead.updateMany({ where: { id: leadId, organizationId: ctx.organizationId }, data: p.data });
-  if (!count) return { error: "Lead no encontrado" };
+  // Un lead que ya es paciente no puede pasar a doctor.
+  const { count } = await prisma.lead.updateMany({ where: { id: leadId, organizationId: ctx.organizationId, ...(p.data.tipo === "DOCTOR" ? { pacienteId: null } : {}) }, data: p.data });
+  if (!count) return { error: p.data.tipo === "DOCTOR" ? "No se pudo guardar: un paciente no puede pasar a doctor" : "Lead no encontrado" };
+  // Las secuencias de lead están escritas para pacientes.
+  if (p.data.tipo === "DOCTOR") await cancelarInscripciones(prisma, { organizationId: ctx.organizationId, leadId, secuencia: { disparador: { in: ["LEAD_NUEVO", "LEAD_SIN_RESPUESTA"] } } }, "tipo_doctor");
   refrescar(leadId);
   return {};
 }
@@ -184,8 +189,11 @@ export async function fijarConsentimiento(leadId: string, otorgado: boolean): Pr
   return {};
 }
 
-const esquemaConversion = z.object({ tipoDocumento: esquemaTipoDocumento, numeroDocumento: esquemaNumeroDocumento });
-/** Convierte el lead en paciente reutilizando crearPacienteEnCentro (misma lógica de alta que /pacientes). Si ya existía, lo vincula. */
+const esquemaConversion = z.object({ tipoDocumento: esquemaTipoDocumento, numeroDocumento: esquemaNumeroDocumento, paraAgendar: z.boolean().default(false) });
+/**
+ * Convierte el lead en paciente reutilizando crearPacienteEnCentro (misma lógica de alta que /pacientes). Si ya existía, lo vincula.
+ * Con `paraAgendar` no lo gana ni detiene secuencias: de eso se encarga la cita.
+ */
 export async function convertirEnPaciente(leadId: string, entrada: z.input<typeof esquemaConversion>): Promise<R & { pacienteId?: string; vinculado?: boolean }> {
   const ctx = await exigirContexto(GESTION);
   await exigirModulo(ctx, "crm");
@@ -193,17 +201,21 @@ export async function convertirEnPaciente(leadId: string, entrada: z.input<typeo
   if (!p.success) return { error: p.error.issues[0]?.message ?? "Documento inválido" };
   const lead = await prisma.lead.findFirst({ where: { id: leadId, organizationId: ctx.organizationId } });
   if (!lead) return { error: "Lead no encontrado" };
+  if (lead.tipo === "DOCTOR") return { error: "Un doctor no se registra como paciente" };
   if (lead.pacienteId) return { error: "Este lead ya es paciente" };
-  const r = await crearPacienteEnCentro(ctx.organizationId, p.data, { nombre: lead.nombre, celular: lead.telefono, correo: lead.correo, notas: lead.interes ? `Interés al llegar como lead: ${lead.interes}` : null });
+  const { paraAgendar, ...documento } = p.data;
+  const r = await crearPacienteEnCentro(ctx.organizationId, documento, { nombre: lead.nombre, celular: lead.telefono, correo: lead.correo, notas: lead.interes ? `Interés al llegar como lead: ${lead.interes}` : null });
   const pacienteId = "existente" in r ? r.existente : r.creado.id;
   await prisma.$transaction(async (tx) => {
     // Lo que la persona ya había dicho sobre su contacto viaja con ella: consentimiento de mercadeo y «no contactar» (misma regla de pacientes).
     if (lead.noContactar) await tx.preferenciaContacto.upsert({ where: { pacienteId }, update: { noContactar: true }, create: { pacienteId, organizationId: ctx.organizationId, noContactar: true } });
     else if (lead.consentimientoMercadeo) await tx.autorizacion.create({ data: { organizationId: ctx.organizationId, pacienteId, tipo: "DATOS", finalidad: "mercadeo", otorgada: true, otorgadaEn: lead.consentimientoEn ?? new Date(), textoMostrado: "Consentimiento registrado cuando era lead", registradoPorId: ctx.usuario.id } });
     await tx.lead.update({ where: { id: leadId }, data: { pacienteId } });
-    await cambiarEtapaLead(tx, { organizationId: ctx.organizationId, leadId, etapa: "GANADO", autorId: ctx.usuario.id });
-    await cancelarInscripciones(tx, { organizationId: ctx.organizationId, leadId }, "convertido");
-    await tx.actividadLead.create({ data: { organizationId: ctx.organizationId, leadId, tipo: "NOTA", texto: "existente" in r ? "Vinculado a un paciente que ya existía" : "Convertido en paciente", autorId: ctx.usuario.id } });
+    if (!paraAgendar) {
+      await cambiarEtapaLead(tx, { organizationId: ctx.organizationId, leadId, etapa: "GANADO", autorId: ctx.usuario.id });
+      await cancelarInscripciones(tx, { organizationId: ctx.organizationId, leadId }, "convertido");
+    }
+    await tx.actividadLead.create({ data: { organizationId: ctx.organizationId, leadId, tipo: "NOTA", texto: "existente" in r ? "Vinculado a un paciente que ya existía" : paraAgendar ? "Registrado como paciente para agendar" : "Convertido en paciente", autorId: ctx.usuario.id } });
   });
   if (!("existente" in r)) await registrarEvento({ organizationId: ctx.organizationId, pacienteId, actorId: ctx.usuario.id, tipo: "paciente.creado", detalle: { origen: "crm" } });
   refrescar(leadId);

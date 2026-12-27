@@ -35,8 +35,8 @@ export type Modulo = (typeof MODULOS)[number];
 const SIN_MODULOS: Record<TipoCentro, readonly Modulo[]> = {
   // Radiología: flujo completo; sin laboratorio protésico.
   // Sin historia clínica odontológica (evolucion): usa RegistroToma y el evolutivo de imágenes.
-  CENTRO_RADIOLOGICO: ["laboratorio", "valoraciones", "crm", "evolucion", "planes"],
-  // (valoración virtual y CRM de pacientes son de odontología; el radiológico retiene doctores con seguimiento-doctores)
+  CENTRO_RADIOLOGICO: ["laboratorio", "valoraciones", "evolucion", "planes"],
+  // (la valoración virtual es de odontología; el CRM sí lo usa, con leads de pacientes y de doctores)
   // Odontología: sin ingesta ni seguimiento de doctores remitentes; convenios sí (EPS, prepagadas, pólizas).
   CENTRO_ODONTOLOGICO: ["seguimiento-doctores", "ingesta"],
   CLINICA_ODONTOLOGICA: ["seguimiento-doctores", "ingesta"],

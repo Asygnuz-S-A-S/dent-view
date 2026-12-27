@@ -19,6 +19,8 @@ describe("esCruceDeCitas", () => {
 describe("esConflictoDeEscritura", () => {
   it("reconoce P2034 (deadlock entre dos altas simultáneas) y nada más", () => {
     expect(esConflictoDeEscritura({ code: "P2034", meta: { driverAdapterError: { name: "DriverAdapterError" } } })).toBe(true);
+    expect(esConflictoDeEscritura({ code: "P2010", meta: { code: "40P01", message: "deadlock detected" } })).toBe(true);
+    expect(esConflictoDeEscritura({ code: "P2010", meta: { code: "23505" } })).toBe(false);
     expect(esConflictoDeEscritura({ code: "P2039" })).toBe(false);
     expect(esConflictoDeEscritura(null)).toBe(false);
   });

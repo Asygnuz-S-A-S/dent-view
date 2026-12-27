@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ACCIONES, DISPARADORES, ETAPAS, ETIQUETA_ACCION, ETIQUETA_ETAPA, ETIQUETA_ORIGEN, INFO_DISPARADOR, ORIGENES, type Accion, type Disparador, type Etapa } from "@/lib/crm";
+import { ACCIONES, ETAPAS, ETIQUETA_ACCION, ETIQUETA_ETAPA, ETIQUETA_ORIGEN, INFO_DISPARADOR, ORIGENES, type Accion, type Disparador, type Etapa } from "@/lib/crm";
 import { SelectNativo } from "./comun";
 
 export type PasoEditor = { esperaDias: number; esperaHoras: number; accion: Accion; asunto: string; cuerpo: string; etapaDestino: Etapa; tareaTitulo: string };
@@ -24,7 +24,7 @@ const Campo = ({ id, etiqueta, children, ayuda }: { id: string; etiqueta: string
   <div className="grid gap-1.5"><Label htmlFor={id}>{etiqueta}</Label>{children}{ayuda && <p className="text-xs text-muted-foreground">{ayuda}</p>}</div>
 );
 
-export function EditorSecuencia({ id, inicial }: { id: string | null; inicial: EstadoEditor }) {
+export function EditorSecuencia({ id, inicial, disparadores }: { id: string | null; inicial: EstadoEditor; disparadores: Disparador[] }) {
   const router = useRouter();
   const [s, setS] = useState(inicial);
   const [pendiente, iniciar] = useTransition();
@@ -52,7 +52,7 @@ export function EditorSecuencia({ id, inicial }: { id: string | null; inicial: E
       <section className="grid gap-4 rounded-lg border bg-card p-4 sm:grid-cols-2" aria-label="Datos de la secuencia">
         <Campo id="sec-nombre" etiqueta="Nombre"><Input id="sec-nombre" value={s.nombre} onChange={(e) => setS({ ...s, nombre: e.target.value })} maxLength={80} /></Campo>
         <Campo id="sec-disparador" etiqueta="¿Cuándo se inscribe a alguien?" ayuda={info.ayuda}>
-          <SelectNativo id="sec-disparador" value={s.disparador} onChange={(e) => setS({ ...s, disparador: e.target.value as Disparador })}>{DISPARADORES.map((d) => <option key={d} value={d}>{INFO_DISPARADOR[d].texto}</option>)}</SelectNativo>
+          <SelectNativo id="sec-disparador" value={s.disparador} onChange={(e) => setS({ ...s, disparador: e.target.value as Disparador })}>{[...new Set([...disparadores, inicial.disparador])].map((d) => <option key={d} value={d}>{INFO_DISPARADOR[d].texto}</option>)}</SelectNativo>
         </Campo>
         {info.umbral && <Campo id="sec-dias" etiqueta={info.umbral}><Input id="sec-dias" inputMode="numeric" value={s.diasInactividad} onChange={(e) => setS({ ...s, diasInactividad: e.target.value.replace(/\D/g, "") })} /></Campo>}
         <div className="sm:col-span-2"><Campo id="sec-desc" etiqueta="Descripción (opcional)"><Input id="sec-desc" value={s.descripcion} onChange={(e) => setS({ ...s, descripcion: e.target.value })} maxLength={300} /></Campo></div>

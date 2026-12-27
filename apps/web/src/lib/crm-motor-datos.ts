@@ -4,7 +4,7 @@
 import { prisma, type Prisma } from "@dent-view/db";
 import { conectores } from "./conectores";
 import { secretoCifrado } from "./cifrado";
-import { coincideFiltro, esCierre, ETIQUETA_ETAPA, leerFiltro, type Disparador, type Etapa } from "./crm";
+import { coincideFiltro, esCierre, esCitaActiva, ETAPAS_ABIERTAS, etapaSegunCitas, ETIQUETA_ETAPA, leerFiltro, type Disparador, type Etapa } from "./crm";
 import { firmarBaja, urlBaja } from "./crm-baja";
 import {
   claveLead, claveManual, clavePacienteAnio, clavePacienteOrden, clavePacienteTratamiento, clavePacienteValoracion, configEnvioDeEntorno, decidirCorreo, esCumpleanosHoy,
@@ -12,6 +12,7 @@ import {
 } from "./crm-motor";
 import { marcaDeCentro } from "./correo/marca";
 import type { Marca } from "./correo/plantilla";
+import { TIPO_POR_DEFECTO } from "./tipo-centro";
 
 type Db = Prisma.TransactionClient | typeof prisma;
 const DIA = 86_400_000;
@@ -66,6 +67,8 @@ export async function evaluarCorreo(db: Db, e: { organizationId: string; dispara
 }
 
 // ---- Cancelaciones y cambio de etapa ----
+const TAREA_REAGENDAR = { titulo: "Reagendar cita", automatica: true, estado: "PENDIENTE" } as const;
+const cerrarReagendar = (db: Db, where: Prisma.TareaCRMWhereInput) => db.tareaCRM.updateMany({ where: { ...where, ...TAREA_REAGENDAR }, data: { estado: "HECHA", completadaEn: new Date() } });
 export const cancelarInscripciones = (db: Db, where: Prisma.InscripcionSecuenciaWhereInput, motivo: string) =>
   db.inscripcionSecuencia.updateMany({ where: { ...where, estado: "ACTIVA" }, data: { estado: "CANCELADA", finalizadoEn: new Date(), motivoFin: motivo } });
 
@@ -91,7 +94,79 @@ export async function cambiarEtapaLead(db: Db, p: { organizationId: string; lead
     if (m) porMotivo.set(m, [...(porMotivo.get(m) ?? []), i.id]);
   }
   for (const [m, ids] of porMotivo) await cancelarInscripciones(db, { id: { in: ids } }, m);
+  if (esCierre(p.etapa)) await cerrarReagendar(db, { organizationId: p.organizationId, leadId: lead.id });
   return actualizado;
+}
+
+// ---- La etapa sigue a las citas ----
+/** Guardar o cambiar una cita puede esperar el bloqueo de procesarInscripcion mientras envía un correo (hasta 30 s). */
+export const TX_CITA = { timeout: 35_000 };
+/** Autor de un cambio de etapa hecho por una cita sin usuario (API, conciliación): distingue esos cambios de los de secuencias y cotizaciones. */
+const AUTOR_CITA = "cita";
+const faltoACita = (estado: string | undefined) => estado === "NO_ASISTIO" || estado === "CANCELADA";
+
+async function recalcularLead(tx: Prisma.TransactionClient, organizationId: string, leadId: string, actorId: string | null) {
+  // Bloqueo de fila: dos citas del mismo lead no calculan sobre una foto vieja. NO KEY para no chocar con el candado
+  // que la llave foránea de Cita.leadId ya tomó (con FOR UPDATE dos altas del mismo lead se bloquean entre sí).
+  await tx.$queryRaw`SELECT id FROM "Lead" WHERE id = ${leadId} AND "organizationId" = ${organizationId} FOR NO KEY UPDATE`;
+  const lead = await tx.lead.findFirst({ where: { id: leadId, organizationId } });
+  if (!lead) return null;
+  const [citas, ultimo, config] = await Promise.all([
+    tx.cita.findMany({ where: { organizationId, leadId }, select: { estado: true } }),
+    tx.actividadLead.findFirst({ where: { organizationId, leadId, tipo: "CAMBIO_ETAPA" }, orderBy: { creadoEn: "desc" }, select: { automatica: true, autorId: true } }),
+    tx.configCentro.findUnique({ where: { organizationId }, select: { tipoCentro: true } }),
+  ]);
+  const estados = citas.map((c) => c.estado);
+  const etapa = etapaSegunCitas({ etapa: lead.etapa, estados, radiologia: (config?.tipoCentro ?? TIPO_POR_DEFECTO) === "CENTRO_RADIOLOGICO", porCita: !!ultimo?.automatica && !!ultimo.autorId });
+  if (etapa !== lead.etapa) await cambiarEtapaLead(tx, { organizationId, leadId, etapa, automatica: true, autorId: actorId ?? AUTOR_CITA });
+  return { lead, etapa, activa: estados.some(esCitaActiva) };
+}
+
+/**
+ * Se llama dentro de la transacción que escribe la cita: la enlaza con el lead abierto de su paciente, recalcula la etapa
+ * y mantiene una sola tarea «Reagendar cita».
+ */
+export async function sincronizarLeadConCita(tx: Prisma.TransactionClient, p: { organizationId: string; citaId: string; actorId: string | null; estadoAnterior?: string }) {
+  const { organizationId } = p;
+  const cita = await tx.cita.findFirst({ where: { id: p.citaId, organizationId }, select: { id: true, pacienteId: true, leadId: true, fin: true, estado: true } });
+  if (!cita) return;
+  let leadId = cita.leadId;
+  if (leadId && !(cita.pacienteId && (await tx.lead.findFirst({ where: { id: leadId, organizationId, pacienteId: cita.pacienteId }, select: { id: true } })))) leadId = null;
+  if (!leadId && cita.pacienteId) {
+    const abierto = await tx.lead.findFirst({
+      where: { organizationId, pacienteId: cita.pacienteId, tipo: "PACIENTE", etapa: { in: [...ETAPAS_ABIERTAS] }, creadoEn: { lt: cita.fin } },
+      orderBy: { creadoEn: "desc" }, select: { id: true },
+    });
+    leadId = abierto?.id ?? null;
+  }
+  if (leadId !== cita.leadId) {
+    await tx.cita.update({ where: { id: cita.id }, data: { leadId } });
+    if (cita.leadId) await recalcularLead(tx, organizationId, cita.leadId, p.actorId);
+  }
+  if (!leadId) return;
+  const r = await recalcularLead(tx, organizationId, leadId, p.actorId);
+  if (!r) return;
+  // Con una cita nueva o atendida ya no hay nada que reagendar, ni en este lead ni en otro del mismo paciente.
+  if (r.activa || (cita.estado === "ATENDIDA" && p.estadoAnterior !== "ATENDIDA")) await cerrarReagendar(tx, { organizationId, lead: { is: { pacienteId: cita.pacienteId } } });
+  else if (faltoACita(cita.estado) && !faltoACita(p.estadoAnterior) && (ETAPAS_ABIERTAS as readonly string[]).includes(r.etapa) && !r.lead.noContactar && !(await tx.tareaCRM.findFirst({ where: { organizationId, leadId, ...TAREA_REAGENDAR }, select: { id: true } }))) {
+    await tx.tareaCRM.create({ data: { organizationId, leadId, ...TAREA_REAGENDAR, vence: new Date(), asignadoId: r.lead.responsableId } });
+  }
+}
+
+/** Red de seguridad del cron: enlaza las citas recientes o futuras que se crearon sin pasar por la agenda (p. ej. importadas). */
+export async function conciliarCitasDeLeads(ahora = new Date(), organizationId: string | null = null) {
+  const citas = await prisma.$queryRaw<{ id: string; organizationId: string }[]>`
+    SELECT c.id, c."organizationId" FROM "Cita" c
+    WHERE c."leadId" IS NULL AND c.inicio >= ${new Date(ahora.getTime() - 7 * DIA)} AND (${organizationId}::text IS NULL OR c."organizationId" = ${organizationId})
+      AND EXISTS (SELECT 1 FROM "Lead" l WHERE l."organizationId" = c."organizationId" AND l."pacienteId" = c."pacienteId"
+        AND l.tipo = 'PACIENTE' AND l.etapa NOT IN ('GANADO', 'PERDIDO') AND (l."creadoEn" AT TIME ZONE 'UTC') < c.fin)
+    ORDER BY c.inicio LIMIT ${LIMITE_LOTE}`;
+  let errores = 0;
+  for (const c of citas) {
+    try { await prisma.$transaction((tx) => sincronizarLeadConCita(tx, { organizationId: c.organizationId, citaId: c.id, actorId: null }), TX_CITA); }
+    catch (e) { errores++; console.error("crm: error al conciliar la cita", c.id, e instanceof Error ? e.message : e); }
+  }
+  return { revisadas: citas.length, errores };
 }
 
 // ---- Detección de disparos ----
@@ -109,7 +184,7 @@ async function candidatosDe(db: Db, org: string, s: SecuenciaConPasos, ahora: Da
     case "LEAD_SIN_RESPUESTA": {
       const dias = s.diasInactividad ?? 3;
       const leads = await db.lead.findMany({
-        where: { organizationId: org, etapa: "NUEVO", noContactar: false, creadoEn: s.disparador === "LEAD_NUEVO" ? { gte: hace(30) } : { gte: hace(90), lte: hace(dias) } },
+        where: { organizationId: org, tipo: "PACIENTE", etapa: "NUEVO", noContactar: false, creadoEn: s.disparador === "LEAD_NUEVO" ? { gte: hace(30) } : { gte: hace(90), lte: hace(dias) } },
         select: { id: true, origen: true, interes: true }, orderBy: { creadoEn: "asc" }, take: LIMITE_LOTE,
       });
       return leads.filter((l) => coincideFiltro(filtro, l)).map((l) => ({ clave: claveLead(l.id), leadId: l.id }));

@@ -82,12 +82,12 @@ test("especialista odontológico: agenda de hoy sin clic y accesos en 1 clic", a
   });
 });
 
-test("especialista radiológico: sin planes, valoraciones, CRM, laboratorio ni seguimiento de doctores en ningún lado", async ({ browser }) => {
+test("especialista radiológico: sin planes, valoraciones, laboratorio ni seguimiento de doctores en ningún lado", async ({ browser }) => {
   await con(browser, sesiones.especialista!, async (c) => {
     const page = await c.newPage();
     await page.goto("/inicio");
     await expect(page.getByRole("heading", { name: "Tu agenda de hoy" })).toBeVisible();
-    for (const h of ["/planes", "/valoraciones", "/crm", "/laboratorio", "/seguimiento-doctores"]) await expect(page.locator(`a[href^="${h}"]`), h).toHaveCount(0);
+    for (const h of ["/planes", "/valoraciones", "/laboratorio", "/seguimiento-doctores"]) await expect(page.locator(`a[href^="${h}"]`), h).toHaveCount(0);
   });
 });
 

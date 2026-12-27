@@ -8,13 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { MAX_BYTES_CSV, MAX_FILAS_CSV, ORIGENES, ETIQUETA_ORIGEN } from "@/lib/crm";
+import { MAX_BYTES_CSV, MAX_FILAS_CSV, ORIGENES, ETIQUETA_ORIGEN, ETIQUETA_TIPO_LEAD, TIPOS_LEAD, type TipoLead } from "@/lib/crm";
 import { SelectNativo, useAccion } from "./comun";
 
 export type Responsable = { id: string; nombre: string };
-const VACIO = { nombre: "", telefono: "", correo: "", ciudad: "", interes: "", origen: "OTRO", valorEstimado: "", responsableId: "", consentimientoMercadeo: false };
+const VACIO = { tipo: "PACIENTE", nombre: "", telefono: "", correo: "", ciudad: "", interes: "", origen: "OTRO", valorEstimado: "", responsableId: "", consentimientoMercadeo: false };
 
-export function AltaLead({ responsables }: { responsables: Responsable[] }) {
+export function AltaLead({ responsables, conTipo }: { responsables: Responsable[]; conTipo: boolean }) {
   const [abierto, setAbierto] = useState(false);
   const [f, setF] = useState(VACIO);
   const { pendiente, ejecutar } = useAccion(() => { setAbierto(false); setF(VACIO); });
@@ -24,7 +24,8 @@ export function AltaLead({ responsables }: { responsables: Responsable[] }) {
       <DialogTrigger asChild><Button><Plus /> Nuevo lead</Button></DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>Nuevo lead</DialogTitle><DialogDescription>Una persona interesada que aún no es paciente. Se necesita al menos un teléfono o un correo.</DialogDescription></DialogHeader>
-        <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); ejecutar(() => crearLead({ ...f, origen: f.origen as (typeof ORIGENES)[number], valorEstimado: f.valorEstimado || null }), "Lead creado"); }}>
+        <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); ejecutar(() => crearLead({ ...f, tipo: f.tipo as TipoLead, origen: f.origen as (typeof ORIGENES)[number], valorEstimado: f.valorEstimado || null }), "Lead creado"); }}>
+          {conTipo && <div className="grid gap-1.5"><Label htmlFor="lead-tipo">¿Quién es?</Label><SelectNativo {...campo("tipo")} className="max-md:h-11">{TIPOS_LEAD.map((t) => <option key={t} value={t}>{ETIQUETA_TIPO_LEAD[t]}</option>)}</SelectNativo></div>}
           <div className="grid gap-1.5"><Label htmlFor="lead-nombre">Nombre</Label><Input {...campo("nombre")} required maxLength={120} /></div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="grid gap-1.5"><Label htmlFor="lead-telefono">Teléfono</Label><Input {...campo("telefono")} inputMode="tel" maxLength={30} /></div>

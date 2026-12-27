@@ -6,19 +6,22 @@ import { EncabezadoPagina } from "@/components/comunes/encabezado-pagina";
 import { EstadoVacio } from "@/components/comunes/estado-vacio";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ETIQUETA_DISPARADOR, PLANTILLAS_SECUENCIA } from "@/lib/crm";
+import { disparadoresDe, ETIQUETA_DISPARADOR, PLANTILLAS_SECUENCIA } from "@/lib/crm";
 import { estadisticasSecuencias } from "@/lib/crm-datos";
 import { GESTION } from "@/lib/roles";
 import { exigirContexto } from "@/lib/sesion";
+import { tipoDeCentro } from "@/lib/tipo-centro-servidor";
 
 export const dynamic = "force-dynamic";
 
 export default async function Secuencias() {
   const ctx = await exigirContexto(GESTION);
-  const [secuencias, stats] = await Promise.all([
+  const [secuencias, stats, tipo] = await Promise.all([
     prisma.secuenciaCRM.findMany({ where: { organizationId: ctx.organizationId }, orderBy: { creadoEn: "desc" }, include: { _count: { select: { pasos: true } } } }),
     estadisticasSecuencias(ctx.organizationId),
+    tipoDeCentro(ctx.organizationId),
   ]);
+  const disparadores = disparadoresDe(tipo);
   return (
     <div className="space-y-8">
       <EncabezadoPagina
@@ -54,7 +57,7 @@ export default async function Secuencias() {
       <section aria-labelledby="plantillas" className="space-y-3">
         <div><h2 id="plantillas" className="text-lg font-semibold">Plantillas predefinidas</h2><p className="text-sm text-muted-foreground">Se instalan inactivas con un clic; puedes editarlas antes de activarlas. Los textos no incluyen datos clínicos.</p></div>
         <ul className="grid gap-3 md:grid-cols-2">
-          {PLANTILLAS_SECUENCIA.map((p) => (
+          {PLANTILLAS_SECUENCIA.filter((p) => disparadores.includes(p.disparador)).map((p) => (
             <li key={p.clave} className="flex items-start justify-between gap-3 rounded-lg border p-4">
               <div className="min-w-0 space-y-1"><p className="font-medium">{p.nombre}</p><p className="text-sm text-pretty text-muted-foreground">{p.descripcion}</p><p className="text-xs text-muted-foreground">{ETIQUETA_DISPARADOR[p.disparador]} · {p.pasos.length} pasos</p></div>
               <InstalarPlantilla clave={p.clave} nombre={p.nombre} />

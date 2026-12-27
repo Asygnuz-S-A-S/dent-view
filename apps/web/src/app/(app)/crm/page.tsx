@@ -38,7 +38,7 @@ export default async function PanelCrm({ searchParams }: { searchParams: Promise
 
   return (
     <div className="space-y-6">
-      <EncabezadoPagina titulo="CRM" descripcion="Seguimiento de leads, valoraciones y pacientes: qué entra, qué avanza y a quién falta contactar." acciones={
+      <EncabezadoPagina titulo="CRM" descripcion="Seguimiento de leads, citas y pacientes: qué entra, qué avanza y a quién falta contactar." acciones={
         <FiltrosUrl filtros={[{ tipo: "select", clave: "dias", etiqueta: "Periodo", todos: "Últimos 30 días", opciones: PERIODOS.filter((x) => x !== 30).map((x) => ({ valor: String(x), texto: `Últimos ${x} días` })) }]} />
       } />
 
@@ -55,7 +55,7 @@ export default async function PanelCrm({ searchParams }: { searchParams: Promise
         <div className="grid gap-4 xl:grid-cols-2">
           <TarjetaGrafica
             className="relative overflow-hidden" /* la tabla sr-only (absoluta) desbordaba el ancho en móvil */
-            titulo={total ? `Llegaron ${total} leads en ${dias} días y ${p.convertidos} ya son pacientes` : `No llegaron leads nuevos en ${dias} días`}
+            titulo={total ? `Llegaron ${total} leads en ${dias} días y ${p.convertidos} ya están ganados` : `No llegaron leads nuevos en ${dias} días`}
             cifra={total} delta={<Delta actual={p.nuevos} anterior={p.nuevosAnterior} />}
             subtitulo="Leads nuevos del periodo y hasta dónde avanzaron"
             vacio={total ? undefined : "No hay leads creados en este periodo. Prueba con un periodo más largo."}
@@ -69,12 +69,12 @@ export default async function PanelCrm({ searchParams }: { searchParams: Promise
 
           <TarjetaGrafica
             className="relative overflow-hidden" /* la tabla sr-only (absoluta) desbordaba el ancho en móvil */
-            titulo={mejor ? `${etiquetaOrigen(mejor.origen)} es el origen que mejor convierte: ${mejor.tasa}% se volvió paciente` : "Todavía ningún origen ha producido pacientes"}
+            titulo={mejor ? `${etiquetaOrigen(mejor.origen)} es el origen que mejor convierte: ${mejor.tasa}% quedó ganado` : "Todavía ningún origen tiene leads ganados"}
             cifra={`${p.tasa}%`} delta={<Delta actual={p.tasa} anterior={p.tasaAnterior} />}
-            subtitulo="Tasa de conversión de lead a paciente"
+            subtitulo="Tasa de leads ganados"
             vacio={p.origenes.length ? undefined : "Sin leads en el periodo."}
-            comoSeCalcula="de los leads creados en el periodo, los que ya fueron convertidos en paciente, agrupados por origen. Un origen con pocos leads puede variar mucho."
-            tabla={{ columnas: ["Origen", "Leads", "Pacientes", "Conversión"], filas: p.origenes.map((o) => [etiquetaOrigen(o.origen), o.total, o.convertidos, `${o.tasa}%`]) }}
+            comoSeCalcula="de los leads creados en el periodo, los que están en «Ganado», agrupados por origen. Un origen con pocos leads puede variar mucho."
+            tabla={{ columnas: ["Origen", "Leads", "Ganados", "Conversión"], filas: p.origenes.map((o) => [etiquetaOrigen(o.origen), o.total, o.convertidos, `${o.tasa}%`]) }}
           >
             <ul className="space-y-2.5">
               {p.origenes.map((o) => <Barra key={o.origen} etiqueta={etiquetaOrigen(o.origen)} valor={o.total} max={maxOrigen} texto={`${o.convertidos} de ${o.total}`} sub={`${o.tasa}%`} />)}

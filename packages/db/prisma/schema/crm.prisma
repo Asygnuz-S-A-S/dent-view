@@ -12,6 +12,11 @@ enum EtapaLead {
   PERDIDO
 }
 
+enum TipoLead {
+  PACIENTE
+  DOCTOR
+}
+
 enum TipoActividad {
   NOTA
   LLAMADA
@@ -67,6 +72,7 @@ model Lead {
   id                     String                 @id @default(cuid())
   organizationId         String
   organization           Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  tipo                   TipoLead               @default(PACIENTE)
   nombre                 String
   telefono               String?
   correo                 String?
@@ -93,6 +99,7 @@ model Lead {
   valoraciones           Valoracion[]
   inscripciones          InscripcionSecuencia[]
   reservasPublicas       ReservaPublica[]
+  citas                  Cita[]
 
   @@index([organizationId, etapa])
   @@index([organizationId, responsableId])

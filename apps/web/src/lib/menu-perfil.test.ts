@@ -37,10 +37,11 @@ describe("menuPerfil: matriz rol x tipo de centro", () => {
     expect(p.slice(0, 4)).toEqual(["/inicio", "/agenda", "/pacientes", "/planes"]);
   });
 
-  it("especialista radiológico: sin planes, valoraciones, CRM ni laboratorio ni en Más", () => {
+  it("especialista radiológico: con CRM; sin planes, valoraciones ni laboratorio ni en Más", () => {
     const { principales, mas } = menuPerfil("especialista", "CENTRO_RADIOLOGICO");
     const m = modulos([...principales, ...mas]);
-    for (const x of ["planes", "valoraciones", "crm", "laboratorio"]) expect(m).not.toContain(x);
+    for (const x of ["planes", "valoraciones", "laboratorio"]) expect(m).not.toContain(x);
+    expect(m).toContain("crm");
   });
 
   it("laboratorio dental: sin agenda, estudios, informes, planes ni cargar; laboratorio es principal", () => {

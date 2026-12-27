@@ -188,22 +188,22 @@ test.describe("B) login", () => {
 // ============================================================================================================
 // C) MENU Y MODULOS POR TIPO
 // ============================================================================================================
-const RADIO_SI = ["Seguimiento de doctores", "Doctores remitentes", "Equipos conectados", "Convenios y tarifas"];
-const RADIO_NO = ["Valoraciones virtuales", "CRM", "Laboratorio", "Odontólogos"];
+const RADIO_SI = ["Seguimiento de doctores", "Doctores remitentes", "Equipos conectados", "Convenios y tarifas", "CRM"];
+const RADIO_NO = ["Valoraciones virtuales", "Laboratorio", "Odontólogos"];
 const ODONTO_SI = ["Valoraciones virtuales", "CRM", "Laboratorio", "Odontólogos"];
 const ODONTO_NO = ["Seguimiento de doctores", "Convenios y tarifas", "Equipos conectados", "Doctores remitentes"];
 const ADMIN_NO = ["Catálogo y precios", "Convenios y tarifas", "Usuarios del centro", "Reportes", "Salas y ajustes"];
 const RUTAS_ADMIN = ["/catalogo", "/convenios", "/usuarios", "/reportes", "/ajustes"];
 const CASOS_MENU: { clave: Clave; si: string[]; no: string[]; bloqueadas: string[] }[] = [
-  { clave: "LUMIA_ADMIN", si: RADIO_SI, no: RADIO_NO, bloqueadas: ["/crm", "/valoraciones", "/laboratorio"] },
-  { clave: "RADIA_ADMIN", si: RADIO_SI, no: RADIO_NO, bloqueadas: ["/crm", "/valoraciones", "/laboratorio"] },
+  { clave: "LUMIA_ADMIN", si: RADIO_SI, no: RADIO_NO, bloqueadas: ["/valoraciones", "/laboratorio"] },
+  { clave: "RADIA_ADMIN", si: RADIO_SI, no: RADIO_NO, bloqueadas: ["/valoraciones", "/laboratorio"] },
   { clave: "LUMIAODONTO_ADMIN", si: ODONTO_SI, no: ODONTO_NO, bloqueadas: ["/seguimiento-doctores", "/convenios", "/ingesta"] },
   { clave: "AURORA_ADMIN", si: ODONTO_SI, no: ODONTO_NO, bloqueadas: ["/seguimiento-doctores", "/convenios", "/ingesta"] },
   { clave: "ALEJANDRO_ADMIN", si: ["Valoraciones virtuales", "CRM", "Laboratorio", "Facturación"], no: [...ODONTO_NO, "Usuarios del centro", "Cartera", "Reportes"], bloqueadas: ["/seguimiento-doctores", "/convenios", "/ingesta", "/usuarios", "/cartera", "/reportes"] },
-  { clave: "RADIA_RECEPCION", si: ["Seguimiento de doctores", "Doctores remitentes", "Facturación", "Cartera"], no: [...ADMIN_NO, ...RADIO_NO], bloqueadas: [...RUTAS_ADMIN, "/crm", "/valoraciones"] },
+  { clave: "RADIA_RECEPCION", si: ["Seguimiento de doctores", "Doctores remitentes", "Facturación", "Cartera", "CRM"], no: [...ADMIN_NO, ...RADIO_NO], bloqueadas: [...RUTAS_ADMIN, "/valoraciones"] },
   { clave: "LUMIAODONTO_RECEPCION", si: ODONTO_SI, no: [...ADMIN_NO, ...ODONTO_NO], bloqueadas: [...RUTAS_ADMIN, "/seguimiento-doctores", "/ingesta"] },
   { clave: "AURORA_RECEPCION", si: ODONTO_SI, no: [...ADMIN_NO, ...ODONTO_NO], bloqueadas: [...RUTAS_ADMIN, "/seguimiento-doctores", "/ingesta"] },
-  { clave: "RADIA_RADIOLOGO", si: ["Inicio", "Pacientes", "Órdenes", "Agenda", "Estudios", "Informes", "Seguimiento"], no: [...ADMIN_NO, "Facturación", "Cartera", "Doctores remitentes", "Seguimiento de doctores"], bloqueadas: [...RUTAS_ADMIN, "/facturacion", "/cartera", "/doctores"] },
+  { clave: "RADIA_RADIOLOGO", si: ["Inicio", "Pacientes", "Órdenes", "Agenda", "Estudios", "Informes", "Seguimiento", "CRM"], no: [...ADMIN_NO, "Facturación", "Cartera", "Doctores remitentes", "Seguimiento de doctores"], bloqueadas: [...RUTAS_ADMIN, "/facturacion", "/cartera", "/doctores"] },
   { clave: "AURORA_PAULA", si: ["Valoraciones virtuales", "CRM", "Laboratorio", "Agenda"], no: [...ADMIN_NO, "Facturación", "Cartera", "Odontólogos"], bloqueadas: [...RUTAS_ADMIN, "/facturacion", "/cartera"] },
   { clave: "AURORA_CAMILO", si: ["Valoraciones virtuales", "CRM", "Laboratorio", "Agenda"], no: [...ADMIN_NO, "Facturación", "Cartera", "Odontólogos"], bloqueadas: [...RUTAS_ADMIN, "/facturacion", "/cartera"] },
 ];

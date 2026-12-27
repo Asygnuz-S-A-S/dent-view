@@ -1,15 +1,38 @@
 // CRM: constantes, etiquetas y lógica pura (sin I/O) compartida por páginas, acciones y pruebas.
 // Los valores de los enums reflejan packages/db/prisma/schema/crm.prisma.
+import { moduloHabilitado, type Modulo, type TipoCentro } from "./tipo-centro";
 
 export const ETAPAS = ["NUEVO", "CONTACTADO", "VALORACION_AGENDADA", "VALORACION_REALIZADA", "PROPUESTA", "GANADO", "PERDIDO"] as const;
 export type Etapa = (typeof ETAPAS)[number];
 export const ETIQUETA_ETAPA: Record<Etapa, string> = {
-  NUEVO: "Nuevo", CONTACTADO: "Contactado", VALORACION_AGENDADA: "Valoración agendada", VALORACION_REALIZADA: "Valoración realizada",
+  NUEVO: "Nuevo", CONTACTADO: "Contactado", VALORACION_AGENDADA: "Cita agendada", VALORACION_REALIZADA: "Cita atendida",
   PROPUESTA: "Propuesta", GANADO: "Ganado", PERDIDO: "Perdido",
 };
 export const ETAPAS_ABIERTAS: readonly Etapa[] = ["NUEVO", "CONTACTADO", "VALORACION_AGENDADA", "VALORACION_REALIZADA", "PROPUESTA"];
 export const esEtapa = (v: unknown): v is Etapa => ETAPAS.includes(v as Etapa);
 export const esCierre = (e: Etapa) => e === "GANADO" || e === "PERDIDO";
+
+export const TIPOS_LEAD = ["PACIENTE", "DOCTOR"] as const;
+export type TipoLead = (typeof TIPOS_LEAD)[number];
+export const ETIQUETA_TIPO_LEAD: Record<TipoLead, string> = { PACIENTE: "Paciente", DOCTOR: "Doctor" };
+
+// ---- La etapa sigue a las citas ----
+export const CITA_ACTIVA = ["PROGRAMADA", "CONFIRMADA", "LLEGO", "EN_ATENCION"] as const;
+export const esCitaActiva = (estado: string) => (CITA_ACTIVA as readonly string[]).includes(estado);
+/**
+ * Etapa que le corresponde a un lead según TODAS sus citas; devuelve la actual si no hay que moverlo. PERDIDO nunca cambia.
+ * `porCita`: la etapa actual la puso una cita, así que una corrección puede devolverla desde «atendida» o «ganado».
+ */
+export function etapaSegunCitas({ etapa, estados, radiologia, porCita }: { etapa: Etapa; estados: readonly string[]; radiologia: boolean; porCita: boolean }): Etapa {
+  if (etapa === "PERDIDO") return etapa;
+  if (estados.includes("ATENDIDA")) {
+    const desde: readonly Etapa[] = radiologia ? ETAPAS_ABIERTAS : ["NUEVO", "CONTACTADO", "VALORACION_AGENDADA"];
+    return desde.includes(etapa) ? (radiologia ? "GANADO" : "VALORACION_REALIZADA") : etapa;
+  }
+  const deshacible = porCita && (etapa === "VALORACION_REALIZADA" || etapa === "GANADO");
+  if (estados.some(esCitaActiva)) return etapa === "NUEVO" || etapa === "CONTACTADO" || deshacible ? "VALORACION_AGENDADA" : etapa;
+  return etapa === "VALORACION_AGENDADA" || deshacible ? "CONTACTADO" : etapa;
+}
 
 export const ORIGENES = ["WEB", "REFERIDO", "REDES", "LLAMADA", "WHATSAPP", "DOCTOR", "VALORACION_VIRTUAL", "OTRO"] as const;
 export type Origen = (typeof ORIGENES)[number];
@@ -41,6 +64,10 @@ export const INFO_DISPARADOR: Record<Disparador, { texto: string; ayuda: string;
 };
 export const ETIQUETA_DISPARADOR = Object.fromEntries(DISPARADORES.map((d) => [d, INFO_DISPARADOR[d].texto])) as Record<Disparador, string>;
 export const esDisparador = (v: unknown): v is Disparador => DISPARADORES.includes(v as Disparador);
+
+// Disparadores que dependen de un módulo que no todos los tipos de centro tienen.
+const MODULO_DISPARADOR: Partial<Record<Disparador, Modulo>> = { VALORACION_COMPLETADA: "valoraciones", TRATAMIENTO_TERMINADO: "planes" };
+export const disparadoresDe = (tipo: TipoCentro): Disparador[] => DISPARADORES.filter((d) => !MODULO_DISPARADOR[d] || moduloHabilitado(tipo, MODULO_DISPARADOR[d]));
 
 export const ACCIONES = ["CORREO", "TAREA", "CAMBIAR_ETAPA", "FINALIZAR"] as const;
 export type Accion = (typeof ACCIONES)[number];
