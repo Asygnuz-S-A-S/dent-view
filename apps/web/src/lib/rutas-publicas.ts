@@ -1,10 +1,12 @@
+import { rutaSolucion, SOLUCIONES } from "./soluciones";
+
 // PÁGINAS indexables: las comparten robots.txt y sitemap.xml. Todo lo demás es privado (noindex por defecto en el layout raíz).
 // /privacidad se rastrea (para que Google lea su noindex) pero no se lista en el sitemap hasta tener los datos del responsable.
-export const RUTAS_PUBLICAS = ["/", "/demo"] as const;
+export const RUTAS_PUBLICAS = ["/", "/demo", ...SOLUCIONES.map(rutaSolucion)] as const;
 export const RUTAS_RASTREABLES = [...RUTAS_PUBLICAS, "/privacidad"] as const;
 
 // RECURSOS estáticos que el rastreador debe poder leer para renderizar la landing y su og.png (no son páginas).
-export const RECURSOS_ESTATICOS = ["/_next/static/", "/marca/", "/favicon.ico", "/favicon.svg", "/apple-touch-icon.png", "/site.webmanifest"] as const;
+export const RECURSOS_ESTATICOS = ["/_next/static/", "/marca/", "/favicon.ico", "/favicon.svg", "/apple-touch-icon.png", "/site.webmanifest", "/llms.txt"] as const;
 
 /** Dominio vigente (el mismo que usa Better Auth), sin barra final. */
 export const urlSitio = () => (process.env.BETTER_AUTH_URL ?? "http://localhost:3000").replace(/\/+$/, "");

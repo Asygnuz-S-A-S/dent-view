@@ -1,21 +1,24 @@
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { prisma } from "@dent-view/db";
 import { AppSidebar } from "@/components/app-sidebar";
 import { GuardaModulo } from "@/components/comunes/guarda-modulo";
+import { AccionesRapidas } from "@/components/comunes/acciones-rapidas";
+import { CampanaAvisos, ProveedorAvisos } from "@/components/comunes/avisos";
 import { BuscadorGlobal } from "@/components/comunes/buscador-global";
 import { MenuUsuario } from "@/components/comunes/menu-usuario";
 import { RutaNavegacion } from "@/components/comunes/ruta-navegacion";
 import { AvisoInvitaciones } from "@/components/invitaciones/aviso-invitaciones";
 import { BannerSuplantacion } from "@/components/plataforma/banner-suplantacion";
-import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { auth } from "@/lib/auth";
+import { cargarAvisos } from "@/lib/avisos";
 import { ETIQUETA_ROL } from "@/lib/invitaciones";
 import { cssMarca } from "@/lib/marca";
-import { contextoActivo, obtenerSesion, sesionDeCentroSuspendido } from "@/lib/sesion";
+import { contextoActivo, obtenerSesion, sesionDeCentroSuspendido, faltaBienvenida } from "@/lib/sesion";
 import { versionApp } from "@/lib/version";
+import { puedeAbrir } from "@/lib/menu-perfil";
 import { rutaBloqueada } from "@/lib/tipo-centro";
 import { tipoDeCentro } from "@/lib/tipo-centro-servidor";
 
@@ -44,10 +47,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       })
     : [];
 
+  const conCampana = !!ctx && (["/agenda", "/crm"] as const).some((h) => puedeAbrir(ctx.rol, tipo, h));
+  // El layout se pinta aunque la página redirija a /bienvenida: sin completar el ingreso no viaja ningún nombre.
+  const avisos = ctx && conCampana && !faltaBienvenida(ctx) ? await cargarAvisos(ctx, tipo) : { contadores: {}, avisos: [] };
+  const menuAbierto = (await cookies()).get("sidebar_state")?.value !== "false";
+
   return (
     <TooltipProvider>
     {css && <style dangerouslySetInnerHTML={{ __html: css }} />}
-    <SidebarProvider className="fondo-app">
+    <ProveedorAvisos key={ctx?.organizationId ?? ""} inicial={avisos} activo={conCampana}>
+    <SidebarProvider defaultOpen={menuAbierto} className="fondo-app">
       <AppSidebar
         orgs={orgs.map((o) => ({ id: o.id, name: o.name }))}
         activa={ctx?.organizationId ?? ""}
@@ -62,28 +71,30 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         {invitaciones.length > 0 && (
           <AvisoInvitaciones invitaciones={invitaciones.map((i) => ({ id: i.id, centro: i.organization.name, rol: ETIQUETA_ROL[i.role ?? ""] ?? "miembro" }))} />
         )}
-        <header className="encabezado-anclado sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 vidrio vidrio-barra px-4">
-          <SidebarTrigger className="-ml-1" />
-          <Separator orientation="vertical" className="mr-2 max-md:hidden data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
+        <header className="encabezado-anclado vidrio vidrio-barra barra-flotante @container/barra sticky top-2 z-10 mx-2 mt-2 flex h-15 shrink-0 items-center gap-2 rounded-[1.875rem] px-2 shadow-sm md:mx-4">
+          <SidebarTrigger className="md:hidden" />
           {/* En móvil, el logo del centro (data URL validado al guardarlo); sin logo, su nombre. En escritorio ya está en el menú. */}
           {marca?.logo ? (
             // eslint-disable-next-line @next/next/no-img-element -- logo del centro como data URL
-            <img src={marca.logo} alt={marca.nombre || activa?.name || "Centro"} className="h-8 max-w-40 min-w-0 object-contain md:hidden" />
+            <img src={marca.logo} alt={marca.nombre || activa?.name || "Centro"} className="h-8 max-w-28 min-w-0 object-contain md:hidden" />
           ) : (
             <span className="truncate text-base font-semibold text-sidebar-primary md:hidden">{marca?.nombre || activa?.name || "Plataforma"}</span>
           )}
-          <RutaNavegacion tipo={tipo} />
-          <div className="ml-auto flex shrink-0 items-center gap-2">
+          {ctx && <AccionesRapidas rol={ctx.rol} tipo={tipo} />}
+          <div className="ml-auto flex shrink-0 items-center gap-1.5">
             {ctx && <BuscadorGlobal rol={ctx.rol} tipo={tipo} />}
+            {conCampana && <CampanaAvisos />}
             <MenuUsuario nombre={sesion!.user.name} correo={sesion!.user.email} />
           </div>
         </header>
         {/* SidebarInset ya es el <main> de la página: aquí solo un div (BUG-01). */}
-        <div id="contenido" className="mx-auto w-full max-w-[96rem] min-w-0 flex-1 px-4 py-6 md:px-8 md:py-8">
+        <div className="mx-auto w-full max-w-[96rem] px-4 md:px-6 md:pt-5 empty:hidden"><RutaNavegacion tipo={tipo} /></div>
+        <div id="contenido" className="mx-auto w-full max-w-[96rem] min-w-0 flex-1 px-4 py-6 md:px-6 md:pt-2 md:pb-8">
           {tipo ? <GuardaModulo tipo={tipo}>{children}</GuardaModulo> : children}
         </div>
       </SidebarInset>
     </SidebarProvider>
+    </ProveedorAvisos>
     </TooltipProvider>
   );
 }

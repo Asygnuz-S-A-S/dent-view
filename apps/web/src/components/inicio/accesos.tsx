@@ -7,7 +7,7 @@ export type Acceso = { href: string; label: string; icon: LucideIcon };
 export function Accesos({ titulo, accesos }: { titulo: string; accesos: Acceso[] }) {
   if (!accesos.length) return null;
   return (
-    <section aria-label={titulo} className="rounded-2xl bg-card p-2 shadow-xs">
+    <section aria-label={titulo} className="rounded-3xl bg-card p-2 shadow-xs">
       <h2 className="px-3 pt-2 pb-1 text-sm font-medium text-muted-foreground">{titulo}</h2>
       <ul className="divide-y">
         {accesos.map(({ href, label, icon: Icono }) => (

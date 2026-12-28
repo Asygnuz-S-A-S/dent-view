@@ -31,7 +31,7 @@ test.beforeAll(({ baseURL }) => { base = baseURL!; });
 test("recepción crea un paciente desde /inicio con solo los obligatorios, en un panel lateral", async ({ browser }) => {
   const { ctx, page } = await comoQa(browser, "recepcion");
   await page.goto("/inicio");
-  await page.getByRole("button", { name: "Nuevo paciente" }).click();
+  await page.getByRole("button", { name: "Crear paciente" }).click();
   const dlg = page.getByRole("dialog", { name: "Nuevo paciente" });
   await expect(dlg).toHaveAttribute("data-side", "right");
   await expect(dlg.locator("details")).not.toHaveAttribute("open");
@@ -56,7 +56,7 @@ test("recepción crea un paciente desde /inicio con solo los obligatorios, en un
 test("cerrar el panel con datos escritos pide confirmación y el foco vuelve al botón", async ({ browser }) => {
   const { ctx, page } = await comoQa(browser, "recepcion");
   await page.goto("/inicio");
-  const abrir = page.getByRole("button", { name: "Nuevo paciente" });
+  const abrir = page.getByRole("button", { name: "Crear paciente" });
   await abrir.click();
   const dlg = page.getByRole("dialog", { name: "Nuevo paciente" });
   await dlg.getByLabel("Nombre completo").fill("QA Borrador");
@@ -76,7 +76,7 @@ test("cerrar el panel con datos escritos pide confirmación y el foco vuelve al 
 test("un error de validación se anuncia con aria-invalid y aria-describedby", async ({ browser }) => {
   const { ctx, page } = await comoQa(browser, "recepcion");
   await page.goto("/inicio");
-  await page.getByRole("button", { name: "Nuevo paciente" }).click();
+  await page.getByRole("button", { name: "Crear paciente" }).click();
   const dlg = page.getByRole("dialog", { name: "Nuevo paciente" });
   await dlg.getByLabel("Número de documento").fill(`37${S}9`);
   await dlg.getByLabel("Nombre completo").fill("Al");
@@ -248,7 +248,7 @@ test("cita: el foco vuelve al disparador, el combobox conserva el foco, Más dat
 test("paciente: Cancelar con datos pide confirmación", async ({ browser }) => {
   const { ctx, page } = await comoQa(browser, "recepcion");
   await page.goto("/inicio");
-  const abrir = page.getByRole("button", { name: "Nuevo paciente" });
+  const abrir = page.getByRole("button", { name: "Crear paciente" });
   await abrir.click();
   const dlg = page.getByRole("dialog", { name: "Nuevo paciente" });
   await dlg.getByLabel("Nombre completo").fill("QA Borrador");

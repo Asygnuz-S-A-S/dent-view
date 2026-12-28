@@ -1,15 +1,17 @@
 "use client";
 
-import { CalendarIcon, CalendarPlus, ChevronDown, ChevronLeft, ChevronRight, TriangleAlert } from "lucide-react";
+import { CalendarIcon, CalendarPlus, ChevronDown, ChevronLeft, ChevronRight, TriangleAlert, UserCheck } from "lucide-react";
 import { es } from "date-fns/locale";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { guardarCita, marcarLlegada } from "@/app/(app)/agenda/actions";
+import { PasosCita } from "@/components/agenda/pasos-cita";
 import { PacienteCombobox, type PacienteOpcion } from "@/components/ordenes/paciente-combobox";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
+import { Deslizante } from "@/components/comunes/deslizante";
 import { ConfirmarAccion } from "@/components/comunes/confirmar-accion";
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -20,8 +22,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
-  COLOR_ESTADO_CITA, COLORES_SALA, DURACIONES, ESTADOS_CITA, ETIQUETA_ESTADO_CITA, FIN_DIA_MIN, horaTexto,
-  INICIO_DIA_MIN, PASO_MIN, primeraFranjaLibre, type EstadoCita,
+  claseCita, COLORES_SALA, DURACIONES, ESTADOS_CITA, ETIQUETA_ESTADO_CITA, FIN_DIA_MIN, horaTexto,
+  INICIO_DIA_MIN, PASO_MIN, primeraFranjaLibre, semanaDe, TONO_SALA, type EstadoCita,
 } from "@/lib/agenda";
 import { fechaLargaDeIso } from "@/lib/fechas";
 import { numeroOrden } from "@/lib/ordenes";
@@ -41,11 +43,13 @@ const ALTO = 28; // px por franja de 15 min
 const FRANJAS = Array.from({ length: (FIN_DIA_MIN - INICIO_DIA_MIN) / PASO_MIN }, (_, i) => INICIO_DIA_MIN + i * PASO_MIN);
 const sumarDias = (f: string, n: number) => new Date(Date.parse(`${f}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
-export function AgendaDia({ fecha, hoy, salas: todasSalas, salaFiltro, citas, pacientes, ordenes, alertasPacientes, ordenInicial, pacienteInicial, nuevaInicial, puedeOrdenar }: {
+export function AgendaDia({ fecha, hoy, salas: todasSalas, salaFiltro, citas, pacientes, ordenes, alertasPacientes, ordenInicial, pacienteInicial, nuevaInicial, puedeOrdenar, diasConCitas }: {
   fecha: string; hoy: string; salas: Sala[]; salaFiltro: string; citas: Cita[]; pacientes: PacienteOpcion[]; ordenes: OrdenOpcion[];
   alertasPacientes: Record<string, string>; ordenInicial: string | null; pacienteInicial: string | null;
   /** `?nueva=1`: abre «Nueva cita» en la primera franja libre con el buscador de paciente listo. */
   nuevaInicial: boolean; puedeOrdenar: boolean;
+  /** Días de la semana visible que tienen citas (punto en la tira de la semana). */
+  diasConCitas: string[];
 }) {
   const router = useRouter();
   // El filtro `?sala=` solo recorta las columnas; el diálogo de cita sigue ofreciendo todas las salas.
@@ -87,6 +91,12 @@ export function AgendaDia({ fecha, hoy, salas: todasSalas, salaFiltro, citas, pa
     router.replace(`/agenda?fecha=${fecha}${sufijo}`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nuevaInicial]);
+  // Panel lateral (pantallas anchas): la cita elegida o, si no, la próxima sin cerrar. En las demás, tocar una cita abre su edición.
+  const [elegida, setElegida] = useState<string | null>(null);
+  const visibles = citas.filter((c) => salas.some((s) => s.id === c.salaId));
+  const cita = visibles.find((c) => c.id === elegida) ?? visibles.toSorted((a, b) => a.inicioMin - b.inicioMin).find((c) => c.pacienteId && !["ATENDIDA", "NO_ASISTIO", "CANCELADA"].includes(c.estado));
+  const editar = (c: Cita, el: HTMLElement) =>
+    abrirDesde({ id: c.id, salaId: c.salaId, inicioMin: c.inicioMin, pacienteId: c.pacienteId, ordenId: c.ordenId ?? "", duracion: c.duracion, notas: c.notas ?? "", estado: c.estado }, el);
   const [salaVista, setSalaVista] = useState(salas[0]?.id ?? ""); // en móvil se ve una sala a la vez
   const [llegando, iniciarLlegada] = useTransition();
   const llego = (id: string) =>
@@ -139,39 +149,44 @@ export function AgendaDia({ fecha, hoy, salas: todasSalas, salaFiltro, citas, pa
             />
           </PopoverContent>
         </Popover>
-        <Button ref={botonNueva} className="ml-auto" onClick={(e) => nuevaRapida(e.currentTarget)} disabled={salas.length === 0}><CalendarPlus /> Nueva cita</Button>
+        {/* En escritorio la acción principal ya está en la barra; esta agenda en el día que se está viendo. */}
+        <Button ref={botonNueva} variant="outline" className="ml-auto max-md:bg-primary max-md:text-primary-foreground dark:max-md:bg-primary" onClick={(e) => nuevaRapida(e.currentTarget)} disabled={salas.length === 0}><CalendarPlus /> Nueva cita</Button>
       </div>
 
       {salas.length === 0 ? (
         <EstadoVacio className="rounded-xl bg-card shadow-xs" titulo="No hay salas activas" descripcion="Un administrador puede crearlas en Salas y ajustes." />
       ) : (
-        <>
+        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="min-w-0 space-y-4">
         <div className="md:hidden">
           {salas.length <= 3 ? (
             // Control segmentado; con onValueChange se ignora el "vacío" para no quedarse sin sala.
             <ToggleGroup type="single" variant="outline" aria-label="Sala" value={salaVista} onValueChange={(v) => v && setSalaVista(v)} className="w-full" spacing={0}>
-              {salas.map((s) => <ToggleGroupItem key={s.id} value={s.id} className="flex-1">{s.nombre}</ToggleGroupItem>)}
+              {salas.map((s) => <ToggleGroupItem key={s.id} value={s.id} className="flex-1 max-md:h-11">{s.nombre}</ToggleGroupItem>)}
             </ToggleGroup>
           ) : (
             <>
               <Label htmlFor="sala-vista" className="sr-only">Sala</Label>
               <Select value={salaVista} onValueChange={setSalaVista}>
-                <SelectTrigger id="sala-vista" className="w-full"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="sala-vista" className="w-full rounded-3xl border-transparent shadow-xs"><SelectValue /></SelectTrigger>
                 <SelectContent>{salas.map((s) => <SelectItem key={s.id} value={s.id}>{s.nombre}</SelectItem>)}</SelectContent>
               </Select>
             </>
           )}
         </div>
         <TransicionFiltro>
-        <div className="max-h-[75svh] overflow-auto rounded-2xl bg-card shadow-xs transition-opacity aria-busy:opacity-60 aria-busy:delay-150" aria-busy={cargando}>
+        <div className="max-h-[75svh] overflow-auto rounded-3xl bg-card shadow-xs transition-opacity aria-busy:opacity-60 aria-busy:delay-150" aria-busy={cargando}>
           <div
             className="grid max-md:grid-cols-[3.5rem_1fr] md:min-w-[40rem] md:grid-cols-[3.5rem_repeat(var(--salas),minmax(10rem,1fr))]"
             style={{ "--salas": salas.length } as React.CSSProperties}
           >
             <div className="sticky top-0 z-20 border-b border-border/50 bg-card" />
             {salas.map((s) => (
-              <div key={s.id} className={cn("sticky top-0 z-20 flex items-center gap-2 border-b border-l border-border/50 bg-card px-3 py-3 text-sm font-semibold", s.id !== salaVista && "max-md:hidden")}>
-                <span className={cn("size-3 rounded-full", COLORES_SALA[s.color] ?? "bg-zinc-400")} aria-hidden /> {s.nombre}
+              <div key={s.id} className={cn("sticky top-0 z-20 border-b border-l border-border/50 bg-card text-sm font-semibold", s.id !== salaVista && "max-md:hidden")}>
+                {/* El velo va dentro de una celda opaca: las citas pasan por debajo al bajar. */}
+                <div className={cn("flex h-full items-center gap-2 px-3 py-3.5", TONO_SALA[s.color] ?? "tono tono-aqua")}>
+                  <span className={cn("size-2.5 rounded-full", COLORES_SALA[s.color] ?? "bg-zinc-400")} aria-hidden /> {s.nombre}
+                </div>
               </div>
             ))}
 
@@ -196,30 +211,31 @@ export function AgendaDia({ fecha, hoy, salas: todasSalas, salaFiltro, citas, pa
                   />
                 ))}
                 {citas.filter((c) => c.salaId === s.id).map((c) => {
-                  const pendienteLlegada = c.estado === "PROGRAMADA" || c.estado === "CONFIRMADA";
+                  const conLlegada = fecha === hoy && (c.estado === "PROGRAMADA" || c.estado === "CONFIRMADA");
                   return (
                     <div
                       key={c.id}
-                      className={cn("absolute inset-x-1 overflow-hidden rounded-xl text-xs shadow-xs", COLOR_ESTADO_CITA[c.estado as EstadoCita])}
+                      className={cn("surgir absolute inset-x-1.5 overflow-hidden rounded-2xl text-xs shadow-xs transition-shadow duration-200 hover:shadow-sm", claseCita(c.estado, s.color), c.id === cita?.id && "xl:ring-2 xl:ring-current")}
                       style={{ top: ((c.inicioMin - INICIO_DIA_MIN) / PASO_MIN) * ALTO + 1, height: (c.duracion / PASO_MIN) * ALTO - 2 }}
                     >
                       <button
                         type="button"
-                        onClick={(e) => abrirDesde({ id: c.id, salaId: c.salaId, inicioMin: c.inicioMin, pacienteId: c.pacienteId, ordenId: c.ordenId ?? "", duracion: c.duracion, notas: c.notas ?? "", estado: c.estado }, e.currentTarget)}
-                        className={cn("block size-full px-2 py-1 text-left", pendienteLlegada && "pr-14")}
+                        aria-pressed={c.id === cita?.id}
+                        onClick={(e) => (c.id !== cita?.id && window.matchMedia("(min-width: 80rem)").matches ? setElegida(c.id) : editar(c, e.currentTarget))}
+                        className={cn("flex size-full flex-col px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset", conLlegada && c.duracion < 45 && "pr-19")}
                       >
                         <div className="flex items-center gap-1 font-medium">
                           {c.alertas && <TriangleAlert className="size-3.5 shrink-0 text-red-600 dark:text-red-400" aria-hidden />}
                           <span className="truncate capitalize">{c.pacienteNombre.toLowerCase()}</span>
                         </div>
-                        <div className="truncate opacity-80">{horaTexto(c.inicioMin)} · {ETIQUETA_ESTADO_CITA[c.estado as EstadoCita]}</div>
+                        <div className="truncate">{horaTexto(c.inicioMin)} · {ETIQUETA_ESTADO_CITA[c.estado as EstadoCita]}</div>
                         {c.alertas && c.duracion < 45 && <span className="sr-only">Alerta: {c.alertas}</span>}
-                        {c.alertas && c.duracion >= 45 && <div className="truncate font-medium text-red-700 dark:text-red-300">{c.alertas}</div>}
-                        {c.servicios.length > 0 && c.duracion >= 45 && <div className="truncate opacity-80">{c.servicios.join(", ")}</div>}
+                        {c.alertas && c.duracion >= 45 && <div className={cn("truncate font-medium text-red-700 dark:text-red-300", conLlegada && "pr-16")}>{c.alertas}</div>}
+                        {c.servicios.length > 0 && c.duracion >= 45 && <div className={cn("truncate", conLlegada && "pr-16")}>{c.servicios.join(", ")}</div>}
                       </button>
-                      {pendienteLlegada && fecha === hoy && (
-                        <Button type="button" size="sm" variant="secondary" disabled={llegando} onClick={() => llego(c.id)} data-area-tactil className="absolute right-1 top-1 h-6 min-w-6 px-2 text-[11px] before:absolute before:-inset-x-2 before:-inset-y-1 max-md:before:-inset-y-2" aria-label={`Llegó: marcar llegada de ${c.pacienteNombre.toLowerCase()}`}>
-                          Llegó
+                      {conLlegada && (
+                        <Button type="button" size="sm" variant="secondary" disabled={llegando} onClick={() => llego(c.id)} data-area-tactil className={cn("absolute right-1.5 h-6 min-w-6 gap-1 bg-card px-2 text-[11px] text-foreground shadow-xs [&_svg]:size-3 before:absolute before:-inset-x-2 before:-inset-y-1 max-md:before:-inset-y-2", c.duracion < 45 ? "top-1" : "bottom-1.5")} aria-label={`Llegó: marcar llegada de ${c.pacienteNombre.toLowerCase()}`}>
+                          <UserCheck aria-hidden /> Llegó
                         </Button>
                       )}
                     </div>
@@ -233,7 +249,26 @@ export function AgendaDia({ fecha, hoy, salas: todasSalas, salaFiltro, citas, pa
           </div>
         </div>
         </TransicionFiltro>
-        </>
+        </div>
+        <aside aria-label="Semana y cita elegida" className="space-y-4 max-xl:hidden xl:sticky xl:top-20">
+          <Semana fecha={fecha} diasConCitas={diasConCitas} sufijo={sufijo} />
+          {cita ? (
+            <section key={cita.id} aria-labelledby="titulo-elegida" className="surgir rounded-3xl bg-card p-5 shadow-xs">
+              <h2 id="titulo-elegida" className="text-xl font-semibold tracking-tight break-words capitalize">{cita.pacienteNombre.toLowerCase()}</h2>
+              <p className="mt-1 text-sm text-muted-foreground tabular-nums">{horaTexto(cita.inicioMin)} – {horaTexto(cita.inicioMin + cita.duracion)} · {todasSalas.find((s) => s.id === cita.salaId)?.nombre}</p>
+              {cita.servicios.length > 0 && <p className="mt-2 text-sm">{cita.servicios.join(", ")}</p>}
+              {cita.alertas && <p className="mt-3 flex items-start gap-2 rounded-2xl bg-danger-soft p-3 text-sm text-danger-ink"><TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden /> <span><strong>Alerta:</strong> {cita.alertas}</span></p>}
+              <div className="my-4 grid grid-cols-2 gap-2">
+                {cita.pacienteId && <Button asChild variant="outline"><Link href={`/pacientes/${cita.pacienteId}`}>Abrir ficha</Link></Button>}
+                <Button variant="outline" onClick={(e) => editar(cita, e.currentTarget)}>Mover o editar</Button>
+              </div>
+              <PasosCita compacta cita={{ id: cita.id, estado: cita.estado, paciente: cita.pacienteNombre }} accionable={fecha <= hoy} alActuar={() => setElegida(cita.id)} />
+            </section>
+          ) : (
+            <EstadoVacio className="rounded-3xl bg-card shadow-xs" icono={CalendarIcon} titulo="Nada pendiente este día" descripcion="Toca una cita para ver sus datos aquí." />
+          )}
+        </aside>
+        </div>
       )}
 
       {borrador && (
@@ -250,6 +285,36 @@ export function AgendaDia({ fecha, hoy, salas: todasSalas, salaFiltro, citas, pa
         />
       )}
     </>
+  );
+}
+
+/** Tira de la semana: un toque para cambiar de día; el punto marca los que tienen citas. */
+function Semana({ fecha, diasConCitas, sufijo }: { fecha: string; diasConCitas: string[]; sufijo: string }) {
+  const dias = semanaDe(fecha);
+  const mes = new Intl.DateTimeFormat("es-CO", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${fecha}T00:00:00Z`));
+  const flecha = (n: number, texto: string, icono: React.ReactNode) => (
+    <Button asChild variant="ghost" size="icon" aria-label={texto}><Link href={`/agenda?fecha=${sumarDias(fecha, n)}${sufijo}`} transitionTypes={["filtro"]}>{icono}</Link></Button>
+  );
+  return (
+    <nav aria-label="Semana" className="rounded-3xl bg-card p-4 shadow-xs">
+      <div className="mb-2 flex items-center justify-between">
+        {flecha(-7, "Semana anterior", <ChevronLeft />)}
+        <p className="text-sm font-semibold first-letter:uppercase">{mes}</p>
+        {flecha(7, "Semana siguiente", <ChevronRight />)}
+      </div>
+      <div className="relative grid grid-cols-7">
+        <Deslizante />
+        {dias.map((d, i) => (
+          <Link key={d} href={`/agenda?fecha=${d}${sufijo}`} transitionTypes={["filtro"]} data-active={d === fecha} aria-current={d === fecha ? "date" : undefined}
+            className="relative flex flex-col items-center gap-0.5 rounded-3xl py-2 text-sm font-semibold tabular-nums outline-none transition-colors duration-200 hover:bg-foreground/6 focus-visible:ring-2 focus-visible:ring-ring data-active:bg-primary data-active:text-primary-foreground">
+            <span className="sr-only">{fechaLargaDeIso(d)}{diasConCitas.includes(d) && ", con citas"}</span>
+            <span className="text-xs font-normal opacity-75" aria-hidden>{"LMMJVSD"[i]}</span>
+            <span aria-hidden>{Number(d.slice(8))}</span>
+            <span className={cn("h-1 w-3 rounded-full bg-current", !diasConCitas.includes(d) && "opacity-0")} aria-hidden />
+          </Link>
+        ))}
+      </div>
+    </nav>
   );
 }
 

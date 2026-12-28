@@ -184,7 +184,7 @@ test.describe("destino (admin)", () => {
 
   test("5. crear la orden pone la remisión EN_PROCESO; reutilizar el remisionId falla sin segunda orden", async ({ page }) => {
     await page.goto(`/remisiones/${r1}`);
-    await page.getByRole("link", { name: "Crear orden" }).click();
+    await page.locator("#contenido").getByRole("link", { name: "Crear orden" }).click();
     await expect(page).toHaveURL(new RegExp(`/ordenes/nueva\\?paciente=${pacienteDestino}&remision=${r1}`));
     await page.getByRole("checkbox", { name: "Panorámica", exact: true }).check();
     await page.getByRole("button", { name: "Crear orden" }).click();

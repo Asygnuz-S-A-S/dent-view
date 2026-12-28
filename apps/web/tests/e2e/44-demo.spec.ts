@@ -198,7 +198,7 @@ test.describe("390 px", () => {
   });
 });
 
-const PESTANAS: [string, RegExp][] = [["Radiológico", /remitentes piden/], ["Clínica y consultorio", /Menos papeleo/], ["Odontólogo particular", /consultorio completo/], ["Laboratorio", /Cada trabajo a la vista/], ["Gerencia", /Ministerio/]];
+const PESTANAS: [string, RegExp][] = [["Radiológico", /remitentes piden/], ["Clínica y consultorio", /Menos papeleo/], ["Odontólogo particular", /consultorio completo/], ["Laboratorio", /Cada trabajo a la vista/], ["Gerencia", /RIPS, facturas y licencias/]];
 for (const ancho of [390, 768, 1024, 1280]) {
   test.describe(`${ancho} px: maquetación`, () => {
     test.use({ storageState: SIN_SESION, viewport: { width: ancho, height: 900 } });

@@ -1,5 +1,5 @@
 import { prisma } from "@dent-view/db";
-import { CalendarDays, CalendarPlus, CircleUser, Eye, FlaskConical, ListChecks, Receipt, Settings2, Stethoscope, Users, UserRound, UserRoundSearch, ChevronRight, ClipboardList, FileText, Inbox, Plus, ScanLine, Tags, Wallet, ChartColumn } from "lucide-react";
+import { CalendarDays, CircleUser, Eye, FlaskConical, ListChecks, Receipt, Settings2, Stethoscope, Users, UserRound, UserRoundSearch, ClipboardList, FileText, Inbox, ScanLine, Tags, Wallet, ChartColumn } from "lucide-react";
 import Link from "next/link";
 import { EncabezadoPagina } from "@/components/comunes/encabezado-pagina";
 import { EstadoVacio } from "@/components/comunes/estado-vacio";
@@ -7,12 +7,11 @@ import { BarrasLista } from "@/components/comunes/barras-lista";
 import { GraficoBarrasDia } from "@/components/comunes/grafico-barras-dia";
 import { Delta, TarjetaGrafica } from "@/components/comunes/tarjeta-grafica";
 import { fraseVariacion } from "@/components/comunes/variacion";
+import { AccionesMovil } from "@/components/comunes/acciones-rapidas";
 import { AvisoCumplimiento } from "@/components/cumplimiento/aviso-cumplimiento";
 import { Kpi } from "@/components/comunes/kpi";
-import { AgendaHoy } from "@/components/inicio/agenda-hoy";
 import { Accesos, type Acceso } from "@/components/inicio/accesos";
-import { NuevoPaciente } from "@/components/inicio/nuevo-paciente";
-import { SiguientePaciente } from "@/components/inicio/siguiente-paciente";
+import { TableroHoy, type CitaTablero } from "@/components/inicio/tablero-hoy";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
@@ -69,35 +68,20 @@ function Lista({ titulo, descripcion, filas, vacio }: {
   );
 }
 
-function OrdenesPorAgendar({ filas, verTodas }: { filas: { id: string; numero: number; creadoEn: Date; paciente: { nombre: string } }[]; verTodas: boolean }) {
-  return (
-    <Card className="lg:col-span-2">
-      <CardHeader className="flex flex-row items-start justify-between gap-2">
-        <div className="space-y-1.5">
-          <CardTitle>Órdenes por agendar</CardTitle>
-          <CardDescription>Las más antiguas primero</CardDescription>
-        </div>
-        {verTodas && <Button asChild size="sm" variant="ghost"><Link href="/ordenes?estado=POR_AGENDAR">Ver todas <ChevronRight /></Link></Button>}
-      </CardHeader>
-      <CardContent>
-        {filas.length === 0 ? (
-          <EstadoVacio icono={ClipboardList} titulo="Nada por agendar" descripcion="Las órdenes nuevas aparecen aquí hasta que tengan cita." className="py-6" />
-        ) : (
-          <ul className="divide-y">
-            {filas.map((o) => (
-              <li key={o.id}>
-                <Link href={`/ordenes/${o.id}`} className="flex min-h-11 items-center gap-3 rounded-md py-2.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring">
-                  <span className="w-12 shrink-0 font-medium tabular-nums">{numeroOrden(o.numero)}</span>
-                  <span className="min-w-0 flex-1 truncate capitalize">{o.paciente.nombre.toLowerCase()}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{fechaCorta(o.creadoEn)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </CardContent>
-    </Card>
-  );
+/** La cita que sigue: la primera del día que aún no se cierra. */
+const siguienteDe = (citas: { id: string; estado: string; paciente: unknown }[]) => citas.find((c) => c.paciente && !["ATENDIDA", "NO_ASISTIO"].includes(c.estado))?.id;
+const aTablero = (c: { id: string; inicio: Date; estado: string; profesionalId?: string | null; sala: { nombre: string }; paciente: { id: string; nombre: string } | null }): CitaTablero => ({
+  id: c.id, hora: horaTexto(utcABogota(c.inicio).minutos), estado: c.estado, sala: c.sala.nombre, paciente: c.paciente, sinProfesional: c.profesionalId === null,
+});
+const filaPorAgendar = (o: { id: string; numero: number; creadoEn: Date; paciente: { nombre: string } }) =>
+  ({ id: o.id, href: `/ordenes/${o.id}`, numero: `Orden ${numeroOrden(o.numero)}`, nombre: o.paciente.nombre, detalle: fechaCorta(o.creadoEn) });
+/** Cuentas con saldo, la mayor primero. M5: solo importes; nada de notas ni conceptos de la factura. */
+function porCobrarDe(facturas: { id: string; numero: number; total: number; paciente: { nombre: string } | null; pagos: { valor: number }[] }[]) {
+  const conSaldo = facturas.map((f) => ({ ...f, saldo: saldo(f.total, f.pagos) })).filter((f) => f.saldo > 0).sort((x, y) => y.saldo - x.saldo);
+  return {
+    total: conSaldo.length, suma: conSaldo.reduce((t, f) => t + f.saldo, 0),
+    filas: conSaldo.slice(0, 6).map((f) => ({ id: f.id, href: `/facturacion/${f.id}`, numero: `Cuenta n.º ${f.numero}`, nombre: f.paciente?.nombre ?? "Sin paciente", detalle: cop(f.saldo) })),
+  };
 }
 
 export default async function Inicio() {
@@ -139,16 +123,16 @@ export default async function Inicio() {
     const filasEstudios = estudios.map((e) => ({ nombre: ESTADOS_ESTUDIO[e.estado], valor: String(e._count), n: e._count, href: abre("/estudios") ? `/estudios?estado=${e.estado}` : undefined }));
     return (
       <div className="space-y-6">
-        <EncabezadoPagina portada
+        <EncabezadoPagina
           titulo={saludo(ctx.usuario.name, ahora)}
           descripcion={`${fechaLarga(ahora)}. El avance de tus órdenes y estudios.`}
           acciones={<>
             {abre("/estudios") && <Button asChild variant="outline"><Link href="/estudios"><ScanLine /> Mis estudios</Link></Button>}
-            <Button asChild><Link href="/ordenes/nueva"><Plus /> Nueva orden</Link></Button>
+            <AccionesMovil rol={ctx.rol} tipo={tipo} />
           </>}
         />
         {publicados && (
-          <section aria-labelledby="titulo-publicados" className="rounded-2xl bg-card p-4 shadow-xs sm:p-5">
+          <section aria-labelledby="titulo-publicados" className="rounded-3xl bg-card p-4 shadow-xs sm:p-5">
             <h2 id="titulo-publicados" className="mb-3 text-lg font-semibold tracking-tight">Tus estudios listos</h2>
             {publicados.length === 0 ? (
               <EstadoVacio icono={ScanLine} titulo="Aún no tienes estudios listos" className="py-6" />
@@ -192,7 +176,7 @@ export default async function Inicio() {
     const cuenta = new Map(porEstado.map((e) => [e.estado, e._count]));
     return (
       <div className="space-y-8">
-        <EncabezadoPagina portada titulo={saludo(ctx.usuario.name, ahora)} descripcion={`${fechaLarga(ahora)}. Tus trabajos por estado.`} acciones={abre("/laboratorio") && <Button asChild><Link href="/laboratorio">Ver trabajos</Link></Button>} />
+        <EncabezadoPagina titulo={saludo(ctx.usuario.name, ahora)} descripcion={`${fechaLarga(ahora)}. Tus trabajos por estado.`} acciones={abre("/laboratorio") && <Button asChild><Link href="/laboratorio">Ver trabajos</Link></Button>} />
         {cumplimiento && <AvisoCumplimiento items={cumplimiento} />}
         <section aria-label="Trabajos por estado" className="grid grid-cols-2 gap-4 lg:grid-cols-5">
           {ESTADOS_LAB.map((e) => (
@@ -240,36 +224,28 @@ export default async function Inicio() {
     // M5: solo importes; nada de notas ni conceptos de la factura.
     prisma.factura.findMany({
       where: { organizationId: org, estado: "ABIERTA", fecha: { gte: hoy } },
-      select: { total: true, pagos: { where: { anuladoEn: null }, select: { valor: true } } },
+      select: { id: true, numero: true, total: true, paciente: { select: { nombre: true } }, pagos: { where: { anuladoEn: null }, select: { valor: true } } },
     }),
     prisma.orden.count({ where: sinAgendar }),
   ]) : [null, null, null, 0];
 
   if (recepcionCitas && recepcionOrdenes && recepcionFacturas) {
-    const porCobrar = recepcionFacturas.map((f) => saldo(f.total, f.pagos)).filter((v) => v > 0);
+    const cobros = porCobrarDe(recepcionFacturas);
     const llegadas = recepcionCitas.filter((c) => ["PROGRAMADA", "CONFIRMADA"].includes(c.estado)).length;
     return (
-      <div className="space-y-6 sm:space-y-8">
-        <EncabezadoPagina portada
-          titulo={saludo(ctx.usuario.name, ahora)}
-          descripcion={`${fechaLarga(ahora)}. Llegadas, órdenes y cobros de hoy.`}
-          acciones={<>
-            <NuevoPaciente />
-            {abre("/agenda") && <Button asChild variant="outline"><Link href="/agenda?nueva=1"><CalendarPlus /> Nueva cita</Link></Button>}
-            <Button asChild><Link href="/ordenes/nueva"><Plus /> Nueva orden</Link></Button>
-          </>}
-        />
-        <div className="grid gap-4 lg:grid-cols-5">
-          <div className="min-w-0 lg:col-span-3">
-            <AgendaHoy titulo="Agenda de hoy" citas={recepcionCitas} llegada enlacePaciente={abre("/pacientes")} hrefAgenda={abre("/agenda") ? "/agenda" : undefined} />
-          </div>
-          <OrdenesPorAgendar filas={recepcionOrdenes} verTodas={abre("/ordenes")} />
-        </div>
-        <section aria-label="Resumen de hoy" className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-          <Kpi titulo="Citas de hoy" valor={recepcionCitas.length} nota={recepcionCitas.length ? `${llegadas} por llegar` : "Sin citas"} href={abre("/agenda") ? "/agenda" : undefined} icono={CalendarDays} />
-          <Kpi titulo="Órdenes por agendar" valor={recepcionPorAgendar} nota={recepcionPorAgendar ? "Más antiguas primero" : "Nada por agendar"} href={abre("/ordenes") ? "/ordenes?estado=POR_AGENDAR" : undefined} icono={ClipboardList} />
-          <Kpi titulo="Por cobrar hoy" valor={cop(porCobrar.reduce((t, v) => t + v, 0))} nota={`${porCobrar.length} ${porCobrar.length === 1 ? "cuenta" : "cuentas"} con saldo`} href={abre("/cartera") ? "/cartera" : abre("/facturacion") ? "/facturacion" : undefined} icono={Receipt} className="col-span-2 lg:col-span-1" />
-        </section>
+      <div className="space-y-6">
+        <EncabezadoPagina titulo={saludo(ctx.usuario.name, ahora)} descripcion={`${fechaLarga(ahora)}. Llegadas, órdenes y cobros de hoy.`} acciones={<AccionesMovil rol={ctx.rol} tipo={tipo} />} />
+        <TableroHoy
+          titulo="Agenda de hoy" citas={recepcionCitas.map(aTablero)} siguienteId={siguienteDe(recepcionCitas)} llegada ficha={abre("/pacientes")} hrefAgenda={abre("/agenda") ? "/agenda" : undefined}
+          ordenes={{ filas: recepcionOrdenes.map(filaPorAgendar), total: recepcionPorAgendar, href: abre("/ordenes") ? "/ordenes?estado=POR_AGENDAR" : undefined }}
+          cobros={abre("/facturacion") ? { ...cobros, href: "/facturacion" } : undefined}
+        >
+          <section aria-label="Resumen de hoy" className="grid grid-cols-2 gap-4 xl:grid-cols-3">
+            <Kpi titulo="Citas de hoy" valor={recepcionCitas.length} nota={recepcionCitas.length ? `${llegadas} por llegar` : "Sin citas"} icono={CalendarDays} />
+            <Kpi titulo="Órdenes por agendar" valor={recepcionPorAgendar} nota={recepcionPorAgendar ? "Más antiguas primero" : "Nada por agendar"} icono={ClipboardList} tono="violet" />
+            <Kpi titulo="Por cobrar hoy" valor={cop(cobros.suma)} nota={`${cobros.total} ${cobros.total === 1 ? "cuenta" : "cuentas"} con saldo`} href={abre("/cartera") ? "/cartera" : undefined} icono={Receipt} tono="success" className="max-xl:col-span-2" />
+          </section>
+        </TableroHoy>
       </div>
     );
   }
@@ -285,32 +261,20 @@ export default async function Inicio() {
       abre("/informes") ? prisma.informe.count({ where: { organizationId: org, estado: "BORRADOR", vigente: true, OR: [{ creadoPorId: yo }, { firmanteId: yo }] } }) : 0,
       abre("/estudios") ? prisma.estudio.count({ where: { organizationId: org, estado: "POR_ASIGNAR" } }) : 0,
     ]);
-    const siguiente = citas.flatMap((c) => (c.paciente && !["ATENDIDA", "NO_ASISTIO"].includes(c.estado) ? [{ ...c, paciente: c.paciente }] : []))[0];
     const evoluciona = tipo !== "CENTRO_RADIOLOGICO" && moduloHabilitado(tipo, "evolucion");
-    const accion = siguiente && abre("/pacientes")
-      ? evoluciona
-        ? { href: `/pacientes/${siguiente.paciente.id}?tab=evolucion#secciones`, label: "Registrar evolución" }
-        : { href: `/pacientes/${siguiente.paciente.id}`, label: "Abrir ficha" }
-      : undefined;
     return (
-      <div className="space-y-8">
-        <EncabezadoPagina portada titulo={saludo(ctx.usuario.name, ahora)} descripcion={`${fechaLarga(ahora)}. Tu día de un vistazo.`} />
-        <SiguientePaciente cita={siguiente} accion={accion} hrefAgenda={abre("/agenda") ? "/agenda" : undefined} />
-        <div className="grid gap-4 lg:grid-cols-5">
-          <div className="min-w-0 lg:col-span-3">
-            <AgendaHoy titulo="Tu agenda de hoy" citas={citas} enlacePaciente={abre("/pacientes")} hrefAgenda={abre("/agenda") ? "/agenda" : undefined} />
-          </div>
-          <div className="min-w-0 space-y-4 lg:col-span-2">
-            <section aria-label="Pendientes" className="grid grid-cols-2 gap-4">
-              {abre("/informes") && <Kpi titulo="Informes en borrador" valor={borradores} nota={borradores ? "Por firmar" : "Nada pendiente"} href="/informes?estado=BORRADOR&mios=1" icono={FileText} />}
-              {abre("/estudios") && <Kpi titulo="Estudios sin paciente" valor={porAsignar} nota={porAsignar ? "Falta asignarlos" : "Todo al día"} href="/estudios?tab=por-asignar" icono={Inbox} />}
-            </section>
-            <Accesos titulo="Accesos" accesos={[
-              ...accesos([["/pacientes", "Pacientes", UserRound], ["/planes", "Planes de tratamiento", ListChecks]]),
-              { href: "/perfil", label: "Mi perfil", icon: CircleUser },
-            ]} />
-          </div>
-        </div>
+      <div className="space-y-6">
+        <EncabezadoPagina titulo={saludo(ctx.usuario.name, ahora)} descripcion={`${fechaLarga(ahora)}. Tu día de un vistazo.`} acciones={<AccionesMovil rol={ctx.rol} tipo={tipo} />} />
+        <TableroHoy titulo="Tu agenda de hoy" citas={citas.map(aTablero)} siguienteId={siguienteDe(citas)} ficha={abre("/pacientes")} evolucion={evoluciona} hrefAgenda={abre("/agenda") ? "/agenda" : undefined}>
+          <section aria-label="Pendientes" className="grid grid-cols-2 gap-4">
+            {abre("/informes") && <Kpi titulo="Informes en borrador" valor={borradores} nota={borradores ? "Por firmar" : "Nada pendiente"} href="/informes?estado=BORRADOR&mios=1" icono={FileText} tono="success" />}
+            {abre("/estudios") && <Kpi titulo="Estudios sin paciente" valor={porAsignar} nota={porAsignar ? "Falta asignarlos" : "Todo al día"} href="/estudios?tab=por-asignar" icono={Inbox} tono="violet" />}
+          </section>
+          <Accesos titulo="Accesos" accesos={[
+            ...accesos([["/pacientes", "Pacientes", UserRound], ["/planes", "Planes de tratamiento", ListChecks]]),
+            { href: "/perfil", label: "Mi perfil", icon: CircleUser },
+          ]} />
+        </TableroHoy>
       </div>
     );
   }
@@ -354,10 +318,10 @@ export default async function Inicio() {
   ]);
   const [pagosMes, abiertas] = await Promise.all([
     prisma.pago.aggregate({ _sum: { valor: true }, where: { anuladoEn: null, fecha: { gte: mes }, factura: { organizationId: org } } }),
-    prisma.factura.findMany({ where: { organizationId: org, estado: "ABIERTA" }, select: { total: true, pagos: { where: { anuladoEn: null }, select: { valor: true } } } }),
+    prisma.factura.findMany({ where: { organizationId: org, estado: "ABIERTA" }, select: { id: true, numero: true, total: true, paciente: { select: { nombre: true } }, pagos: { where: { anuladoEn: null }, select: { valor: true } } } }),
   ]);
   const ingresosMes = pagosMes._sum.valor ?? 0;
-  const cartera = abiertas.reduce((t, f) => t + Math.max(0, saldo(f.total, f.pagos)), 0);
+  const cobros = porCobrarDe(abiertas);
   const pendientesCitas = citasHoy.filter((c) => !["ATENDIDA", "NO_ASISTIO"].includes(c.estado)).length;
   const serie = serieDiaria(recientes.map((r) => r.creadoEn), 30, ahora);
   const suma = (xs: { total: number }[]) => xs.reduce((t, x) => t + x.total, 0);
@@ -380,40 +344,28 @@ export default async function Inicio() {
   });
 
   return (
-    <div className="space-y-8">
-      <EncabezadoPagina portada
-        titulo={saludo(ctx.usuario.name, ahora)}
-        descripcion={`${fechaLarga(ahora)}. Lo que tu centro tiene para hoy.`}
-        acciones={gestion && <>
-          <NuevoPaciente />
-          {abre("/agenda") && <Button asChild variant="outline"><Link href="/agenda?nueva=1"><CalendarPlus /> Nueva cita</Link></Button>}
-          <Button asChild><Link href="/ordenes/nueva"><Plus /> Nueva orden</Link></Button>
-        </>}
-      />
+    <div className="space-y-6">
+      <EncabezadoPagina titulo={saludo(ctx.usuario.name, ahora)} descripcion={`${fechaLarga(ahora)}. Lo que tu centro tiene para hoy.`} acciones={gestion && <AccionesMovil rol={ctx.rol} tipo={tipo} />} />
       {cumplimiento && <AvisoCumplimiento items={cumplimiento} />}
 
-      <section aria-label="Pendientes de hoy" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Kpi titulo="Citas de hoy" valor={citasHoy.length} nota={citasHoy.length ? `${pendientesCitas} por atender` : "Ver agenda"} href="/agenda" icono={CalendarDays} tono="info" />
-        {radiologico ? (
-          <Kpi titulo="Doctores sin envíos (60 días)" valor={inactivos.length} nota={inactivos.length ? "Más de 60 días sin remitir" : <span className="text-muted-foreground">Todos activos</span>} href="/seguimiento-doctores" icono={UserRoundSearch} tono="warning" />
-        ) : (
-          <Kpi titulo="Pacientes" valor={pacientes} nota={totalPorAgendar ? `${totalPorAgendar} órdenes por agendar` : "Ver pacientes"} href="/pacientes" icono={UserRound} />
-        )}
-        <Kpi titulo="Estudios sin paciente" valor={porAsignar} nota={porAsignar ? "Falta asignarlos" : "Todo al día"} href="/estudios?tab=por-asignar" icono={Inbox} tono="violet" />
-        <Kpi titulo="Informes en borrador" valor={borradores} nota={borradores ? "Por firmar" : "Nada pendiente"} href="/informes?estado=BORRADOR" icono={FileText} tono="success" />
-      </section>
-
-      <div className="grid gap-4 lg:grid-cols-5">
-        <div className="min-w-0 lg:col-span-3">
-          <AgendaHoy titulo="Agenda de hoy" descripcion={citasHoy.length ? `${citasHoy.length} ${citasHoy.length === 1 ? "cita" : "citas"} en todas las salas` : undefined} citas={citasHoy} enlacePaciente hrefAgenda="/agenda" />
-        </div>
-        <OrdenesPorAgendar filas={porAgendar} verTodas />
-      </div>
-
-      <section aria-label="Dinero" className="grid grid-cols-2 gap-4">
-        <Kpi titulo="Ingresos del mes" valor={cop(ingresosMes)} nota="Pagos recibidos" href={abre("/facturacion") ? "/facturacion" : undefined} icono={Receipt} tono="success" />
-        {abre("/cartera") && <Kpi titulo="Cartera" valor={cop(cartera)} nota="Saldo por cobrar" href="/cartera" icono={Wallet} tono="info" />}
-      </section>
+      <TableroHoy
+        titulo="Agenda de hoy" citas={citasHoy.map(aTablero)} siguienteId={siguienteDe(citasHoy)} ficha hrefAgenda="/agenda"
+        ordenes={{ filas: porAgendar.map(filaPorAgendar), total: totalPorAgendar, href: "/ordenes?estado=POR_AGENDAR" }}
+        cobros={abre("/facturacion") ? { ...cobros, href: "/facturacion" } : undefined}
+      >
+        <section aria-label="Resumen del centro" className="grid grid-cols-2 gap-4 xl:grid-cols-3">
+          <Kpi titulo="Ingresos del mes" valor={cop(ingresosMes)} nota="Pagos recibidos" icono={Receipt} tono="success" />
+          {abre("/cartera") && <Kpi titulo="Cartera" valor={cop(cobros.suma)} nota="Saldo por cobrar" href="/cartera" icono={Wallet} tono="info" />}
+          <Kpi titulo="Citas de hoy" valor={citasHoy.length} nota={citasHoy.length ? `${pendientesCitas} por atender` : "Sin citas"} icono={CalendarDays} />
+          {radiologico ? (
+            <Kpi titulo="Doctores sin envíos" valor={inactivos.length} nota={inactivos.length ? "Más de 60 días sin remitir" : <span className="text-muted-foreground">Todos activos (60 días)</span>} href="/seguimiento-doctores" icono={UserRoundSearch} tono="warning" />
+          ) : (
+            <Kpi titulo="Pacientes" valor={pacientes} nota="Ver pacientes" href="/pacientes" icono={UserRound} tono="warning" />
+          )}
+          <Kpi titulo="Estudios sin paciente" valor={porAsignar} nota={porAsignar ? "Falta asignarlos" : "Todo al día"} href="/estudios?tab=por-asignar" icono={Inbox} tono="violet" />
+          <Kpi titulo="Informes en borrador" valor={borradores} nota={borradores ? "Por firmar" : "Nada pendiente"} href="/informes?estado=BORRADOR" icono={FileText} />
+        </section>
+      </TableroHoy>
 
       <Accesos titulo="Gestión" accesos={accesos([["/usuarios", "Usuarios del centro", Users], ["/catalogo", "Catálogo y precios", Tags], ["/ajustes", "Salas y ajustes", Settings2], ["/reportes", "Reportes", ChartColumn]])} />
 

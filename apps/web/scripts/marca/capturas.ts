@@ -41,12 +41,24 @@ const diaConCitas = async (p: Page) => {
     const dia = new Date(Date.now() - 5 * 3_600_000 + i * 86_400_000).toISOString().slice(0, 10); // Bogotá = UTC-5
     await p.goto(`/agenda?fecha=${dia}`);
     await p.locator("button[aria-label^='Agendar en']").first().waitFor({ timeout: 15_000 });
-    const citas = p.locator("div.absolute.rounded-lg.text-xs");
+    const citas = p.locator("div.surgir.absolute.text-xs");
     const salas = await citas.evaluateAll((els) => new Set(els.map((e) => e.parentElement)).size);
     if ((await citas.count()) >= 4 && salas >= 2) return;
   }
   throw new Error("Lumia no tiene un día con >= 4 citas en >= 2 salas en los próximos 15 días");
 };
+// Tablero de Inicio (necesita citas de hoy en la demo): la primera imagen de la landing.
+const tablero = async (p: Page) => { await p.goto("/inicio"); await p.locator("#titulo-cita").waitFor({ timeout: 15_000 }); };
+// La captura es pública y los centros de la demo llevan nombres de negocios reales: en la imagen salen con nombre y logo ficticios.
+const FICTICIOS: [string, string][] = [["Lumia Imágenes Dentales", "Prisma Radiología Oral"], ["Radia Centro Radiológico", "Radiología Brisa"], ["Alejandro Restrepo Odontología", "Clínica Nogal"], ["Orion Laboratorio Dental", "Laboratorio Marfil"], ["Alejandro Restrepo", "Camilo Herrera"]];
+const anonimizar = (p: Page) => p.evaluate((pares) => {
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) for (const [real, ficticio] of pares) w.currentNode.nodeValue = w.currentNode.nodeValue!.replace(new RegExp(real, "gi"), ficticio);
+  const centro = pares.find(([, f]) => document.body.innerText.includes(f))?.[1] ?? "Mesial";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#0D1B26"/><text x="32" y="44" font-family="system-ui" font-size="34" font-weight="700" fill="#fff" text-anchor="middle">${centro.replace(/^(Clínica|Laboratorio|Radiología) /, "")[0]}</text></svg>`;
+  for (const img of document.querySelectorAll<HTMLImageElement>("[data-sidebar] img[src^='data:'], header img[src^='data:']")) img.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+  return document.body.innerText;
+}, FICTICIOS);
 // La panorámica sintética de la demo (PX): el CBCT sintético es de 96 px y no da una imagen reconocible. Se captura la pantalla completa del visor (barra de herramientas incluida).
 const arcada = async (p: Page) => {
   await p.goto("/estudios");
@@ -78,7 +90,7 @@ const escenas: Escena[] = [
     preparar: diaConCitas,
     // La rejilla baja hasta la mañana cargada (la portada muestra el inicio del día).
     region: async (p) => {
-      await p.locator("div.overflow-auto.rounded-xl").first().evaluate((r) => { r.scrollTop = 330; });
+      await p.locator("div.overflow-auto.rounded-3xl").first().evaluate((r) => { r.scrollTop = 330; });
       await p.waitForTimeout(300);
       return p.screenshot();
     },
@@ -96,7 +108,10 @@ const escenas: Escena[] = [
     id: "evolucion", centro: ALEJANDRO, correo: "admin@alejandro-restrepo.ejemplo.invalid", // el radiológico no tiene evolución (tipo-centro.ts)
     // Ficha de un paciente con una evolución firmada: solo la sección de evoluciones (la lista de /pacientes no la muestra).
     preparar: primeroQue("/pacientes", "/pacientes/", "/pacientes/nuevo", "?tab=evolucion", async (p) => (await p.locator('ol[aria-label="Evoluciones clínicas"] li').count()) > 0 && (await p.getByText(/Firmada con/).count()) > 0),
-    region: (p) => p.locator('section[aria-label="Evolución clínica del paciente"]').screenshot(),
+    region: async (p) => {
+      await p.addStyleTag({ content: "header.barra-flotante { display: none !important; }" }); // la barra flotante taparía la sección
+      return p.locator('section[aria-label="Evolución clínica del paciente"]').screenshot();
+    },
   },
   // El plan que se propone y se presenta al paciente es el presupuesto con sus fases (la lista /planes de la demo está vacía): uno aceptado.
   { id: "plan", centro: ALEJANDRO, correo: "admin@alejandro-restrepo.ejemplo.invalid", preparar: primeroQue("/presupuestos", "/presupuestos/", "/presupuestos/nuevo", "", async (p) => (await p.getByText(/Aceptad/).count()) > 0) },
@@ -112,8 +127,8 @@ const escenas: Escena[] = [
   // L5: trabajos del laboratorio por estado (inicio de Orion, sin montos): la usa /demo en la pestaña Laboratorio.
   { id: "laboratorio", centro: "Orion Laboratorio Dental", correo: "admin@orion-laboratorio.ejemplo.invalid", preparar: async (p) => { await p.goto("/inicio"); await p.getByText("Trabajos recientes").waitFor({ timeout: 15_000 }); } },
   { id: "visor-movil", centro: LUMIA, correo: "radiologo1@lumia.ejemplo.invalid", viewport: MOVIL, salida: [480, 1040], preparar: arcada },
-  { id: "portada", centro: LUMIA, correo: "recepcion@lumia.ejemplo.invalid", salida: [960, 600], maxBytes: 200 * 1024, preparar: diaConCitas },
-  { id: "portada-movil", centro: LUMIA, correo: "recepcion@lumia.ejemplo.invalid", viewport: MOVIL, salida: [480, 1040], maxBytes: 200 * 1024, preparar: diaConCitas },
+  { id: "portada", centro: LUMIA, correo: "recepcion@lumia.ejemplo.invalid", salida: [960, 600], maxBytes: 200 * 1024, preparar: tablero },
+  { id: "portada-movil", centro: LUMIA, correo: "recepcion@lumia.ejemplo.invalid", viewport: MOVIL, salida: [480, 1040], maxBytes: 200 * 1024, preparar: tablero },
 ];
 
 async function ingresar(p: Page, correo: string) {
@@ -159,12 +174,14 @@ async function main() {
     // Falla si la sesión no es del centro de demo esperado (la captura queda pública).
     if (!e.id.startsWith("visor") && (e.viewport ?? ESCRITORIO).width >= 768) await p.getByText(e.centro).first().waitFor({ timeout: 10_000 });
     // Enmascara nombres y documentos de pacientes: la captura queda pública.
-    await p.addStyleTag({ content: 'a[href^="/pacientes/"], [data-slot=sidebar-footer] { filter: blur(6px) !important; }' });
+    await p.addStyleTag({ content: 'a[href^="/pacientes/"]:not([data-slot=button]) { filter: blur(6px) !important; }' });
     // La captura es pública: falla si aparece algo de la cuenta de prueba.
     const texto = await p.locator("body").innerText();
     if (/Qa |Radex|\bqa-[a-z]+/i.test(texto)) throw new Error(`${e.id}: la página contiene datos de la cuenta de prueba ("Qa ", "Radex" o "qa-…")`);
     // Solo centros de la demo: el nombre del centro esperado ya se validó arriba; cualquier otro "X Imágenes/Odontología/Laboratorio/Centro" ajeno se rechaza.
     for (const m of texto.replace(/Lumia Imágenes Dentales|Radia Centro Radiológico|Alejandro Restrepo Odontología|Orion Laboratorio Dental/g, "").match(/\b[A-ZÁÉÍÓÚ][\wáéíóú]+ (?:Imágenes Dentales|Centro Radiológico|Odontología|Laboratorio Dental)\b/g) ?? []) throw new Error(`${e.id}: centro ajeno a la demo ("${m}")`);
+    if (/Lumia|Radia\b|Alejandro|Restrepo Odonto|Orion/i.test(await anonimizar(p))) throw new Error(`${e.id}: queda un nombre real en la página`);
+    await p.waitForTimeout(400);
     const png = await (e.region ?? ((x: Page) => x.screenshot()))(p);
     await ctx.close();
     const [ancho, alto] = e.salida ?? [960, 600];

@@ -6,6 +6,7 @@ import { authFile } from "./helpers";
 const SIN_SESION = { cookies: [], origins: [] };
 const IDS = ["problema", "para-quien", "modulos", "red", "cumplimiento", "seguridad", "preguntas"];
 const CAPTURAS = "public/marca/capturas";
+const SOLUCIONES = ["radiologia-oral", "clinica-odontologica", "odontologo-particular", "laboratorio-dental", "visor-dicom-dental"].map((s) => `/software/${s}`);
 const PRIVADAS = ["/inicio", "/pacientes", "/planes", "/plataforma", "/estudios", "/ingesta"];
 
 test.describe("landing sin sesión", () => {
@@ -84,26 +85,57 @@ test.describe("landing sin sesión", () => {
   test("robots.txt y sitemap.xml exactos: páginas aparte de recursos estáticos", async ({ request }) => {
     const robots = (await (await request.get("/robots.txt")).text()).split("\n").map((l) => l.trim()).filter(Boolean);
     const allow = robots.filter((l) => l.startsWith("Allow: ")).map((l) => l.slice(7));
-    const recursos = allow.filter((r) => /^\/(_next\/|marca\/|favicon|apple-touch|site\.webmanifest)/.test(r));
-    expect(allow.filter((r) => !recursos.includes(r))).toEqual(["/$", "/demo", "/privacidad"]); // páginas
-    expect(recursos).toEqual(["/_next/static/", "/marca/", "/favicon.ico", "/favicon.svg", "/apple-touch-icon.png", "/site.webmanifest"]);
+    const recursos = allow.filter((r) => /^\/(_next\/|marca\/|favicon|apple-touch|site\.webmanifest|llms\.txt)/.test(r));
+    expect(allow.filter((r) => !recursos.includes(r))).toEqual(["/$", "/demo", ...SOLUCIONES, "/privacidad"]); // páginas
+    expect(recursos).toEqual(["/_next/static/", "/marca/", "/favicon.ico", "/favicon.svg", "/apple-touch-icon.png", "/site.webmanifest", "/llms.txt"]);
     expect(robots).toContain("Disallow: /");
     const sitemap = robots.find((l) => l.startsWith("Sitemap: "))!;
     expect(sitemap).toMatch(/^Sitemap: https?:\/\/.+\/sitemap\.xml$/);
     const origen = sitemap.replace("Sitemap: ", "").replace(/\/sitemap\.xml$/, "");
     const locs = [...(await (await request.get("/sitemap.xml")).text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-    expect(locs).toEqual([origen, `${origen}/demo`]); // /privacidad: noindex y fuera del sitemap mientras falten los datos del responsable
+    expect(locs).toEqual([origen, `${origen}/demo`, ...SOLUCIONES.map((r) => origen + r)]); // /privacidad: noindex y fuera del sitemap mientras falten los datos del responsable
   });
 
   test("canonical y og:image usan el origen de la línea Sitemap de robots.txt", async ({ page, request }) => {
     const robots = await (await request.get("/robots.txt")).text();
     const origen = robots.match(/^Sitemap: (.+)\/sitemap\.xml$/m)![1];
-    for (const r of ["/", "/demo", "/privacidad"]) {
+    for (const r of ["/", "/demo", SOLUCIONES[1], "/privacidad"]) {
       await page.goto(r);
       const canon = (await page.locator("link[rel=canonical]").getAttribute("href"))!;
       expect(r === "/" ? [origen, `${origen}/`] : [`${origen}${r}`], r).toContain(canon);
       const og = (await page.locator('meta[property="og:image"]').getAttribute("content"))!;
       expect(og, r).toMatch(new RegExp(`^${origen.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}.*/marca/og\\.png$`));
+    }
+  });
+
+  test("páginas de solución: título, descripción, h1 y datos estructurados propios; slug desconocido da 404", async ({ page, request }) => {
+    const vistos = new Set<string>();
+    for (const r of ["/", ...SOLUCIONES]) {
+      await page.goto(r);
+      await expect(page.locator("h1"), r).toHaveCount(1);
+      const descripcion = (await page.locator('meta[name="description"]').getAttribute("content"))!;
+      expect(descripcion.length, r).toBeLessThanOrEqual(175);
+      vistos.add(await page.title()).add(descripcion).add(await page.locator("h1").innerText());
+      const grafo = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!)["@graph"] as { "@type": string; mainEntity?: { name: string }[] }[];
+      // Cada pregunta marcada también se lee en la página.
+      const preguntas = grafo.find((n) => n["@type"] === "FAQPage")!.mainEntity!.map((q) => q.name);
+      expect(preguntas, r).toEqual((await page.locator("#preguntas summary").allInnerTexts()).map((t) => t.replace(/\s*\+\s*$/, "").trim()));
+      expect(grafo.some((n) => n["@type"] === (r === "/" ? "SoftwareApplication" : "BreadcrumbList")), r).toBe(true);
+    }
+    expect(vistos.size).toBe(18); // 6 páginas x título, descripción y h1, sin repetir
+    expect((await request.get("/software/no-existe")).status()).toBe(404);
+    const llms = await (await request.get("/llms.txt")).text();
+    for (const r of SOLUCIONES) expect(llms).toContain(r);
+  });
+
+  test("el contenido deja margen a los lados en cualquier ancho", async ({ page }) => {
+    for (const [ancho, margen] of [[390, 20], [768, 32], [1152, 48], [1440, 64]]) {
+      await page.setViewportSize({ width: ancho, height: 900 });
+      await page.goto("/");
+      for (const id of IDS) {
+        const x = (await page.locator(`section#${id} h2`).boundingBox())!.x;
+        expect(x, `${id} a ${ancho}px`).toBeGreaterThanOrEqual(margen);
+      }
     }
   });
 
@@ -142,7 +174,7 @@ test.describe("landing sin sesión", () => {
     for (const i of imgs) { expect(i.w).toBeTruthy(); expect(i.h).toBeTruthy(); if (!i.portada) expect(i.lazy).toBe("lazy"); else expect(i.lazy).not.toBe("lazy"); }
   });
 
-  for (const ruta of ["/", "/demo", "/privacidad"]) {
+  for (const ruta of ["/", "/demo", SOLUCIONES[4], "/privacidad"]) {
     test(`sin errores de consola ni recursos externos en ${ruta}`, async ({ page, baseURL }) => {
       const errores: string[] = [];
       page.on("console", (m) => { if (m.type() === "error") errores.push(m.text()); }); // cualquier error de consola (CSP, 404, etc.)
@@ -182,7 +214,7 @@ test.describe("landing sin sesión", () => {
   });
 
   for (const esquema of ["light", "dark"] as const) {
-    for (const ruta of ["/", "/privacidad"]) {
+    for (const ruta of ["/", SOLUCIONES[0], "/privacidad"]) {
       test(`axe sin violaciones serias en ${ruta} (${esquema})`, async ({ page }) => {
         await page.emulateMedia({ colorScheme: esquema });
         await page.goto(ruta);

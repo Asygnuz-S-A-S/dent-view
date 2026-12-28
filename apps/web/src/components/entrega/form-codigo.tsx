@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { verificarCodigo } from "@/app/resultados/[token]/actions";
+import { CampoCodigo } from "@/components/comunes/campo-codigo";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export function FormCodigo({ token }: { token: string }) {
@@ -18,7 +18,7 @@ export function FormCodigo({ token }: { token: string }) {
       onSubmit={(e) => {
         e.preventDefault();
         iniciar(async () => {
-          const r = await verificarCodigo(token, codigo);
+          const r = await verificarCodigo(token, codigo).catch(() => ({ error: "Sin conexión. Inténtalo de nuevo." }));
           if (r.error) setError(r.error);
           else router.refresh();
         });
@@ -26,8 +26,7 @@ export function FormCodigo({ token }: { token: string }) {
     >
       <div className="grid gap-2">
         <Label htmlFor="codigo">Código de acceso</Label>
-        <Input id="codigo" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" className="text-center text-lg tracking-widest"
-          value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ""))} aria-invalid={!!error} aria-describedby={error ? "codigo-error" : undefined} />
+        <CampoCodigo id="codigo" onCambio={setCodigo} error={!!error} aria-describedby={error ? "codigo-error" : undefined} />
         {error && <p id="codigo-error" role="alert" className="text-sm text-destructive">{error}</p>}
       </div>
       <Button type="submit" disabled={pendiente || codigo.length !== 6}>Ver resultados</Button>

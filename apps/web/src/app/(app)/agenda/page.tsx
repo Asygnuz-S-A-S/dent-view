@@ -1,6 +1,6 @@
 import { prisma } from "@dent-view/db";
 import { AgendaDia } from "@/components/agenda/agenda-dia";
-import { bogotaAUtc, esFecha, hoyBogota, utcABogota } from "@/lib/agenda";
+import { bogotaAUtc, esFecha, hoyBogota, semanaDe, utcABogota } from "@/lib/agenda";
 import { CLINICOS, GESTION } from "@/lib/roles";
 import { exigirContexto } from "@/lib/sesion";
 import { FiltrosUrl } from "@/components/comunes/filtros-url";
@@ -14,7 +14,8 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
   const { fecha: f, orden: ordenId, sala, paciente: pacienteQ, nueva } = await searchParams;
   const fecha = esFecha(f) ? f : hoyBogota();
 
-  const [salas, citas, pacientes, ordenes] = await Promise.all([
+  const semana = semanaDe(fecha);
+  const [salas, citas, pacientes, ordenes, citasSemana] = await Promise.all([
     prisma.sala.findMany({ where: { organizationId: org, activa: true }, orderBy: { nombre: "asc" } }),
     prisma.cita.findMany({
       where: { organizationId: org, inicio: { gte: bogotaAUtc(fecha, 0), lt: bogotaAUtc(fecha, 24 * 60) } },
@@ -26,17 +27,24 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
       include: { items: true },
       orderBy: { numero: "desc" },
     }),
+    prisma.cita.findMany({
+      where: { organizationId: org, estado: { not: "CANCELADA" }, inicio: { gte: bogotaAUtc(semana[0]!, 0), lt: bogotaAUtc(semana[6]!, 24 * 60) } },
+      select: { inicio: true },
+    }),
   ]);
+  const activas = citas.filter((c) => c.estado !== "CANCELADA");
+  const atendidas = activas.filter((c) => c.estado === "ATENDIDA").length;
 
   return (
     <div className="space-y-6">
-      <EncabezadoPagina titulo="Agenda" descripcion="Citas por sala. Toca una franja libre para agendar." />
+      <EncabezadoPagina titulo="Agenda" descripcion={activas.length ? `${activas.length} ${activas.length === 1 ? "cita" : "citas"} · ${atendidas} ${atendidas === 1 ? "atendida" : "atendidas"}. Toca una franja libre para agendar.` : "Citas por sala. Toca una franja libre para agendar."} />
       {/* En móvil la agenda ya trae su propio selector de sala. */}
       <div className="max-md:hidden"><FiltrosUrl filtros={[{ tipo: "select", clave: "sala", etiqueta: "Sala", todos: "Todas las salas", opciones: salas.map((s) => ({ valor: s.id, texto: s.nombre })) }]} /></div>
       <AgendaDia
         fecha={fecha}
         salaFiltro={salas.find((s) => s.id === sala)?.id ?? ""}
         hoy={hoyBogota()}
+        diasConCitas={[...new Set(citasSemana.map((c) => utcABogota(c.inicio).fecha))]}
         salas={salas.map((s) => ({ id: s.id, nombre: s.nombre, color: s.color }))}
         pacientes={pacientes.map((p) => ({ id: p.id, nombre: p.nombre, documento: `${p.persona.tipoDocumento} ${p.persona.numeroDocumento}` }))}
         alertasPacientes={Object.fromEntries(pacientes.flatMap((p) => (p.alertas ? [[p.id, p.alertas]] : [])))}

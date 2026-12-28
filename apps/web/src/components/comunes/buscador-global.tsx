@@ -20,9 +20,18 @@ export function BuscadorGlobal({ rol, tipo }: { rol: string; tipo: TipoCentro | 
   const [res, setRes] = useState<Resultado[]>([]);
   const [buscando, setBuscando] = useState(false);
   const [nuevoPaciente, setNuevoPaciente] = useState(false);
+  const [ancla, setAncla] = useState({});
   const boton = useRef<HTMLButtonElement>(null);
   const huboAccion = useRef(false);
   const estuvoAbierto = useRef(false);
+
+  // El campo nace exactamente sobre la lupa y crece hacia la izquierda.
+  const alternar = (o: boolean) => {
+    const r = boton.current?.getBoundingClientRect();
+    if (o && r) setAncla({ "--y": `${r.top}px`, "--x": `${document.documentElement.clientWidth - r.right}px` });
+    if (!o) { setQ(""); setRes([]); }
+    setAbierto(o);
+  };
 
   // Dialog sin Trigger: Radix deja el foco en body al cerrar; se devuelve al botón salvo que se ejecutara algo.
   useEffect(() => {
@@ -37,12 +46,12 @@ export function BuscadorGlobal({ rol, tipo }: { rol: string; tipo: TipoCentro | 
     const tecla = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
-        setAbierto((a) => !a);
+        alternar(!abierto);
       }
     };
     document.addEventListener("keydown", tecla);
     return () => document.removeEventListener("keydown", tecla);
-  }, []);
+  }, [abierto]);
 
   useEffect(() => {
     if (q.trim().length < 2) return;
@@ -75,16 +84,14 @@ export function BuscadorGlobal({ rol, tipo }: { rol: string; tipo: TipoCentro | 
 
   return (
     <>
-      <Button ref={boton} variant="outline" size="sm" className="ml-auto min-h-11 min-w-11 text-muted-foreground" onClick={() => setAbierto(true)} aria-label="Buscar pacientes y órdenes">
-        <Search /> <span className="hidden sm:inline">Buscar…</span>
-        {/* La pista del atajo va en un pseudo-elemento: no forma parte del texto visible del botón, que debe estar contenido en su nombre accesible (WCAG 2.5.3). */}
-        <kbd aria-hidden className="pointer-events-none ml-2 hidden rounded border bg-muted px-1.5 font-mono text-[10px] after:content-['Ctrl_K'] sm:inline" />
+      <Button ref={boton} variant="ghost" size="icon-lg" className="bg-card/60 shadow-xs hover:bg-card" onClick={() => alternar(true)} aria-label="Buscar pacientes y órdenes" aria-keyshortcuts="Control+K Meta+K" title="Buscar (Ctrl K)">
+        <Search className="size-4.5" />
       </Button>
-      <CommandDialog open={abierto} onOpenChange={(o) => { setAbierto(o); if (!o) { setQ(""); setRes([]); } }} title="Búsqueda global" description="Busca pacientes por nombre o documento y órdenes por número">
+      <CommandDialog open={abierto} onOpenChange={alternar} style={ancla} className="buscador-expandible top-(--y) right-(--x) left-auto w-[min(28rem,calc(100vw-1.5rem))] max-w-none translate-x-0 rounded-[1.625rem]! max-md:right-3 sm:max-w-none" title="Búsqueda global" description="Busca pacientes por nombre o documento y órdenes por número">
         {/* shouldFilter=false: el servidor ya filtró. */}
         <Command shouldFilter={false}>
-        <CommandInput placeholder="Paciente, documento o n.º de orden" value={q} onValueChange={setQ} />
-        <CommandList>
+        <CommandInput grande placeholder="Paciente, documento o n.º de orden" value={q} onValueChange={setQ} />
+        <CommandList className="h-[min(var(--cmdk-list-height),24rem)] max-h-none transition-[height] duration-200 ease-out">
           <CommandEmpty>{q.trim().length < 2 ? "Escribe al menos 2 caracteres." : buscando ? "Buscando…" : "Sin resultados."}</CommandEmpty>
           {acciones.length > 0 && (
             <CommandGroup heading="Acciones">

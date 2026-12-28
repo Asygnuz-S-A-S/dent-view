@@ -31,7 +31,7 @@ export function FiltrosUrl({ filtros }: { filtros: FiltroUrl[] }) {
       {filtros.map((f) =>
         f.tipo === "select" ? (
           <Select key={f.clave} value={params.get(f.clave) || "__todos"} onValueChange={(v) => ir(f.clave, v === "__todos" ? "" : v)}>
-            <SelectTrigger className={f.ancho ?? "w-44"} aria-label={f.etiqueta}><SelectValue /></SelectTrigger>
+            <SelectTrigger className={`rounded-3xl border-transparent shadow-xs ${f.ancho ?? "w-44"}`} aria-label={f.etiqueta}><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="__todos">{f.todos}</SelectItem>
               {f.opciones.map((o) => <SelectItem key={o.valor} value={o.valor}>{o.texto}</SelectItem>)}
@@ -40,7 +40,7 @@ export function FiltrosUrl({ filtros }: { filtros: FiltroUrl[] }) {
         ) : (
           <label key={`${f.clave}-${params.get(f.clave) ?? ""}`} className="flex items-center gap-2 text-sm text-muted-foreground">
             {f.etiqueta}
-            <Input type="date" className="w-40" defaultValue={params.get(f.clave) ?? ""} onChange={(e) => ir(f.clave, e.target.value)} />
+            <Input type="date" className="w-40 rounded-3xl border-transparent shadow-xs" defaultValue={params.get(f.clave) ?? ""} onChange={(e) => ir(f.clave, e.target.value)} />
           </label>
         ),
       )}

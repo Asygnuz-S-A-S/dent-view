@@ -128,7 +128,10 @@ test("entrega de resultados: enlace + código de 6 dígitos, acceso público y P
   await pub.getByLabel("Código de acceso").fill("000000");
   await pub.getByRole("button", { name: "Ver resultados" }).click();
   await expect(pub.getByText("El enlace o el código no son válidos, o ya vencieron.")).toBeVisible();
-  await pub.getByLabel("Código de acceso").fill(codigo);
+  // Como lo hace una persona: el código correcto entra al final del campo lleno, sin borrar el errado.
+  await pub.getByLabel("Código de acceso").click();
+  await pub.keyboard.insertText(codigo);
+  await expect(pub.getByLabel("Código de acceso")).toHaveValue(codigo);
   await pub.getByRole("button", { name: "Ver resultados" }).click();
   const pdf = pub.getByRole("link", { name: "Descargar PDF" });
   await expect(pdf).toBeVisible();

@@ -87,6 +87,7 @@ test("mover desde el diálogo una cita perdida a otro día la vuelve a programar
   const dia = sql(`SELECT (inicio AT TIME ZONE 'America/Bogota')::date FROM "Cita" WHERE "salaId"='s49${S}' AND estado='NO_ASISTIO';`);
   await page.goto(`/agenda?fecha=${dia}`);
   await page.getByRole("button", { name: new RegExp(`${nombre}[, ]+09:00`, "i") }).click();
+  await page.getByRole("button", { name: "Mover o editar" }).click();
   const dlg = page.getByRole("dialog", { name: "Editar cita" });
   await dlg.getByLabel("Fecha de la cita").fill(enDias(8));
   await expect(dlg.getByText("la cita vuelve a «Programada»")).toBeVisible();

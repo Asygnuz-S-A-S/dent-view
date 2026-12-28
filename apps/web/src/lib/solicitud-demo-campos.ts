@@ -13,5 +13,5 @@ export const BENEFICIOS: Beneficio[] = [
   { id: "clinica", pestana: "Clínica y consultorio", titulo: "Menos papeleo, más pacientes atendidos", texto: "Agenda, historia clínica, evolución y facturación conectadas para que tu equipo dedique el tiempo a quien está en la silla.", captura: "agenda", tipo: "CLINICA_ODONTOLOGICA" },
   { id: "particular", pestana: "Odontólogo particular", titulo: "Tu consultorio completo en el celular", texto: "Pacientes, estudios, agenda y cobros desde el teléfono, sin instalar nada ni depender de un computador.", captura: "portada-movil", movil: true, tipo: "ODONTOLOGO_PARTICULAR" },
   { id: "laboratorio", pestana: "Laboratorio", titulo: "Cada trabajo a la vista", texto: "Trabajos por odontólogo cliente, etapas de producción y cartera sin hojas de cálculo.", captura: "laboratorio", tipo: "LABORATORIO_DENTAL" },
-  { id: "gerencia", pestana: "Gerencia", titulo: "Al día con el Ministerio sin otro proveedor", texto: "Facturación electrónica, RIPS y obligaciones del centro en la misma plataforma.", captura: "factura-rips" },
+  { id: "gerencia", pestana: "Gerencia", titulo: "RIPS, facturas y licencias en un solo tablero", texto: "Facturación electrónica, RIPS y obligaciones del centro en la misma plataforma.", captura: "factura-rips" },
 ];

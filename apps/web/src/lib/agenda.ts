@@ -16,16 +16,23 @@ export const ETIQUETA_ESTADO_CITA: Record<EstadoCita, string> = {
   NO_ASISTIO: "No asistió",
   CANCELADA: "Cancelada",
 };
-/** Clases Tailwind de la tarjeta por estado. */
-export const COLOR_ESTADO_CITA: Record<EstadoCita, string> = {
-  PROGRAMADA: "border-l-4 border-sky-500 bg-info-soft text-info-ink",
-  CONFIRMADA: "border-l-4 border-emerald-500 bg-emerald-100 text-emerald-950 dark:bg-emerald-950/60 dark:text-emerald-100",
-  LLEGO: "border-l-4 border-amber-500 bg-amber-100 text-amber-950 dark:bg-amber-950/60 dark:text-amber-100",
-  EN_ATENCION: "border-l-4 border-violet-500 bg-violet-100 text-violet-950 dark:bg-violet-950/60 dark:text-violet-100",
-  ATENDIDA: "border-l-4 border-zinc-400 bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200",
-  NO_ASISTIO: "border-l-4 border-red-500 bg-red-100 text-red-950 dark:bg-red-950/60 dark:text-red-100",
-  CANCELADA: "border-l-4 border-zinc-300 bg-zinc-100 text-zinc-600 line-through dark:bg-zinc-900 dark:text-zinc-400",
+/** Vidrio de color de cada sala (mismas claves que COLORES_SALA). */
+export const TONO_SALA: Record<string, string> = {
+  teal: "tono tono-aqua", sky: "tono tono-cielo", violet: "tono tono-lila", amber: "tono tono-ambar", rose: "tono tono-rosa", emerald: "tono tono-lima",
 };
+/** Las citas llevan el color de su sala; las que ya se cerraron se apagan (y el estado siempre va escrito). */
+export const claseCita = (estado: string, colorSala: string) =>
+  estado === "ATENDIDA" ? "bg-muted text-muted-foreground"
+  : estado === "CANCELADA" ? "bg-muted text-muted-foreground line-through"
+  : estado === "NO_ASISTIO" ? "bg-danger-soft text-danger-ink"
+  : (TONO_SALA[colorSala] ?? "tono tono-aqua");
+
+/** Los 7 días (lunes a domingo) de la semana de `fecha` ("YYYY-MM-DD"). */
+export function semanaDe(fecha: string): string[] {
+  const d = Date.parse(`${fecha}T00:00:00Z`);
+  const lunes = d - ((new Date(d).getUTCDay() + 6) % 7) * 86_400_000;
+  return Array.from({ length: 7 }, (_, i) => new Date(lunes + i * 86_400_000).toISOString().slice(0, 10));
+}
 
 /** Paleta de salas (valor guardado en Sala.color → punto de color). */
 export const COLORES_SALA: Record<string, string> = {

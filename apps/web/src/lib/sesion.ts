@@ -40,6 +40,10 @@ export async function sesionDeCentroSuspendido() {
   return !!miembro && bloqueadoPorSuspension({ suspendidoEn: miembro.organization.suspendidoEn, superadmin: sesion.user.role === "admin", suplantado: !!sesion.session.impersonatedBy });
 }
 
+/** Clave temporal o MFA obligatorio pendientes: todavía no puede ver datos del centro. */
+export const faltaBienvenida = (ctx: NonNullable<Awaited<ReturnType<typeof contextoActivo>>>) =>
+  (ctx.usuario.debeCambiarClave && !ctx.suplantadoPor) || debeActivarMfa(ctx.usuario, ctx.rol, !!ctx.suplantadoPor);
+
 /** Contexto activo exigiendo uno de los roles dados; sin sesión → /ingresar, sin rol → 404. */
 export async function exigirContexto(roles?: readonly string[]) {
   const ctx = await contextoActivo();
@@ -51,7 +55,7 @@ export async function exigirContexto(roles?: readonly string[]) {
   }
   // Clave temporal o MFA obligatorio sin activar: nada funciona hasta completar el onboarding de /bienvenida.
   // Una suplantación no pasa por el onboarding del titular (el superadmin no puede completarlo por él).
-  if ((ctx.usuario.debeCambiarClave && !ctx.suplantadoPor) || debeActivarMfa(ctx.usuario, ctx.rol, !!ctx.suplantadoPor)) redirect("/bienvenida");
+  if (faltaBienvenida(ctx)) redirect("/bienvenida");
   if (roles && !roles.includes(ctx.rol)) notFound();
   return ctx;
 }

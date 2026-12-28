@@ -39,8 +39,10 @@ function CommandDialog({
   children,
   className,
   showCloseButton = false,
+  style,
   ...props
 }: React.ComponentProps<typeof Dialog> & {
+  style?: React.CSSProperties
   title?: string
   description?: string
   className?: string
@@ -58,6 +60,7 @@ function CommandDialog({
           className
         )}
         showCloseButton={showCloseButton}
+        style={style}
       >
         {children}
       </DialogContent>
@@ -67,11 +70,12 @@ function CommandDialog({
 
 function CommandInput({
   className,
+  grande,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.Input>) {
+}: React.ComponentProps<typeof CommandPrimitive.Input> & { grande?: boolean }) {
   return (
     <div data-slot="command-input-wrapper" className="p-1 pb-0">
-      <InputGroup className="h-8! rounded-lg! border-input/30 bg-input/30 shadow-none! *:data-[slot=input-group-addon]:pl-2!">
+      <InputGroup className={cn("h-8! rounded-lg! border-input/30 bg-input/30 shadow-none! *:data-[slot=input-group-addon]:pl-2!", grande && "h-11! rounded-3xl! border-transparent bg-transparent has-[[data-slot=command-input]:focus-visible]:ring-0 *:data-[slot=input-group-addon]:pl-3!")}>
         <CommandPrimitive.Input
           data-slot="command-input"
           className={cn(

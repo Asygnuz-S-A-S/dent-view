@@ -64,13 +64,13 @@ export function SalasAdmin({ salas }: { salas: Sala[] }) {
         </CardContent>
       </Card>
       {edicion && (
-        <FormSala key={edicion === "nueva" ? "nueva" : edicion.id} sala={edicion === "nueva" ? null : edicion} cerrar={() => setEdicion(null)} />
+        <FormSala colorLibre={Object.keys(COLORES_SALA).find((c) => !salas.some((s) => s.color === c)) ?? "teal"} key={edicion === "nueva" ? "nueva" : edicion.id} sala={edicion === "nueva" ? null : edicion} cerrar={() => setEdicion(null)} />
       )}
     </>
   );
 }
 
-function FormSala({ sala, cerrar }: { sala: Sala | null; cerrar: () => void }) {
+function FormSala({ sala, colorLibre, cerrar }: { sala: Sala | null; colorLibre: string; cerrar: () => void }) {
   const [estado, accion, pendiente] = useActionState(guardarSala, undefined);
   useEffect(() => {
     if (estado?.ok) {
@@ -90,7 +90,7 @@ function FormSala({ sala, cerrar }: { sala: Sala | null; cerrar: () => void }) {
           </div>
           <div className="space-y-2">
             <Label>Color</Label>
-            <Select name="color" defaultValue={sala?.color ?? "teal"}>
+            <Select name="color" defaultValue={sala?.color ?? colorLibre}>
               <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {Object.keys(COLORES_SALA).map((c) => (

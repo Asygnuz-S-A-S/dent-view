@@ -228,18 +228,20 @@ test("el KPI de borradores y los conteos del remitente llevan a su lista filtrad
   });
 });
 
-test("un solo botón relleno en /inicio para cada rol", async ({ browser }) => {
-  const perfiles: [string, string, string][] = [
-    ["admin", authFile("admin"), "Nueva orden"], ["recepción", sesiones.recepcion!, "Nueva orden"],
-    ["especialista", sesiones.especialistaOdonto!, "Registrar evolución"], ["remitente", authFile("doctor"), "Nueva orden"],
+test("a lo sumo un botón relleno en el contenido de /inicio para cada rol", async ({ browser }) => {
+  const perfiles: [string, string, string?][] = [
+    ["admin", authFile("admin")], ["recepción", sesiones.recepcion!],
+    ["especialista", sesiones.especialistaOdonto!, "Registrar evolución"], ["remitente", authFile("doctor")],
   ];
   for (const [nombre, estado, texto] of perfiles) {
     await con(browser, estado, async (c) => {
       const page = await c.newPage();
       await page.goto("/inicio");
-      const rellenos = page.locator("main [data-slot=button][data-variant=default]:visible");
-      await expect(rellenos, nombre).toHaveCount(1);
-      await expect(rellenos, nombre).toHaveText(texto);
+      const rellenos = page.locator("#contenido [data-slot=button][data-variant=default]:visible");
+      // Admin y recepción: el relleno es el paso de la cita elegida, así que depende de las citas del día.
+      await expect(page.locator("#contenido").getByRole("heading", { level: 1 })).toBeVisible();
+      expect(await rellenos.count(), nombre).toBeLessThanOrEqual(1);
+      if (texto) await expect(rellenos, nombre).toHaveText(texto);
     });
   }
 });

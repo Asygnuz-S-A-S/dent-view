@@ -192,10 +192,11 @@ test("clave errada: error en línea asociado al campo", async ({ page }) => {
 
 test("2FA: el error en línea queda ligado al campo", async ({ page }) => {
   await page.goto("/ingresar/2fa");
-  await page.locator("#codigo").fill("000000");
-  await page.getByRole("button", { name: "Verificar" }).click();
+  await page.locator("#codigo").fill("000 000"); // pegado con espacio; al completar seis dígitos se envía solo
   await expect(page.locator("#error-codigo")).toBeVisible();
   await expect(page.locator("#codigo")).toHaveAttribute("aria-describedby", "error-codigo");
+  await expect(page.locator("#codigo")).toHaveValue("");
+  await expect(page.locator("#codigo")).toBeFocused();
 });
 
 test("recuperar: el correo trae inputmode=email", async ({ page }) => {

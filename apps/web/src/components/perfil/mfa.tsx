@@ -5,11 +5,12 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
+import { CampoCodigo } from "@/components/comunes/campo-codigo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { authClient } from "@/lib/auth-client";
+import { authClient, SIN_RED, sinRed } from "@/lib/auth-client";
 
 type Alta = { qr: string; secreto: string; respaldo: string[] };
 
@@ -32,8 +33,8 @@ export function FormMfa({ activo, alVerificar, claveConocida, plano }: {
     e.preventDefault();
     const password = claveConocida ?? String(new FormData(e.currentTarget).get("clave-mfa"));
     iniciar(async () => {
-      const { data, error } = await authClient.twoFactor.enable({ password });
-      if (error || !data || !("totpURI" in data) || !data.totpURI) return setError("No se pudo iniciar: revisa tu contraseña");
+      const { data, error } = await authClient.twoFactor.enable({ password }).catch(sinRed);
+      if (error || !data || !("totpURI" in data) || !data.totpURI) return setError(error?.code === SIN_RED ? "Sin conexión. Inténtalo de nuevo." : "No se pudo iniciar: revisa tu contraseña");
       setError(null);
       const secreto = new URL(data.totpURI).searchParams.get("secret") ?? "";
       setAlta({ qr: await QRCode.toDataURL(data.totpURI, { margin: 1, width: 192 }), secreto, respaldo: data.backupCodes ?? [] });
@@ -44,8 +45,8 @@ export function FormMfa({ activo, alVerificar, claveConocida, plano }: {
     e.preventDefault();
     const code = String(new FormData(e.currentTarget).get("codigo-mfa")).replace(/\s/g, "");
     iniciar(async () => {
-      const { error } = await authClient.twoFactor.verifyTotp({ code });
-      if (error) return setError(error.status === 429 ? "Demasiados intentos; espera un momento" : "Código incorrecto");
+      const { error } = await authClient.twoFactor.verifyTotp({ code }).catch(sinRed);
+      if (error) return setError(error.code === SIN_RED ? "Sin conexión. Inténtalo de nuevo." : error.status === 429 ? "Demasiados intentos; espera un momento" : "Código incorrecto");
       setError(null);
       if (alVerificar) return alVerificar(alta!.respaldo);
       setCodigos(alta!.respaldo);
@@ -57,8 +58,8 @@ export function FormMfa({ activo, alVerificar, claveConocida, plano }: {
     e.preventDefault();
     const password = String(new FormData(e.currentTarget).get("clave-mfa-off"));
     iniciar(async () => {
-      const { error } = await authClient.twoFactor.disable({ password });
-      if (error) return setError("No se pudo desactivar: revisa tu contraseña");
+      const { error } = await authClient.twoFactor.disable({ password }).catch(sinRed);
+      if (error) return setError(error.code === SIN_RED ? "Sin conexión. Inténtalo de nuevo." : "No se pudo desactivar: revisa tu contraseña");
       setError(null);
       toast.success("Verificación en dos pasos desactivada");
       router.refresh();
@@ -102,9 +103,9 @@ export function FormMfa({ activo, alVerificar, claveConocida, plano }: {
             </p>
             <div className="grid gap-2">
               <Label htmlFor="codigo-mfa">2. Escribe el código de 6 dígitos que muestra la app</Label>
-              <Input id="codigo-mfa" name="codigo-mfa" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" required className="max-w-40" />
+              <CampoCodigo id="codigo-mfa" name="codigo-mfa" error={!!error} aria-describedby={error ? "error-codigo-mfa" : undefined} />
             </div>
-            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+            {error && <p id="error-codigo-mfa" role="alert" className="text-sm text-destructive">{error}</p>}
             <div><Button type="submit" disabled={pendiente}>{pendiente ? "Verificando…" : "Activar"}</Button></div>
           </form>
         ) : activo ? (

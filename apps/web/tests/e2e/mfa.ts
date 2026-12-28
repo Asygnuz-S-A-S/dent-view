@@ -12,10 +12,10 @@ const archivo = (rol: Rol) => `tests/e2e/.auth/totp-${rol}.txt`;
 const totp = (rol: Rol) => createOTP(base32.decode(fs.readFileSync(archivo(rol), "utf8").trim().toUpperCase())).totp();
 
 /** Envía un formulario de código y reintenta si el límite de /two-factor/* (3 cada 10 s) responde 429. */
-async function enviarCodigo(page: Page, campo: string, rol: Rol, boton: string) {
+async function enviarCodigo(page: Page, campo: string, rol: Rol, boton?: string) {
   for (let intento = 0; intento < 4; intento++) {
     await page.locator(campo).fill(await totp(rol));
-    await page.getByRole("button", { name: boton, exact: true }).click();
+    if (boton) await page.getByRole("button", { name: boton, exact: true }).click(); // sin botón: el campo se envía solo al sexto dígito
     const limite = page.getByRole("alert").filter({ hasText: "Demasiados intentos" });
     const ok = await limite.waitFor({ timeout: 3_000 }).then(() => false, () => true);
     if (ok) return;
@@ -29,7 +29,7 @@ export async function completarMfa(page: Page, rol: Rol) {
   await page.waitForURL((u) => !u.pathname.startsWith("/ingresar") || u.pathname === "/ingresar/2fa");
   if (new URL(page.url()).pathname === "/ingresar/2fa") {
     if (!fs.existsSync(archivo(rol))) throw new Error(`${rol} tiene MFA activo pero falta ${archivo(rol)} (ver README, sección MFA en E2E)`);
-    await enviarCodigo(page, "#codigo", rol, "Verificar");
+    await enviarCodigo(page, "#codigo", rol);
     await page.waitForURL((u) => !u.pathname.startsWith("/ingresar"));
     return;
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bogotaAUtc, FIN_DIA_MIN, hayCruce, hoyBogota, INICIO_DIA_MIN, primeraFranjaLibre, utcABogota } from "./agenda";
+import { bogotaAUtc, FIN_DIA_MIN, hayCruce, hoyBogota, INICIO_DIA_MIN, primeraFranjaLibre, semanaDe, utcABogota } from "./agenda";
 
 describe("zona Bogotá", () => {
   it("08:00 local = 13:00 UTC", () => {
@@ -43,4 +43,11 @@ describe("primeraFranjaLibre", () => {
   it("otra sala no bloquea", () => expect(primeraFranjaLibre([c(9 * 60, 30, "b")], "a", 9 * 60)).toBe(9 * 60));
   it("alinea a la siguiente franja de 15 min", () => expect(primeraFranjaLibre([], "a", 9 * 60 + 7)).toBe(9 * 60 + 15));
   it("sin espacio antes del cierre: null", () => expect(primeraFranjaLibre([], "a", FIN_DIA_MIN - 15)).toBeNull());
+});
+
+describe("semanaDe", () => {
+  it("va de lunes a domingo, también desde un domingo y al cruzar de año", () => {
+    const esperada = ["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03"];
+    for (const f of ["2026-12-28", "2027-01-01", "2027-01-03"]) expect(semanaDe(f)).toEqual(esperada);
+  });
 });
